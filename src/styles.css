@@ -175,6 +175,19 @@
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
 
+/* Tailwind v4 custom utility: hides a scroll container's native scrollbar
+ * (Firefox/Chromium via scrollbar-width, WebKit/Android WebView via the
+ * pseudo-element) while overflow-x-auto keeps touch swipe and mouse wheel
+ * scrolling intact. Used by the Suggested People carousel in HomeFeed. */
+@utility scrollbar-hide {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 /* Suppress the native long-press / context menu (Copy image, Download image,
  * Open in Chrome…) on post media so our custom MediaActions sheet can take
  * over. Wrap a media element's parent with the .media-actions class. */
