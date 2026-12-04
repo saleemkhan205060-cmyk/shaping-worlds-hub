@@ -948,7 +948,7 @@ export function HomeFeed() {
               return (
                 <div
                   key={p.id}
-                  className="shrink-0 w-[calc((100%-40px)/6)] min-w-[calc((100%-40px)/6)] snap-start flex flex-col items-center text-center"
+                  className="shrink-0 w-[calc((100%-24px)/4)] min-w-[calc((100%-24px)/4)] min-[390px]:w-[calc((100%-32px)/5)] min-[390px]:min-w-[calc((100%-32px)/5)] sm:w-[calc((100%-40px)/6)] sm:min-w-[calc((100%-40px)/6)] snap-start flex flex-col items-center text-center"
                 >
                   <div className="relative w-full aspect-square shrink-0">
                     <Link
@@ -987,7 +987,7 @@ export function HomeFeed() {
                   <Link
                     to="/u/$id"
                     params={{ id: p.id }}
-                    className="mt-0.5 text-[8px] font-bold text-[#003D25] bg-[#19D66B] rounded-full px-1 py-0 whitespace-nowrap"
+                    className="mt-1 sm:mt-0.5 inline-block max-w-full truncate text-[8px] leading-tight sm:leading-normal font-bold text-[#003D25] bg-[#19D66B] rounded-full px-1.5 py-0.5 sm:px-1 sm:py-0 whitespace-nowrap"
                   >
                     View Profile
                   </Link>
