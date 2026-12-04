@@ -198,10 +198,14 @@ function UserProfile() {
     }
     };
   const refreshLikes = async () => {
-  const { data: userPosts, error: postsError } = await supabase
+  let postsQuery = supabase
     .from("posts")
     .select("id")
     .eq("user_id", id);
+  if (!isSelf) {
+    postsQuery = postsQuery.eq("is_private", false).eq("is_hidden", false);
+  }
+  const { data: userPosts, error: postsError } = await postsQuery;
 
   if (postsError) {
     console.error("Likes posts load error:", postsError);
@@ -315,6 +319,14 @@ function UserProfile() {
 
     useEffect(() => {
     setLoading(true);
+  const viewingSelf = !!user && user.id === id;
+  let profilePostsQuery = supabase
+    .from("posts")
+    .select("id, user_id, media_url, media_type, caption, created_at, thumbnail_url")
+    .eq("user_id", id);
+  if (!viewingSelf) {
+    profilePostsQuery = profilePostsQuery.eq("is_private", false).eq("is_hidden", false);
+  }
    Promise.all([
   supabase
     .from("profiles")
@@ -334,11 +346,7 @@ function UserProfile() {
     .eq("user_id", id)
     .maybeSingle(),
 
-  supabase
-    .from("posts")
-    .select("id, user_id, media_url, media_type, caption, created_at, thumbnail_url")
-    .eq("user_id", id)
-    .order("created_at", { ascending: false }),
+  profilePostsQuery.order("created_at", { ascending: false }),
 ]).then(([{ data: prof }, { data: about }, { data: marriage }, { data: pp }]) => {
   const profRow = prof
     ? ({

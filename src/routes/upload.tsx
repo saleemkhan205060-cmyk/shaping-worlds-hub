@@ -12,6 +12,7 @@ import { CameraCapture } from "@/components/CameraCapture";
 import { VideoThumbnailPicker } from "@/components/VideoThumbnailPicker";
 import { FullscreenVideoEditor } from "@/components/FullscreenVideoEditor";
 import { publishModeratedPost } from "@/lib/moderation-bridge";
+import { resolveUploadPrivacy } from "@/lib/post-privacy";
 import { useI18n } from "@/lib/i18n";
 import { UPLOAD_CATEGORY_KEYS } from "@/lib/upload-localization";
 
@@ -160,8 +161,9 @@ function UploadPage() {
   };
 
 
-  const handleUpload = async () => {
+  const handleUpload = async (privacyOverride?: boolean) => {
     if (!user || !file) return;
+    const effectiveIsPrivate = resolveUploadPrivacy(isPrivate, privacyOverride);
     setUploading(true);
     setProgress(0);
     try {
@@ -208,7 +210,7 @@ function UploadPage() {
         title: title.trim() || null,
         caption: caption.trim() || null,
         category,
-        isPrivate,
+        isPrivate: effectiveIsPrivate,
         thumbnailUrl,
         thumbnailTitle: thumbTitle.trim() || null,
       };
@@ -226,7 +228,11 @@ function UploadPage() {
       }
 
       toast.success(t("upload.success"));
-      navigate({ to: "/" });
+      if (effectiveIsPrivate) {
+        navigate({ to: "/u/$id", params: { id: user.id } });
+      } else {
+        navigate({ to: "/" });
+      }
     } catch (e) {
       console.error(e);
       toast.error(t("upload.failed"));
@@ -503,7 +509,7 @@ function UploadPage() {
             </div>
 
             <button
-              onClick={handleUpload}
+              onClick={() => handleUpload()}
               disabled={!file || uploading}
              className="w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-[#057543] px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-green-400/30 hover:bg-[#046238] disabled:opacity-50 disabled:shadow-none transition active:scale-[0.99]"
             >
@@ -559,7 +565,7 @@ function UploadPage() {
           <div className="absolute bottom-6 right-6 inline-flex items-center rounded-full bg-indigo-600 shadow-lg overflow-hidden">
             <button
               type="button"
-              onClick={() => { setIsPrivate(false); handleUpload(); }}
+              onClick={() => { setIsPrivate(false); handleUpload(false); }}
               disabled={!file || uploading}
               className={`inline-flex items-center gap-1 px-3 py-2.5 text-xs font-semibold transition disabled:opacity-50 ${
                 !isPrivate ? "bg-white/25 text-white" : "text-indigo-100 hover:bg-white/10"
@@ -572,7 +578,7 @@ function UploadPage() {
             <div className="w-px h-4 bg-indigo-400/50" />
             <button
               type="button"
-              onClick={() => { setIsPrivate(true); handleUpload(); }}
+              onClick={() => { setIsPrivate(true); handleUpload(true); }}
               disabled={!file || uploading}
               className={`inline-flex items-center gap-1 px-3 py-2.5 text-xs font-semibold transition disabled:opacity-50 ${
                 isPrivate ? "bg-white/25 text-white" : "text-indigo-100 hover:bg-white/10"
@@ -584,7 +590,7 @@ function UploadPage() {
             </button>
             <div className="w-px h-4 bg-indigo-400/50" />
             <button
-              onClick={handleUpload}
+              onClick={() => handleUpload()}
               disabled={!file || uploading}
               className="inline-flex items-center gap-1.5 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 transition"
               aria-label={t("common.upload")}

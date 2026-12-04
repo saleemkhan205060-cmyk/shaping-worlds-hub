@@ -22,6 +22,7 @@ import { SearchContext, FullscreenContext } from "@/components/Layout";
 import { VideoThumbnailPicker } from "@/components/VideoThumbnailPicker";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
+import { applyPublicFeedRealtimeInsert, applyPublicFeedRealtimeUpdate } from "@/lib/post-privacy";
 import { toast } from "sonner";
 import { FullscreenVideoPlayer, type FsItem } from "@/components/FullscreenVideoPlayer";
 import { CommentsSheet } from "@/components/CommentsSheet";
@@ -211,6 +212,8 @@ export function HomeFeed() {
       const { data, error } = await supabase
         .from("posts")
         .select("id, user_id, media_url, media_type, caption, category, created_at, updated_at, is_private, text_style, title, thumbnail_url, thumbnail_title, is_hidden, is_pinned")
+        .eq("is_private", false)
+        .eq("is_hidden", false)
         .order("created_at", { ascending: false })
         .range(from, from + PAGE_SIZE - 1)
         .abortSignal(controller.signal);
@@ -591,9 +594,15 @@ export function HomeFeed() {
         { event: "INSERT", schema: "public", table: "posts" },
         (payload) => {
           const np = payload.new as Post;
-          setPosts((prev) =>
-            prev.some((p) => p.id === np.id) ? prev : [np, ...prev]
-          );
+          setPosts((prev) => applyPublicFeedRealtimeInsert(prev, np));
+        }
+      )
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "posts" },
+        (payload) => {
+          const updated = payload.new as Post;
+          setPosts((prev) => applyPublicFeedRealtimeUpdate(prev, updated));
         }
       )
       .on(
@@ -1305,11 +1314,15 @@ export function HomeFeed() {
                                             e.stopPropagation();
                                             setPrivacyMenuFor(null);
                                             if (active) return;
-                                            const prev = p.is_private;
-                                            setPosts((arr) => arr.map((x) => x.id === p.id ? { ...x, is_private: val } : x));
+                                            const prevPosts = posts;
+                                            if (val) {
+                                              setPosts((arr) => arr.filter((x) => x.id !== p.id));
+                                            } else {
+                                              setPosts((arr) => arr.map((x) => x.id === p.id ? { ...x, is_private: val } : x));
+                                            }
                                             const { error } = await supabase.from("posts").update({ is_private: val } as any).eq("id", p.id);
                                             if (error) {
-                                              setPosts((arr) => arr.map((x) => x.id === p.id ? { ...x, is_private: prev } : x));
+                                              setPosts(prevPosts);
                                               toast.error(t("feed.privacyFailed"));
                                             } else {
                                               toast.success(val ? t("feed.setPrivate") : t("feed.setPublic"));

@@ -112,6 +112,8 @@ function SearchPage() {
       supabase
         .from("posts")
         .select("id,user_id,media_url,media_type,title,caption,thumbnail_url,created_at")
+        .eq("is_private", false)
+        .eq("is_hidden", false)
         .or(`title.ilike.${orLike},caption.ilike.${orLike}`)
         .order("created_at", { ascending: false })
         .limit(60),
