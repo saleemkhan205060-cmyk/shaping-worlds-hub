@@ -752,7 +752,7 @@ export function HomeFeed() {
 
         {/* Upload Section */}
         {user ? (
-          <div className="border-t border-[#19D66B]/40 pt-3 mt-2">
+          <div className="hidden md:block border-t border-[#19D66B]/40 pt-3 mt-2">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs text-white/80">
                 Share a photo or video
