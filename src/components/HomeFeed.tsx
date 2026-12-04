@@ -808,11 +808,11 @@ export function HomeFeed() {
                   key={p.id}
                   className="shrink-0 w-[calc((100%-40px)/6)] min-w-[calc((100%-40px)/6)] snap-start flex flex-col items-center text-center"
                 >
-                  <div className="relative w-full aspect-square">
+                  <div className="relative w-full aspect-square shrink-0">
                     <Link
                       to="/u/$id"
                       params={{ id: p.id }}
-                      className="block w-full h-full rounded-full overflow-hidden border-2 border-[#19D66B] bg-[#004A2D]"
+                      className="absolute inset-0 block w-full h-full aspect-square rounded-full overflow-hidden border-2 border-[#19D66B] bg-[#004A2D]"
                     >
                       <AvatarImg
                         src={p.avatar_url}
