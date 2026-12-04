@@ -15,6 +15,8 @@ import {
   MoreVertical,
   Film,
   Upload,
+  Plus,
+  Check,
 } from "lucide-react";
 import { SearchContext, FullscreenContext } from "@/components/Layout";
 import { VideoThumbnailPicker } from "@/components/VideoThumbnailPicker";
@@ -27,6 +29,7 @@ import { ShareSheet } from "@/components/ShareSheet";
 import { MediaActions } from "@/components/MediaActions";
 import { CameraCapture } from "@/components/CameraCapture";
 import { AvatarImg } from "@/components/AvatarImg";
+import { Button } from "@/components/ui/button";
 import { Globe2, Lock } from "lucide-react";
 import { TextPostCard } from "@/components/TextPostCard";
 import {
@@ -125,6 +128,14 @@ export function HomeFeed() {
   const { setMediaFullscreen } = useContext(FullscreenContext);
   const [posts, setPosts] = useState<Post[]>([]);
   const [suggestedProfiles, setSuggestedProfiles] = useState<Profile[]>([]);
+  const [suggestedFollows, setSuggestedFollows] = useState<{
+    userId: string | null;
+    ids: Set<string>;
+    ready: boolean;
+  }>({ userId: null, ids: new Set(), ready: false });
+  const [suggestedFollowBusyIds, setSuggestedFollowBusyIds] = useState<Set<string>>(new Set());
+  const suggestedFollowRequests = useRef(new Set<string>());
+  const suggestedFollowGeneration = useRef(0);
   const { profiles, ensureProfiles } = useProfileDirectory();
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<SearchTab>("all");
@@ -315,6 +326,86 @@ export function HomeFeed() {
       active = false;
     };
   }, [user?.id]);
+
+  // Read only the signed-in user's follows for the suggested profiles.
+  useEffect(() => {
+    const generation = ++suggestedFollowGeneration.current;
+    const userId = user?.id ?? null;
+    const targetIds = suggestedProfiles.map((profile) => profile.id);
+    suggestedFollowRequests.current.clear();
+    setSuggestedFollowBusyIds(new Set());
+    setSuggestedFollows({ userId, ids: new Set(), ready: false });
+    if (!userId || targetIds.length === 0) return;
+
+    const loadSuggestedFollows = async () => {
+      try {
+        const { data, error } = await supabase
+          .from("follows")
+          .select("following_id")
+          .eq("follower_id", userId)
+          .in("following_id", targetIds);
+        if (generation !== suggestedFollowGeneration.current) return;
+        if (error) throw error;
+        setSuggestedFollows({
+          userId,
+          ids: new Set((data ?? []).map((row) => row.following_id)),
+          ready: true,
+        });
+      } catch {
+        if (generation === suggestedFollowGeneration.current) {
+          toast.error(t("profile.followFailed"));
+        }
+      }
+    };
+    void loadSuggestedFollows();
+    return () => {
+      suggestedFollowGeneration.current++;
+    };
+  }, [user?.id, suggestedProfiles, t]);
+
+  const handleToggleSuggestedFollow = async (targetId: string) => {
+    if (!user) {
+      toast.error(t("player.signInToFollow"));
+      return;
+    }
+    if (
+      user.id === targetId ||
+      suggestedFollows.userId !== user.id ||
+      !suggestedFollows.ready ||
+      suggestedFollowRequests.current.has(targetId)
+    ) return;
+
+    const generation = suggestedFollowGeneration.current;
+    const wasFollowed = suggestedFollows.ids.has(targetId);
+    suggestedFollowRequests.current.add(targetId);
+    setSuggestedFollowBusyIds(new Set(suggestedFollowRequests.current));
+    try {
+      const { error } = wasFollowed
+        ? await supabase.from("follows").delete()
+            .eq("follower_id", user.id).eq("following_id", targetId)
+        : await supabase.from("follows").insert({
+            follower_id: user.id,
+            following_id: targetId,
+          });
+      if (error && (wasFollowed || error.code !== "23505")) throw error;
+      if (generation !== suggestedFollowGeneration.current) return;
+      setSuggestedFollows((prev) => {
+        const ids = new Set(prev.ids);
+        if (wasFollowed) ids.delete(targetId);
+        else ids.add(targetId);
+        return { ...prev, ids };
+      });
+    } catch {
+      if (generation === suggestedFollowGeneration.current) {
+        toast.error(t(wasFollowed ? "profile.unfollowFailed" : "profile.followFailed"));
+      }
+    } finally {
+      if (generation === suggestedFollowGeneration.current) {
+        suggestedFollowRequests.current.delete(targetId);
+        setSuggestedFollowBusyIds(new Set(suggestedFollowRequests.current));
+      }
+    }
+  };
 
   // Load profiles used by feed posts
   useEffect(() => {
@@ -709,28 +800,46 @@ export function HomeFeed() {
           <div className="flex gap-2 overflow-x-auto pb-2 snap-x snap-mandatory scrollbar-hide">
             {suggestedProfiles.map((p) => {
               const name = p.display_name || p.username || "VIP Member";
+              const isFollowed = suggestedFollows.userId === user?.id && suggestedFollows.ids.has(p.id);
+              const isBusy = suggestedFollowBusyIds.has(p.id);
 
               return (
                 <div
                   key={p.id}
                   className="shrink-0 w-[calc((100%-40px)/6)] min-w-[calc((100%-40px)/6)] snap-start flex flex-col items-center text-center"
                 >
-                  <Link
-                    to="/u/$id"
-                    params={{ id: p.id }}
-                    className="w-full flex flex-col items-center"
-                  >
-                    <div className="w-full aspect-square rounded-full overflow-hidden border-2 border-[#19D66B] bg-[#004A2D]">
+                  <div className="relative w-full aspect-square">
+                    <Link
+                      to="/u/$id"
+                      params={{ id: p.id }}
+                      className="block w-full h-full rounded-full overflow-hidden border-2 border-[#19D66B] bg-[#004A2D]"
+                    >
                       <AvatarImg
                         src={p.avatar_url}
                         alt={name}
                         className="w-full h-full object-cover"
                       />
-                    </div>
+                    </Link>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon"
+                      disabled={isBusy || (!!user && (suggestedFollows.userId !== user.id || !suggestedFollows.ready))}
+                      onClick={() => void handleToggleSuggestedFollow(p.id)}
+                      aria-label={`${t(isFollowed ? "profile.unfollow" : "player.follow")} ${name}`}
+                      title={t(isFollowed ? "profile.unfollow" : "player.follow")}
+                      className="absolute -right-0.5 -bottom-0.5 z-10 h-5 w-5 rounded-full p-0 shadow-sm [&_svg]:size-3"
+                    >
+                      {isFollowed ? <Check strokeWidth={3} /> : <Plus strokeWidth={3} />}
+                    </Button>
+                  </div>
 
-                    <span className="text-[10px] text-white font-semibold mt-1.5 truncate w-full">
-                      {name}
-                    </span>
+                  <Link
+                    to="/u/$id"
+                    params={{ id: p.id }}
+                    className="text-[10px] text-white font-semibold mt-1.5 truncate w-full"
+                  >
+                    {name}
                   </Link>
 
                   <Link
