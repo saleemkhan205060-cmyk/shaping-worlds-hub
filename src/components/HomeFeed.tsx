@@ -194,7 +194,7 @@ export function HomeFeed() {
   const videoRefs = useRef<Record<string, HTMLVideoElement | null>>({});
   const videoWrapRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const [activeVideoId, setActiveVideoId] = useState<string | null>(null);
-  const [videoMuted, setVideoMuted] = useState(true);
+  const [videoMuted, setVideoMuted] = useState(false);
 
 
   // Load posts (paginated: keep the first render bounded, then append pages
