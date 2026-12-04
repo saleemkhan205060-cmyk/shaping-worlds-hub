@@ -40,3 +40,9 @@
 - [x] Recover the existing Android build with Node 22.22.0, Java 21, and SDK 36; Capacitor build/sync/verification passed, custom native and authored web files unchanged, seven unit tests passed, and signed debug APK assembled at android/app/build/outputs/apk/debug/app-debug.apk. Release signing configuration untouched.
 - [ ] Install the debug APK on a physical Android device (requires device access).
 - [ ] Verify keyboard/composer alignment and existing messaging flows on physical Android devices (requires rebuilt APK and device testing).
+
+## Private post visibility
+- [x] Enforce private post visibility across database RLS (posts, comments, likes, shares), public feeds (Home, Videos, Search, other profiles), Realtime INSERT/UPDATE, and upload quick-button state while keeping Admin Panel server functions working.
+
+## Home Feed video sound toggle
+- [ ] Inspect Home Feed inline video playback and propose exact Speaker On / Mute toggle icon changes (awaiting user approval before modifying code).
