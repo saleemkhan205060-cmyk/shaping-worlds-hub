@@ -819,7 +819,7 @@ export function HomeFeed() {
                     <Link
                       to="/u/$id"
                       params={{ id: p.id }}
-                      className="absolute inset-0 block w-full h-full aspect-square rounded-full overflow-hidden border-2 border-[#19D66B] bg-[#004A2D]"
+                      className="absolute inset-0 block w-full h-full aspect-square rounded-full overflow-hidden border-4 border-white bg-[#004A2D]"
                     >
                       <AvatarImg
                         src={p.avatar_url}
