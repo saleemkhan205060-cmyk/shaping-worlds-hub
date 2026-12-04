@@ -736,7 +736,7 @@ export function HomeFeed() {
                   <Link
                     to="/u/$id"
                     params={{ id: p.id }}
-                    className="mt-1 text-[9px] font-bold text-[#003D25] bg-[#19D66B] rounded-full px-2 py-1 whitespace-nowrap"
+                    className="mt-1 text-[9px] font-bold text-[#003D25] bg-[#19D66B] rounded-full px-1.5 py-0.5 whitespace-nowrap"
                   >
                     View Profile
                   </Link>
