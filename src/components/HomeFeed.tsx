@@ -124,6 +124,7 @@ export function HomeFeed() {
   const { query, setQuery } = useContext(SearchContext);
   const { setMediaFullscreen } = useContext(FullscreenContext);
   const [posts, setPosts] = useState<Post[]>([]);
+  const [suggestedProfiles, setSuggestedProfiles] = useState<Profile[]>([]);
   const { profiles, ensureProfiles } = useProfileDirectory();
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<SearchTab>("all");
@@ -290,7 +291,32 @@ export function HomeFeed() {
     return () => window.removeEventListener("home:refresh", handler);
   }, [loadPosts]);
 
-  // Load profiles (deduplicated; never re-runs on its own results)
+    // Load real suggested people from profiles
+  useEffect(() => {
+    let active = true;
+
+    const loadSuggestedProfiles = async () => {
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("id, username, display_name, avatar_url")
+        .order("id", { ascending: true })
+        .limit(100);
+
+      if (!active || error || !data) return;
+
+      setSuggestedProfiles(
+        (data as Profile[]).filter((profile) => profile.id !== user?.id)
+      );
+    };
+
+    void loadSuggestedProfiles();
+
+    return () => {
+      active = false;
+    };
+  }, [user?.id]);
+
+  // Load profiles used by feed posts
   useEffect(() => {
     ensureProfiles(posts.map((p) => p.user_id));
   }, [posts, ensureProfiles]);
@@ -668,199 +694,95 @@ export function HomeFeed() {
 
   return (
     <section className="mt-0 space-y-0">
-      {/* Composer */}
-      {user && (
-        <div className="bg-[#005A35] rounded-2xl border border-[#19D66B] px-4 py-2 shadow-sm mt-0 mx-[-8px]">
-          <textarea
-            value={caption}
-            onChange={(e) => setCaption(e.target.value)}
-            rows={2}
-            maxLength={500}
-            placeholder={t("feed.placeholder")}
-            className="w-full resize-none rounded-xl border border-[#19D66B]/60 bg-[#004A2D] px-3 py-3 text-sm text-white placeholder:text-white/50 focus:outline-none focus:border-[#19D66B] focus:ring-1 focus:ring-[#19D66B]/40"
-          />
-          {preview && file && (
-            <div className="relative mt-2 rounded-xl overflow-hidden bg-slate-100">
-              {isVideoFile(file) ? (
-                <video
-                  src={preview}
-                  controls
-                  controlsList="nodownload noplaybackrate noremoteplayback nofullscreen"
-                  disablePictureInPicture
-                  onContextMenu={(e) => e.preventDefault()}
-                  className="w-full max-h-72 object-contain bg-black"
-                />
-              ) : (
-                <img src={preview} alt={t("common.preview")} className="w-full max-h-72 object-contain" />
-              )}
-              <button
-                onClick={() => { setFile(null); setFullscreenPreviewOpen(false); }}
-                className="absolute top-2 right-2 h-7 w-7 rounded-full bg-black/60 text-white flex items-center justify-center"
-                aria-label={t("common.remove")}
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-              {isVideoFile(file) && (
-                <button
-                  onClick={() => setVideoMenuOpen(true)}
-                  className="absolute top-2 right-11 h-7 w-7 rounded-full bg-black/60 text-white flex items-center justify-center active:scale-95"
-                  aria-label={t("common.moreOptions")}
-                >
-                  <MoreVertical className="h-3.5 w-3.5" />
-                </button>
-              )}
-              {thumbPreview && isVideoFile(file) && (
-                <div className="absolute bottom-2 left-2 flex items-center gap-1.5 bg-black/60 text-white text-[11px] px-2 py-1 rounded">
-                  <img src={thumbPreview} alt={t("media.thumbnail")} className="h-5 w-5 rounded object-cover" />
-                  <span>{t("upload.thumbnailSet")}</span>
-                </div>
-              )}
-              <input
-                ref={thumbRef}
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  if (f) setThumbFile(f);
-                  e.currentTarget.value = "";
-                }}
-              />
-              {posting && file && (
-                <div className="absolute inset-x-0 bottom-0 bg-black/60 p-2 space-y-1">
-                  <div className="flex items-center justify-between text-[11px] text-white">
-                    <span>{t("common.uploading")}</span>
-                    <span className="font-semibold tabular-nums">{uploadPct}%</span>
-                  </div>
-                  <Progress value={uploadPct} className="h-1.5 bg-white/20" />
-                </div>
-              )}
-            </div>
-          )}
-          {!file && caption.trim().length > 0 && (
-            <div className="mt-3 space-y-3">
-              <div className="rounded-2xl overflow-hidden border border-slate-200">
-                <TextPostCard text={caption} style={textStyle} />
-              </div>
-              <div>
-                <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400 mb-1.5">{t("textStyle.background")}</p>
-                <div className="flex gap-2 overflow-x-auto pb-1">
-                  {BG_PRESETS.map((b) => (
-                    <button
-                      key={b.id}
-                      type="button"
-                      onClick={() => setTextStyle((s) => ({ ...s, bgId: b.id }))}
-                      className={`shrink-0 h-8 w-8 rounded-full border-2 ${b.className} ${
-                        textStyle.bgId === b.id ? "border-indigo-600 ring-2 ring-indigo-200" : "border-white"
-                      }`}
-                      aria-label={t(`textStyle.background.${b.id}`)}
-                      title={t(`textStyle.background.${b.id}`)}
-                    />
-                  ))}
-                </div>
-              </div>
-              <div>
-                <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400 mb-1.5">{t("textStyle.color")}</p>
-                <div className="flex gap-2 overflow-x-auto pb-1">
-                  {COLOR_PRESETS.map((c) => (
-                    <button
-                      key={c.id}
-                      type="button"
-                      onClick={() => setTextStyle((s) => ({ ...s, colorId: c.id }))}
-                      className={`shrink-0 h-7 w-7 rounded-full border-2 ${c.swatch} ${
-                        textStyle.colorId === c.id ? "border-indigo-600 ring-2 ring-indigo-200" : "border-slate-200"
-                      }`}
-                      aria-label={t(`textStyle.color.${c.id}`)}
-                      title={t(`textStyle.color.${c.id}`)}
-                    />
-                  ))}
-                </div>
-              </div>
-              <div>
-                <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400 mb-1.5">{t("textStyle.font")}</p>
-                <div className="flex gap-2 overflow-x-auto pb-1">
-                  {FONT_PRESETS.map((f) => (
-                    <button
-                      key={f.id}
-                      type="button"
-                      onClick={() => setTextStyle((s) => ({ ...s, fontId: f.id }))}
-                      className={`shrink-0 px-3 py-1 rounded-full text-xs border ${f.className} ${
-                        textStyle.fontId === f.id
-                          ? "bg-indigo-600 text-white border-indigo-600"
-                          : "bg-white text-slate-700 border-slate-200"
-                      }`}
-                    >
-                      {t(`textStyle.font.${f.id}`)}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div className="flex items-center gap-3 flex-wrap">
-                <div>
-                  <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400 mb-1.5">{t("textStyle.size")}</p>
-                  <div className="flex gap-1.5">
-                    {SIZE_PRESETS.map((z) => (
-                      <button
-                        key={z.id}
-                        type="button"
-                        onClick={() => setTextStyle((s) => ({ ...s, sizeId: z.id }))}
-                        className={`h-7 min-w-7 px-2 rounded-full text-[11px] font-bold border ${
-                          textStyle.sizeId === z.id
-                            ? "bg-indigo-600 text-white border-indigo-600"
-                            : "bg-white text-slate-700 border-slate-200"
-                        }`}
-                      >
-                        {t(`textStyle.size.${z.id}`)}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                <div>
-                  <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400 mb-1.5">{t("textStyle.align")}</p>
-                  <div className="flex gap-1.5">
-                    {(["left", "center", "right"] as const).map((a) => (
-                      <button
-                        key={t(`textStyle.align.${a}`)}
-                        type="button"
-                        onClick={() => setTextStyle((s) => ({ ...s, align: a }))}
-                        className={`px-2.5 h-7 rounded-full text-[11px] font-medium border capitalize ${
-                          textStyle.align === a
-                            ? "bg-indigo-600 text-white border-indigo-600"
-                            : "bg-white text-slate-700 border-slate-200"
-                        }`}
-                      >
-                        {t(`textStyle.align.${a}`)}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
+       {/* Suggested People For You */}
+      <div className="bg-[#005A35] rounded-2xl border border-[#19D66B] p-3 mt-2 mx-[-8px] shadow-sm">
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="text-sm font-bold text-white">
+            Suggested People For You
+          </h2>
+          <span className="text-[10px] text-white/70">
+            Swipe →
+          </span>
+        </div>
 
-          <div className="flex items-center justify-between gap-2 mt-3 pt-3 border-t border-slate-100">
-            <div className="flex items-center gap-1 text-[11px] text-slate-400">
-              {/* Desktop only: mobile keeps using the bottom-nav + button.
-                  Once a file is picked, + Upload swaps to Post in the same spot. */}
+        {suggestedProfiles.length > 0 ? (
+          <div className="flex gap-2 overflow-x-auto pb-2 snap-x snap-mandatory">
+            {suggestedProfiles.map((p) => {
+              const name = p.display_name || p.username || "VIP Member";
+
+              return (
+                <div
+                  key={p.id}
+                  className="shrink-0 w-[calc((100%-40px)/6)] min-w-[calc((100%-40px)/6)] snap-start flex flex-col items-center text-center"
+                >
+                  <Link
+                    to="/u/$id"
+                    params={{ id: p.id }}
+                    className="w-full flex flex-col items-center"
+                  >
+                    <div className="w-full aspect-square rounded-full overflow-hidden border-2 border-[#19D66B] bg-[#004A2D]">
+                      <AvatarImg
+                        src={p.avatar_url}
+                        alt={name}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+
+                    <span className="text-[10px] text-white font-semibold mt-1.5 truncate w-full">
+                      {name}
+                    </span>
+                  </Link>
+
+                  <Link
+                    to="/u/$id"
+                    params={{ id: p.id }}
+                    className="mt-1 text-[9px] font-bold text-[#003D25] bg-[#19D66B] rounded-full px-2 py-1 whitespace-nowrap"
+                  >
+                    View Profile
+                  </Link>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <p className="text-xs text-white/70 text-center py-4">
+            No suggested profiles available.
+          </p>
+        )}
+
+        {/* Upload Section */}
+        {user ? (
+          <div className="border-t border-[#19D66B]/40 pt-3 mt-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs text-white/80">
+                Share a photo or video
+              </span>
+
               {file ? (
                 <button
                   type="button"
                   onClick={() => submit()}
                   disabled={posting}
-                  className="hidden md:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#19D66B] text-[#003D25] text-xs font-bold shadow-sm hover:brightness-95 active:scale-95 transition disabled:opacity-60 disabled:pointer-events-none"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#19D66B] text-[#003D25] text-xs font-bold disabled:opacity-50"
                 >
-                  {posting ? <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2.5} /> : <Send className="h-4 w-4" strokeWidth={2.5} />}
+                  {posting ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Send className="h-4 w-4" />
+                  )}
                   {posting ? t("common.uploading") : t("media.post")}
                 </button>
               ) : (
                 <button
                   type="button"
                   onClick={() => fileRef.current?.click()}
-                  className="hidden md:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#19D66B] text-[#003D25] text-xs font-bold shadow-sm hover:brightness-95 active:scale-95 transition"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#19D66B] text-[#003D25] text-xs font-bold"
                 >
-                  <Upload className="h-4 w-4" strokeWidth={2.5} /> + Upload
+                  <Upload className="h-4 w-4" />
+                  + Upload
                 </button>
               )}
+
               <input
                 ref={fileRef}
                 type="file"
@@ -873,61 +795,95 @@ export function HomeFeed() {
                 }}
               />
             </div>
-            <div className="flex items-center gap-2 relative">
-              <button
-                type="button"
-                onClick={() => setPrivacyOpen((v) => !v)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#19D66B] bg-[#004A2D] text-xs font-semibold text-white hover:bg-[#005A35]"
-                aria-haspopup="menu"
-                aria-expanded={privacyOpen}
-              >
-                {isPrivate ? <Lock className="h-3.5 w-3.5" /> : <Globe2 className="h-3.5 w-3.5" />}
-                {isPrivate ? t("privacy.private") : t("privacy.public")}
-              </button>
-              {privacyOpen && (
-                <div
-                  role="menu"
-                  className="absolute bottom-full right-0 mb-2 w-44 rounded-xl border border-slate-200 bg-white p-1 shadow-lg z-40"
-                >
-                  <div className="px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-400">
-                    {t("media.post")}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => { setIsPrivate(false); }}
-                    className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium ${!isPrivate ? "bg-indigo-50 text-indigo-700" : "text-slate-700 hover:bg-slate-50"}`}
-                  >
-                    <Globe2 className="h-4 w-4" /> {t("privacy.public")}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => { setIsPrivate(true); }}
-                    className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium ${isPrivate ? "bg-indigo-50 text-indigo-700" : "text-slate-700 hover:bg-slate-50"}`}
-                  >
-                    <Lock className="h-4 w-4" /> {t("privacy.private")}
-                  </button>
-                  <div className="my-1 h-px bg-slate-100" />
-                  <button
-                    type="button"
-                    onClick={() => { submit(); setPrivacyOpen(false); }}
-                    disabled={posting || (!file && !caption.trim())}
-                    className="flex w-full items-center justify-center gap-1.5 rounded-lg px-3 py-2 bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 disabled:opacity-50"
-                  >
-                    {posting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-                    {t("media.post")}
-                  </button>
-                </div>
-              )}
 
-            </div>
+            {preview && file && (
+              <div className="relative mt-3 rounded-xl overflow-hidden bg-black">
+                {isVideoFile(file) ? (
+                  <video
+                    src={preview}
+                    controls
+                    controlsList="nodownload noplaybackrate noremoteplayback nofullscreen"
+                    disablePictureInPicture
+                    onContextMenu={(e) => e.preventDefault()}
+                    className="w-full max-h-72 object-contain"
+                  />
+                ) : (
+                  <img
+                    src={preview}
+                    alt={t("common.preview")}
+                    className="w-full max-h-72 object-contain"
+                  />
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFile(null);
+                    setFullscreenPreviewOpen(false);
+                  }}
+                  className="absolute top-2 right-2 h-7 w-7 rounded-full bg-black/60 text-white flex items-center justify-center"
+                  aria-label={t("common.remove")}
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+
+                {isVideoFile(file) && (
+                  <button
+                    type="button"
+                    onClick={() => setVideoMenuOpen(true)}
+                    className="absolute top-2 right-11 h-7 w-7 rounded-full bg-black/60 text-white flex items-center justify-center"
+                    aria-label={t("common.moreOptions")}
+                  >
+                    <MoreVertical className="h-3.5 w-3.5" />
+                  </button>
+                )}
+
+                {thumbPreview && isVideoFile(file) && (
+                  <div className="absolute bottom-2 left-2 flex items-center gap-1.5 bg-black/60 text-white text-[11px] px-2 py-1 rounded">
+                    <img
+                      src={thumbPreview}
+                      alt={t("media.thumbnail")}
+                      className="h-5 w-5 rounded object-cover"
+                    />
+                    <span>{t("upload.thumbnailSet")}</span>
+                  </div>
+                )}
+
+                {posting && (
+                  <div className="absolute inset-x-0 bottom-0 bg-black/60 p-2 space-y-1">
+                    <div className="flex items-center justify-between text-[11px] text-white">
+                      <span>{t("common.uploading")}</span>
+                      <span className="font-semibold tabular-nums">
+                        {uploadPct}%
+                      </span>
+                    </div>
+                    <Progress value={uploadPct} className="h-1.5 bg-white/20" />
+                  </div>
+                )}
+              </div>
+            )}
+
+            <input
+              ref={thumbRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) setThumbFile(f);
+                e.currentTarget.value = "";
+              }}
+            />
           </div>
-        </div>
-      )}
-      {!user && (
-        <div className="bg-white rounded-2xl border border-slate-200 p-4 text-center text-sm text-slate-600">
-          <Link to="/auth" className="text-indigo-600 font-semibold">{t("common.signIn")}</Link> {t("feed.signInJoin")}
-        </div>
-      )}
+        ) : (
+          <div className="border-t border-[#19D66B]/40 pt-3 mt-2 text-center text-xs text-white">
+            <Link to="/auth" className="font-bold text-[#19D66B]">
+              {t("common.signIn")}
+            </Link>{" "}
+            {t("feed.signInJoin")}
+          </div>
+        )}
+      </div>
       {/* Category tabs */}
         <div className="grid w-full grid-cols-3 items-center gap-3">
         {TABS.map((item) => {
