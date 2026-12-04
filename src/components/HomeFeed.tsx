@@ -785,6 +785,13 @@ export function HomeFeed() {
 
   return (
     <section className="mt-0 space-y-0">
+      <style>{`
+        .suggested-follow-badge {
+          --suggested-follow-background: #19D66B;
+          --suggested-follow-foreground: #003D25;
+          --suggested-follow-border: #FFFFFF;
+        }
+      `}</style>
        {/* Suggested People For You */}
       <div className="bg-[#005A35] rounded-2xl border border-[#19D66B] p-3 mt-2 mx-[-8px] shadow-sm">
         <div className="flex items-center justify-between mb-3">
@@ -828,9 +835,9 @@ export function HomeFeed() {
                       onClick={() => void handleToggleSuggestedFollow(p.id)}
                       aria-label={`${t(isFollowed ? "profile.unfollow" : "player.follow")} ${name}`}
                       title={t(isFollowed ? "profile.unfollow" : "player.follow")}
-                      className="absolute -right-0.5 -bottom-0.5 z-10 h-5 w-5 rounded-full p-0 shadow-sm [&_svg]:size-3"
+                      className="suggested-follow-badge absolute -right-0.5 -bottom-0.5 z-10 h-4 w-4 rounded-full border border-[var(--suggested-follow-border)] bg-[var(--suggested-follow-background)] text-[var(--suggested-follow-foreground)] hover:bg-[var(--suggested-follow-background)] hover:text-[var(--suggested-follow-foreground)] p-0 shadow-sm [&_svg]:size-2.5"
                     >
-                      {isFollowed ? <Check strokeWidth={3} /> : <Plus strokeWidth={3} />}
+                      {isFollowed ? <Check className="h-2.5 w-2.5" strokeWidth={3} /> : <Plus className="h-2.5 w-2.5" strokeWidth={3} />}
                     </Button>
                   </div>
 

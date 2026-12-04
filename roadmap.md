@@ -40,6 +40,3 @@
 - [x] Recover the existing Android build with Node 22.22.0, Java 21, and SDK 36; Capacitor build/sync/verification passed, custom native and authored web files unchanged, seven unit tests passed, and signed debug APK assembled at android/app/build/outputs/apk/debug/app-debug.apk. Release signing configuration untouched.
 - [ ] Install the debug APK on a physical Android device (requires device access).
 - [ ] Verify keyboard/composer alignment and existing messaging flows on physical Android devices (requires rebuilt APK and device testing).
-## Current carousel request
-- [ ] Finish Suggested People Follow/Unfollow badges without changing other features.
-- [ ] Correct inconsistent Suggested People avatar sizing without changing card widths or links.
