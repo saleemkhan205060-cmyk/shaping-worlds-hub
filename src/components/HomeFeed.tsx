@@ -17,6 +17,8 @@ import {
   Upload,
   Plus,
   Check,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
 import { SearchContext, FullscreenContext } from "@/components/Layout";
 import { VideoThumbnailPicker } from "@/components/VideoThumbnailPicker";
@@ -192,6 +194,7 @@ export function HomeFeed() {
   const videoRefs = useRef<Record<string, HTMLVideoElement | null>>({});
   const videoWrapRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const [activeVideoId, setActiveVideoId] = useState<string | null>(null);
+  const [videoMuted, setVideoMuted] = useState(true);
 
 
   // Load posts (paginated: keep the first render bounded, then append pages
@@ -668,6 +671,41 @@ export function HomeFeed() {
     });
     return () => io.disconnect();
   }, [posts]);
+
+  // Keep the single active inline video synced with the user's sound toggle
+  useEffect(() => {
+    if (!activeVideoId) return;
+    const v = videoRefs.current[activeVideoId];
+    if (!v) return;
+    v.muted = videoMuted;
+    v.volume = 1;
+    v.play().catch(() => {
+      if (!videoMuted) {
+        v.muted = true;
+        setVideoMuted(true);
+        v.play().catch(() => {});
+      }
+    });
+  }, [activeVideoId, videoMuted]);
+
+  const toggleInlineVideoMute = (postId: string, e: { stopPropagation: () => void }) => {
+    e.stopPropagation();
+    const isTargetActive = activeVideoId === postId;
+    const nextMuted = isTargetActive ? !videoMuted : false;
+    setVideoMuted(nextMuted);
+    if (!isTargetActive) {
+      setActiveVideoId(postId);
+      return;
+    }
+    const v = videoRefs.current[postId];
+    if (v) {
+      v.muted = nextMuted;
+      v.volume = 1;
+      if (!nextMuted && v.paused) {
+        v.play().catch(() => {});
+      }
+    }
+  };
 
 
   const pickFile = (f: File | null) => {
@@ -1442,7 +1480,7 @@ export function HomeFeed() {
                         src={p.media_url}
                         poster={p.thumbnail_url ?? undefined}
                         playsInline
-                        muted
+                        muted={videoMuted}
                         loop
                         autoPlay
                         preload="metadata"
@@ -1482,6 +1520,15 @@ export function HomeFeed() {
                       aria-label={t("common.moreOptions")}
                     >
                       <MoreVertical className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => toggleInlineVideoMute(p.id, e)}
+                      className="absolute bottom-2 right-2 h-8 w-8 rounded-full bg-black/60 text-white flex items-center justify-center active:scale-95"
+                      aria-label={videoMuted ? t("player.unmute") : t("player.mute")}
+                      aria-pressed={!videoMuted}
+                    >
+                      {videoMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
                     </button>
                   </div>
                   </MediaActions>

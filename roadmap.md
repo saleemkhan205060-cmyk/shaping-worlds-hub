@@ -45,4 +45,4 @@
 - [x] Enforce private post visibility across database RLS (posts, comments, likes, shares), public feeds (Home, Videos, Search, other profiles), Realtime INSERT/UPDATE, and upload quick-button state while keeping Admin Panel server functions working.
 
 ## Home Feed video sound toggle
-- [ ] Inspect Home Feed inline video playback and propose exact Speaker On / Mute toggle icon changes (awaiting user approval before modifying code).
+- [x] Add a bottom-right Speaker On / Mute toggle icon on Home Feed videos in `src/components/HomeFeed.tsx` while keeping single-video playback, Android compatibility, fullscreen tap, and More menu unchanged.
