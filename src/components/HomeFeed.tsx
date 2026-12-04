@@ -938,7 +938,7 @@ export function HomeFeed() {
         {suggestedProfiles.length > 0 ? (
           <div
             ref={suggestedCarouselRef}
-            className="flex gap-2 overflow-x-auto pb-2 snap-x snap-mandatory scrollbar-hide"
+            className="flex gap-2 overflow-x-auto snap-x snap-mandatory scrollbar-hide"
           >
             {suggestedProfiles.map((p) => {
               const name = p.display_name || p.username || "VIP Member";
