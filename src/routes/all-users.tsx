@@ -77,7 +77,7 @@ function AllUsers() {
           No users found.
         </p>
       ) : (
-        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <div className="mt-4 grid grid-cols-3 gap-3">
           {filteredUsers.map((person) => {
             const name =
               person.display_name || person.username || "VIP Member";
