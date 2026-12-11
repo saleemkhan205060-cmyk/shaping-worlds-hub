@@ -1379,10 +1379,8 @@ function Messages() {
                           messageLongPressed.current = true;
 
                         if (!mine) {
-                        copyTextMessage(m);
-                         } else {
-                         setMessageMenu(m);
-                             }
+                        setMessageMenu(m);
+                         }
                           }, 500);
                            }}
                             onPointerUp={() => {
@@ -1523,14 +1521,14 @@ function Messages() {
                             </div>
 
                             {!m.content.startsWith("mm://") && messageMenu?.id === m.id && (
-                              <div className="absolute bottom-full right-0 z-30 mb-2 min-w-[150px] overflow-hidden rounded-xl border border-[#19D66B]/40 bg-[#003D25] p-1.5 shadow-xl">
+                             <div className="absolute bottom-full right-0 z-30 mb-2 w-[120px] max-w-[calc(100vw-24px)] overflow-hidden rounded-lg border border-[#19D66B]/40 bg-[#003D25] p-1 shadow-xl">
                                 <button
                                   type="button"
                                   onPointerDown={(e) => e.stopPropagation()}
                                   onClick={() => void copyTextMessage(m)}
                                   className="w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-white hover:bg-white/10"
                                 >
-                                  {t("msg.copy")}
+                                  Copy text
                                 </button>
                                 {!mine && (
                                   <button
