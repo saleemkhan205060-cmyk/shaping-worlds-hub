@@ -50,6 +50,13 @@
       "when": 1797016863269,
       "tag": "0006_chat_media_tables_tighten_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797017562818,
+      "tag": "0007_enforce_chat_media_send_rules",
+      "breakpoints": true
     }
   ]
 }

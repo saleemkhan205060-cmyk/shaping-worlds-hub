@@ -21,4 +21,4 @@
 - Chat photos and videos are cleared only by `runChatMediaCheck` in `src/lib/chat-moderation.server.ts`, which records a pass in `message_media_checks`; every failure returns `unchecked` and holds the file, because nothing may be sent without a successful verdict.
 - Keep `chatAttachmentDisplayKind` in `src/lib/chat-media-policy.ts`, the Messages attachment renderer and the database send rule on identical extension lists; a mismatch lets a displayed photo or video skip the check.
 - Public surfaces keep the strict `classifyImage` in `src/lib/moderation-core.server.ts`; the chat rule set must never be used for posts, avatars, covers or thumbnails.
-- Apply `docs/chat-media/enforcement.sql` only after the new check is published, since preview and the published app share one database and the old published check writes no pass records.
+- The strict chat send rule (trigger `messages_enforce_send_rules`, migration `0007`) is live; ship any change to the chat check or its pass records to the published app before changing that rule, since preview and the published app share one database. `docs/chat-media/rollback.sql` reverses it.
