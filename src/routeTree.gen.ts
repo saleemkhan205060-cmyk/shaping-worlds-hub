@@ -14,6 +14,7 @@ import { Route as AboutRouteImport } from './routes/about'
 import { Route as AccountEditRouteImport } from './routes/account-edit'
 import { Route as AccountSettingsRouteImport } from './routes/account-settings'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as AllUsersRouteImport } from './routes/all-users'
 import { Route as AppRouteImport } from './routes/app'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as MarriageRouteImport } from './routes/marriage'
@@ -75,6 +76,11 @@ const AccountSettingsRoute = AccountSettingsRouteImport.update({
 const AdminRoute = AdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AllUsersRoute = AllUsersRouteImport.update({
+  id: '/all-users',
+  path: '/all-users',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppRoute = AppRouteImport.update({
@@ -271,6 +277,7 @@ export interface FileRoutesByFullPath {
   '/account-edit': typeof AccountEditRoute
   '/account-settings': typeof AccountSettingsRoute
   '/admin': typeof AdminRouteWithChildren
+  '/all-users': typeof AllUsersRoute
   '/app': typeof AppRoute
   '/auth': typeof AuthRoute
   '/marriage': typeof MarriageRouteWithChildren
@@ -314,6 +321,7 @@ export interface FileRoutesByTo {
   '/about': typeof AboutRoute
   '/account-edit': typeof AccountEditRoute
   '/account-settings': typeof AccountSettingsRoute
+  '/all-users': typeof AllUsersRoute
   '/app': typeof AppRoute
   '/auth': typeof AuthRoute
   '/messages': typeof MessagesRoute
@@ -358,6 +366,7 @@ export interface FileRoutesById {
   '/account-edit': typeof AccountEditRoute
   '/account-settings': typeof AccountSettingsRoute
   '/admin': typeof AdminRouteWithChildren
+  '/all-users': typeof AllUsersRoute
   '/app': typeof AppRoute
   '/auth': typeof AuthRoute
   '/marriage': typeof MarriageRouteWithChildren
@@ -404,6 +413,7 @@ export interface FileRouteTypes {
     | '/account-edit'
     | '/account-settings'
     | '/admin'
+    | '/all-users'
     | '/app'
     | '/auth'
     | '/marriage'
@@ -447,6 +457,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/account-edit'
     | '/account-settings'
+    | '/all-users'
     | '/app'
     | '/auth'
     | '/messages'
@@ -490,6 +501,7 @@ export interface FileRouteTypes {
     | '/account-edit'
     | '/account-settings'
     | '/admin'
+    | '/all-users'
     | '/app'
     | '/auth'
     | '/marriage'
@@ -535,6 +547,7 @@ export interface RootRouteChildren {
   AccountEditRoute: typeof AccountEditRoute
   AccountSettingsRoute: typeof AccountSettingsRoute
   AdminRoute: typeof AdminRouteWithChildren
+  AllUsersRoute: typeof AllUsersRoute
   AppRoute: typeof AppRoute
   AuthRoute: typeof AuthRoute
   MarriageRoute: typeof MarriageRouteWithChildren
@@ -593,6 +606,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/all-users': {
+      id: '/all-users'
+      path: '/all-users'
+      fullPath: '/all-users'
+      preLoaderRoute: typeof AllUsersRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/app': {
@@ -913,6 +933,7 @@ const rootRouteChildren: RootRouteChildren = {
   AccountEditRoute: AccountEditRoute,
   AccountSettingsRoute: AccountSettingsRoute,
   AdminRoute: AdminRouteWithChildren,
+  AllUsersRoute: AllUsersRoute,
   AppRoute: AppRoute,
   AuthRoute: AuthRoute,
   MarriageRoute: MarriageRouteWithChildren,
