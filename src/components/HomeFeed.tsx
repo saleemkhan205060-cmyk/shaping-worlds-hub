@@ -977,9 +977,12 @@ export function HomeFeed() {
           <h2 className="text-sm font-bold text-white">
             Suggested People For You
           </h2>
-          <span className="text-[10px] text-white/70">
-            Swipe →
-          </span>
+             <Link
+            to="/all-users"
+            className="px-3 py-1 rounded-full bg-[#19D66B] text-[#003D25] text-xs font-bold hover:bg-[#7CFF3B] transition-colors"
+          >
+            ALL →
+          </Link>
         </div>
 
         {suggestedProfiles.length > 0 ? (
