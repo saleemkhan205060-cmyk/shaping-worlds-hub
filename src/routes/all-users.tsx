@@ -46,8 +46,8 @@ function AllUsers() {
   return (
     <Layout>
       <div className="mb-4">
-        <Link to="/" className="inline-flex items-center gap-2 text-sm text-slate-600">
-          <ArrowLeft className="h-4 w-4" /> Back
+        <Link to="/" className="inline-flex items-center gap-2 text-sm text-white"
+          <ArrowLeft className="h-6 w-6 text-white" /> Back
         </Link>
       </div>
 
