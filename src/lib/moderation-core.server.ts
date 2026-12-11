@@ -189,6 +189,8 @@ export type MediaInput = {
   mediaType: "image" | "video";
   surface: "avatar" | "cover" | "chat_image" | "chat_video" | "comment_image" | "thumbnail" | "other";
   framePath: string | null;
+  /** Chat only: the person the file is being sent to. */
+  recipientId?: string | null;
 };
 
 export async function runModerateUploadedMedia(
@@ -201,6 +203,27 @@ export async function runModerateUploadedMedia(
   }
   if (data.framePath && !data.framePath.startsWith(`${userId}/`)) {
     throw new Error("Forbidden: frame path does not belong to caller");
+  }
+
+  if (data.path.includes("..") || (data.framePath ?? "").includes("..")) {
+    throw new Error("Forbidden: invalid media path");
+  }
+
+  // Private chat files use the chat rule set and are never sent unchecked.
+  if (data.bucket === "message-media") {
+    const { runChatMediaCheck } = await import("@/lib/chat-moderation.server");
+    return runChatMediaCheck(
+      supabase,
+      userId,
+      {
+        path: data.path,
+        mediaType: data.mediaType,
+        surface: data.surface,
+        framePath: data.framePath,
+        recipientId: data.recipientId ?? null,
+      },
+      loadExtraRules,
+    );
   }
 
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

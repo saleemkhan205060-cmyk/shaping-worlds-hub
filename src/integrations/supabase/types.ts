@@ -104,6 +104,33 @@ export type Database = {
         }
         Relationships: []
       }
+      adult_confirmations: {
+        Row: {
+          confirmed_at: string
+          date_of_birth: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          confirmed_at?: string
+          date_of_birth: string
+          user_id: string
+        }
+        Update: {
+          confirmed_at?: string
+          date_of_birth?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "adult_confirmations_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       app_notifications: {
         Row: {
           body: string
@@ -530,6 +557,45 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      message_media_checks: {
+        Row: {
+          checked_at: string
+          kind: string
+          object_id: string
+          object_version: string | null
+          path: string
+          sensitive: boolean
+          uploader_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          checked_at?: string
+          kind: string
+          object_id: string
+          object_version?: string | null
+          path: string
+          sensitive?: boolean
+          uploader_id: string
+        }
+        Update: {
+          checked_at?: string
+          kind?: string
+          object_id?: string
+          object_version?: string | null
+          path?: string
+          sensitive?: boolean
+          uploader_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "message_media_checks_uploader_id_fkey"
+            columns: ["uploader_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       message_reports: {
         Row: {

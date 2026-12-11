@@ -85,6 +85,7 @@ export const Route = createFileRoute("/api/public/moderate")({
               mediaType: body.mediaType,
               surface: body.surface ?? "other",
               framePath: body.framePath ? String(body.framePath).slice(0, 500) : null,
+              recipientId: typeof body.recipientId === "string" ? body.recipientId.slice(0, 64) : null,
             });
             return json(result);
           }

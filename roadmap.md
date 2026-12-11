@@ -46,3 +46,8 @@
 
 ## Home Feed video sound toggle
 - [x] Add a bottom-right Speaker On / Mute toggle icon on Home Feed videos in `src/components/HomeFeed.tsx` while keeping single-video playback, Android compatibility, fullscreen tap, and More menu unchanged.
+## Private chat media (approved 2026-12-11)
+- [x] Chat-only safety check with retries and hold-on-failure, 18+ confirmation, blur with tap-to-view, Report and Block in chat; storage for check records and 18+ confirmations.
+- [ ] Publish the app, then apply `docs/chat-media/enforcement.sql` (strict send rule and storage tightening) and verify the live database (waits on the owner publishing).
+- [ ] Owner: add the 18+ and prohibited-content wording to the Terms and update the Play Console content rating.
+- [ ] New Android build so the installed app shows blur, 18+ confirmation, Report and Block (needs the GitHub build workflow).

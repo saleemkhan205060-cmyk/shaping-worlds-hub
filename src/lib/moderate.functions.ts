@@ -57,6 +57,8 @@ export const moderateUploadedMedia = createServerFn({ method: "POST" })
     /** For videos in private buckets, callers upload a captured frame to the
      *  same bucket and pass its path here so we can moderate the frame. */
     framePath?: string | null;
+    /** Chat only: the person the file is being sent to. */
+    recipientId?: string | null;
   }) => {
     if (!input || typeof input.path !== "string" || !input.path) throw new Error("Missing path");
     if (input.bucket !== "media" && input.bucket !== "message-media") throw new Error("Invalid bucket");
@@ -69,6 +71,7 @@ export const moderateUploadedMedia = createServerFn({ method: "POST" })
       mediaType: input.mediaType,
       surface: input.surface,
       framePath: input.framePath ? input.framePath.slice(0, 500) : null,
+      recipientId: typeof input.recipientId === "string" ? input.recipientId.slice(0, 64) : null,
     };
   })
   .handler(async ({ data, context }) => {

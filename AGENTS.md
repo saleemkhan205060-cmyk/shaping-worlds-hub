@@ -15,3 +15,10 @@
 # Native ads
 
 - AdMob native ads render only in the Android shell via `src/lib/native-ad.ts`: the capacitor-admob-nextgen overlay is positioned over placeholder slots (e.g. every 6 Marriage cards) and hidden off-screen; web/SSR never loads the plugin or renders placeholders, guarded by `hasNativePlugin("AdMobNextGen")`.
+
+# Private chat media
+
+- Chat photos and videos are cleared only by `runChatMediaCheck` in `src/lib/chat-moderation.server.ts`, which records a pass in `message_media_checks`; every failure returns `unchecked` and holds the file, because nothing may be sent without a successful verdict.
+- Keep `chatAttachmentDisplayKind` in `src/lib/chat-media-policy.ts`, the Messages attachment renderer and the database send rule on identical extension lists; a mismatch lets a displayed photo or video skip the check.
+- Public surfaces keep the strict `classifyImage` in `src/lib/moderation-core.server.ts`; the chat rule set must never be used for posts, avatars, covers or thumbnails.
+- Apply `docs/chat-media/enforcement.sql` only after the new check is published, since preview and the published app share one database and the old published check writes no pass records.

@@ -36,6 +36,20 @@
       "when": 1796415523599,
       "tag": "0004_enforce_private_post_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797016382041,
+      "tag": "0005_chat_media_checks_and_adult_confirmations",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797016863269,
+      "tag": "0006_chat_media_tables_tighten_grants",
+      "breakpoints": true
     }
   ]
 }

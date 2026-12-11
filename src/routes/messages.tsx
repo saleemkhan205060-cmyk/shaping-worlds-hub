@@ -22,6 +22,7 @@ import {
   FileText,
   User as UserIcon,
   MoreVertical,
+  Flag,
 } from "lucide-react";
 import {
   Popover,
@@ -36,6 +37,13 @@ import {
 } from "@/components/ui/drawer";
 import { toast } from "sonner";
 import { moderateMedia } from "@/lib/moderation-bridge";
+import {
+  AdultConfirmDialog,
+  ReportMessageDialog,
+  SensitiveMediaCover,
+  useBlockState,
+  useSensitiveFlag,
+} from "@/components/ChatSafety";
 import { useI18n } from "@/lib/i18n";
 import { usePresenceState } from "@/lib/presence";
 import {
@@ -44,8 +52,17 @@ import {
 } from "@/lib/message-sorting";
 
 // Capture a still frame from a video File as a JPEG Blob
-async function captureChatVideoFrame(file: File): Promise<Blob | null> {
-  return new Promise((resolve) => {
+async function captureChatVideoFrame(file: File, seekTo?: number): Promise<Blob | null> {
+  return new Promise((resolveFrame) => {
+    let settled = false;
+    const resolve = (frame: Blob | null) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolveFrame(frame);
+    };
+    // Some devices never fire the seek event; give up instead of hanging.
+    const timer = setTimeout(() => resolve(null), 8000);
     try {
       const url = URL.createObjectURL(file);
       const v = document.createElement("video");
@@ -62,10 +79,9 @@ async function captureChatVideoFrame(file: File): Promise<Blob | null> {
       };
 
       v.onloadedmetadata = () => {
-        const target = Math.min(
-          1,
-          Math.max(0.1, (v.duration || 2) * 0.25),
-        );
+        const target =
+          seekTo ??
+          Math.min(1, Math.max(0.1, (v.duration || 2) * 0.25));
 
         try {
           v.currentTime = target;
@@ -173,6 +189,9 @@ function Messages() {
   const cameraInputRef = useRef<HTMLInputElement>(null);
 
   const [attachOpen, setAttachOpen] = useState(false);
+  const [adultDialogOpen, setAdultDialogOpen] = useState(false);
+  const [reportMessageId, setReportMessageId] = useState<string | null>(null);
+  const { blocked: peerBlocked, block: blockPeer, unblock: unblockPeer } = useBlockState(user?.id, activePeer);
 
   useEffect(() => {
     if (!loading && !user) navigate({ to: "/auth" });
@@ -425,12 +444,17 @@ function Messages() {
     return () => clearTimeout(t);
   }, [searchQ, searchOpen, user]);
 
-  const sendContent = async (content: string) => {
-    if (!user || !activePeer) return;
+  const sendContent = async (content: string): Promise<boolean> => {
+    if (!user || !activePeer) return false;
 
     content = content.trim();
 
-    if (!content) return;
+    if (!content) return false;
+
+    if (peerBlocked) {
+      toast.error(t("msg.block.cantSend"));
+      return false;
+    }
 
     setBusy(true);
 
@@ -448,7 +472,7 @@ function Messages() {
 
     if (error || !data) {
       toast.error(t("msg.sendFailed", { reason: error?.message ?? t("msg.noData") }));
-      return;
+      return false;
     }
 
     setMsgs((prev) =>
@@ -456,6 +480,7 @@ function Messages() {
         ? prev
         : [...prev, data as Msg],
     );
+    return true;
   };
 
   const editMessage = async () => {
@@ -688,7 +713,8 @@ function Messages() {
           toast.message(t("msg.checkingVideo"));
 
           const frame =
-            await captureChatVideoFrame(file);
+            (await captureChatVideoFrame(file)) ??
+            (await captureChatVideoFrame(file, 0.01));
 
           if (frame) {
             framePath = `${user.id}/frames/${Date.now()}-${Math.random()
@@ -713,16 +739,31 @@ function Messages() {
           }
         }
 
-        const verdict = await moderateMedia({
-          bucket: "message-media",
-          path,
-          mediaType: kind,
-          surface:
-            kind === "image"
-              ? "chat_image"
-              : "chat_video",
-          framePath,
-        });
+        const removeUploaded = async () => {
+          try {
+            await supabase.storage
+              .from("message-media")
+              .remove(framePath ? [path, framePath] : [path]);
+          } catch {}
+        };
+
+        let verdict: Awaited<ReturnType<typeof moderateMedia>>;
+
+        try {
+          verdict = await moderateMedia({
+            bucket: "message-media",
+            path,
+            mediaType: kind,
+            surface: kind === "image" ? "chat_image" : "chat_video",
+            framePath,
+            recipientId: activePeer,
+          });
+        } catch {
+          // The check could not run: hold the file, never send it unchecked.
+          await removeUploaded();
+          toast.error(t("msg.checkFailed"), { duration: 6000 });
+          return;
+        }
 
         if (framePath) {
           try {
@@ -730,6 +771,22 @@ function Messages() {
               .from("message-media")
               .remove([framePath]);
           } catch {}
+        }
+
+        if (!verdict.safe && verdict.status === "unchecked") {
+          // Held: the file stays in the composer so the user can try again.
+          toast.error(t("msg.checkFailed"), { duration: 6000 });
+          return;
+        }
+
+        if (!verdict.safe && verdict.status === "adult_required") {
+          if (verdict.who === "sender") {
+            toast.message(t("msg.adult.requiredToSend"), { duration: 6000 });
+            setAdultDialogOpen(true);
+          } else {
+            toast.error(t("msg.adult.recipientNotConfirmed"), { duration: 6000 });
+          }
+          return;
         }
 
         if (!verdict.safe) {
@@ -743,9 +800,9 @@ function Messages() {
         }
       }
 
-      await sendContent(`mm://${path}`);
+      const sent = await sendContent(`mm://${path}`);
 
-      cancelPending();
+      if (sent) cancelPending();
     } catch {
       toast.error(t("msg.uploadFailed"));
     } finally {
@@ -1231,6 +1288,54 @@ function Messages() {
                         )}
                       </p>
                     </div>
+
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <button
+                          type="button"
+                          className="h-9 w-9 shrink-0 rounded-full flex items-center justify-center text-white hover:bg-white/20"
+                          aria-label={t("msg.chatOptions")}
+                        >
+                          <MoreVertical className="h-5 w-5" />
+                        </button>
+                      </PopoverTrigger>
+                      <PopoverContent align="end" className="w-44 p-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const last = [...thread]
+                              .reverse()
+                              .find((m) => m.sender_id === activePeer);
+                            if (!last) {
+                              toast.message(t("msg.report.nothing"));
+                              return;
+                            }
+                            setReportMessageId(last.id);
+                          }}
+                          className="w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-800 hover:bg-slate-100"
+                        >
+                          {t("msg.report.action")}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            if (peerBlocked) {
+                              const ok = await unblockPeer();
+                              if (ok) toast.success(t("msg.block.undone"));
+                              else toast.error(t("msg.block.failed"));
+                              return;
+                            }
+                            if (!window.confirm(t("msg.block.confirm", { name: peerName(activePeer) }))) return;
+                            const ok = await blockPeer();
+                            if (ok) toast.success(t("msg.block.done"));
+                            else toast.error(t("msg.block.failed"));
+                          }}
+                          className="w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-red-600 hover:bg-slate-100"
+                        >
+                          {peerBlocked ? t("msg.block.unblock") : t("msg.block.action")}
+                        </button>
+                      </PopoverContent>
+                    </Popover>
                   </div>
                 </div>
               </header>
@@ -1307,6 +1412,12 @@ function Messages() {
                                     5,
                                   )}
                                   messageId={m.id}
+                                  viewerId={user.id}
+                                  onReport={
+                                    mine
+                                      ? undefined
+                                      : () => setReportMessageId(m.id)
+                                  }
                                   onDeleted={() =>
                                     setMsgs((prev) =>
                                       prev.filter(
@@ -1422,6 +1533,19 @@ function Messages() {
                                     {t("msg.reply")}
                                   </button>
                                 )}
+                                {!mine && (
+                                  <button
+                                    type="button"
+                                    onPointerDown={(e) => e.stopPropagation()}
+                                    onClick={() => {
+                                      setReportMessageId(m.id);
+                                      setMessageMenu(null);
+                                    }}
+                                    className="w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-red-300 hover:bg-white/10"
+                                  >
+                                    {t("msg.report.action")}
+                                  </button>
+                                )}
                                 {mine && (
                                   <>
                                     <button
@@ -1461,6 +1585,35 @@ function Messages() {
                   <div ref={endRef} />
                 </div>
               </div>
+
+              {peerBlocked && (
+                <div className="border-t border-slate-200 bg-slate-100 px-3 py-2 flex items-center gap-2 text-sm text-slate-700">
+                  <span className="min-w-0 flex-1">{t("msg.block.banner")}</span>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const ok = await unblockPeer();
+                      if (ok) toast.success(t("msg.block.undone"));
+                      else toast.error(t("msg.block.failed"));
+                    }}
+                    className="shrink-0 rounded-full bg-[#006B3F] px-3 py-1 text-xs font-semibold text-white"
+                  >
+                    {t("msg.block.unblock")}
+                  </button>
+                </div>
+              )}
+
+              <AdultConfirmDialog
+                open={adultDialogOpen}
+                userId={user.id}
+                onClose={() => setAdultDialogOpen(false)}
+              />
+
+              <ReportMessageDialog
+                messageId={reportMessageId}
+                reporterId={user.id}
+                onClose={() => setReportMessageId(null)}
+              />
 
               {pending && (
                 <div className="border-t border-[#19D66B]/15 bg-[#f7faf8] p-3 flex items-center gap-3 shadow-[0_-4px_14px_rgba(0,61,37,0.05)]">
@@ -1940,15 +2093,23 @@ function Avatar({
 function MessageAttachment({
   path,
   messageId,
+  viewerId,
+  onReport,
   onDeleted,
   onReply,
 }: {
   path: string;
   messageId: string;
+  viewerId: string;
+  /** Present only on messages from the other person. */
+  onReport?: () => void;
   onDeleted: () => void;
   onReply: () => void;
 }) {
   const { t } = useI18n();
+
+  const sensitive = useSensitiveFlag(path);
+  const [revealed, setRevealed] = useState(false);
 
   const [url, setUrl] =
     useState<string | null>(null);
@@ -2257,6 +2418,23 @@ function MessageAttachment({
     );
   }
 
+  if ((isImage || isVideo) && sensitive === undefined) {
+    return (
+      <span className="italic opacity-70">
+        {t("msg.loadingAttachment")}
+      </span>
+    );
+  }
+
+  if ((isImage || isVideo) && sensitive && !revealed) {
+    return (
+      <SensitiveMediaCover
+        userId={viewerId}
+        onReveal={() => setRevealed(true)}
+      />
+    );
+  }
+
   if (isImage) {
     return (
       <>
@@ -2397,6 +2575,19 @@ function MessageAttachment({
                   {t("msg.reply")}
                 </button>
 
+                {onReport && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      onReport();
+                    }}
+                    className="w-full px-5 py-4 text-left text-sm font-semibold border-b border-slate-100 active:bg-slate-100 text-red-600"
+                  >
+                    {t("msg.report.action")}
+                  </button>
+                )}
+
                 <button
                   type="button"
                   onClick={() => {
@@ -2478,11 +2669,23 @@ function MessageAttachment({
 
   if (isVideo) {
     return (
-      <video
-        src={url}
-        controls
-        className="max-w-full max-h-64 rounded-lg"
-      />
+      <div className="relative w-fit max-w-full">
+        <video
+          src={url}
+          controls
+          className="max-w-full max-h-64 rounded-lg"
+        />
+        {onReport && (
+          <button
+            type="button"
+            onClick={onReport}
+            className="absolute top-2 right-2 h-8 w-8 rounded-full bg-black/45 hover:bg-black/60 text-white flex items-center justify-center shadow-sm"
+            aria-label={t("msg.report.action")}
+          >
+            <Flag className="h-4 w-4" />
+          </button>
+        )}
+      </div>
     );
   }
 

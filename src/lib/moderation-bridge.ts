@@ -43,7 +43,16 @@ export async function moderateMedia(input: {
   mediaType: "image" | "video";
   surface: ModerationSurface;
   framePath?: string | null;
-}): Promise<{ safe: boolean; reason?: string }> {
+  /** Chat only: the person the file is being sent to. */
+  recipientId?: string | null;
+}): Promise<{
+  safe: boolean;
+  reason?: string;
+  /** Chat only. Absent on other surfaces. */
+  status?: "ok" | "blocked" | "unchecked" | "adult_required";
+  sensitive?: boolean;
+  who?: "sender" | "recipient";
+}> {
   if (isNativeShell()) return callNative({ action: "media", ...input });
   return (await moderateUploadedMedia({ data: input as any })) as any;
 }
