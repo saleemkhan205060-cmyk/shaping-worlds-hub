@@ -114,7 +114,7 @@ function AllUsers() {
                 <Link
                   to="/u/$id"
                   params={{ id: person.id }}
-                  className="mt-3 block rounded-full bg-[#057643] px-3 py-2 text-xs font-bold text-white hover:bg-[#003D25]"
+                  className="mt-2 block w-full whitespace-nowrap rounded-full bg-[#057643] px-1 py-1.5 text-[10px] leading-tight font-bold text-white hover:bg-[#003D25]"
                 >
                   View Profile
                 </Link>
