@@ -19,6 +19,7 @@ import {
   Check,
   Volume2,
   VolumeX,
+  ArrowRight,
 } from "lucide-react";
 import { SearchContext, FullscreenContext } from "@/components/Layout";
 import { VideoThumbnailPicker } from "@/components/VideoThumbnailPicker";
