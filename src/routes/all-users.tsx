@@ -5,6 +5,16 @@ import { supabase } from "@/integrations/supabase/client";
 import { ArrowLeft, Search, Loader2 } from "lucide-react";
 
 export const Route = createFileRoute("/all-users")({
+  head: () => ({
+    meta: [
+      { title: "All Users | VIP Life" },
+      { name: "description", content: "Discover VIP Life members and visit their profiles." },
+      { property: "og:title", content: "All Users | VIP Life" },
+      { property: "og:description", content: "Discover VIP Life members and visit their profiles." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: AllUsers,
 });
 
@@ -46,7 +56,7 @@ function AllUsers() {
   return (
     <Layout>
       <div className="mb-4">
-        <Link to="/" className="inline-flex items-center gap-2 text-sm text-white"
+        <Link to="/" className="inline-flex items-center gap-2 text-sm text-white">
           <ArrowLeft className="h-6 w-6 text-white" /> Back
         </Link>
       </div>
