@@ -1366,19 +1366,25 @@ function Messages() {
                         >
                           <div
                             onContextMenu={(e) => {
-                              if (m.content.startsWith("mm://")) return;
-                              e.preventDefault();
-                              setMessageMenu(m);
-                            }}
-                            onPointerDown={() => {
-                              if (m.content.startsWith("mm://")) return;
-                              messageLongPressed.current = false;
-                              if (messagePressTimer.current) clearTimeout(messagePressTimer.current);
-                              messagePressTimer.current = setTimeout(() => {
-                                messageLongPressed.current = true;
-                                setMessageMenu(m);
-                              }, 500);
-                            }}
+                         if (m.content.startsWith("mm://")) return;
+                         e.preventDefault();
+                        if (mine) setMessageMenu(m);
+                        }}
+                         onPointerDown={() => {
+                         if (m.content.startsWith("mm://")) return;
+                          messageLongPressed.current = false;
+                         if (messagePressTimer.current) clearTimeout(messagePressTimer.current);
+
+                          messagePressTimer.current = setTimeout(() => {
+                          messageLongPressed.current = true;
+
+                        if (!mine) {
+                        copyTextMessage(m);
+                         } else {
+                         setMessageMenu(m);
+                             }
+                          }, 500);
+                           }}
                             onPointerUp={() => {
                               if (messagePressTimer.current) {
                                 clearTimeout(messagePressTimer.current);
@@ -1391,7 +1397,13 @@ function Messages() {
                                 messagePressTimer.current = null;
                               }
                             }}
-                            className={`relative max-w-[78%] ${
+                            onPointerCancel={() => {
+                           if (messagePressTimer.current) {
+                           clearTimeout(messagePressTimer.current);
+                           messagePressTimer.current = null;
+                          }
+                          }}
+                            className={`relative min-w-0 max-w-[78%] [overflow-wrap:anywhere] ${
                               m.content.startsWith(
                                 "mm://",
                               )
