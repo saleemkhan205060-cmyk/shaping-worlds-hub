@@ -980,8 +980,7 @@ export function HomeFeed() {
           </h2>
              <Link
              to="/all-users"
-            className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#005A35] text-white text-sm font-bold hover:bg-[#003D25] transition-colors shadow-md"
-            >
+             className="inline-flex items-center gap-1 px-2 py-1 text-white text-sm font-bold hover:text-[#7CFF3B] transition-colors"            >
             ALL
           <ArrowRight className="h-5 w-5 text-white" />
         </Link>
