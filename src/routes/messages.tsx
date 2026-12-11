@@ -1378,9 +1378,7 @@ function Messages() {
                           messagePressTimer.current = setTimeout(() => {
                           messageLongPressed.current = true;
 
-                        if (!mine) {
                         setMessageMenu(m);
-                         }
                           }, 500);
                            }}
                             onPointerUp={() => {
