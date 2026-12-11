@@ -51,7 +51,7 @@ function AllUsers() {
         </Link>
       </div>
 
-      <div className="rounded-2xl border border-[#19D66B] bg-[#005A35] p-4">
+      <div className="rounded-2xl border border-[#19D66B] bg-[#005A35] px-3 py-2">
         <h1 className="text-xl font-bold text-white">All Users</h1>
         <p className="mt-1 text-sm text-white/70">
           Discover VIP Life members
