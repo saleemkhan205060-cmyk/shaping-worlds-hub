@@ -25,7 +25,7 @@ function AllUsers() {
       const { data, error } = await supabase
         .from("profiles")
         .select("id, username, display_name, avatar_url")
-        .order("id", { ascending: true });
+        .order("created_at", { ascending: false });
 
       if (!error) setUsers(data ?? []);
       else console.error("All users load error:", error);
