@@ -979,13 +979,13 @@ export function HomeFeed() {
             Suggested People For You
           </h2>
              <Link
-            to="/all-users"
-           className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#19D66B] text-white text-sm font-bold hover:bg-[#7CFF3B] transition-colors"
-           >
-          ALL
-         <ArrowRight className="h-5 w-5 text-[#003D25]" />
-         </Link>
-        </div>
+             to="/all-users"
+            className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#005A35] text-white text-sm font-bold hover:bg-[#003D25] transition-colors shadow-md"
+            >
+            ALL
+          <ArrowRight className="h-5 w-5 text-white" />
+        </Link>
+         </div>
 
         {suggestedProfiles.length > 0 ? (
           <div
