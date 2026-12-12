@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Capacitor } from "@capacitor/core";
 import { Layout } from "../components/Layout";
@@ -236,6 +236,61 @@ function ReceivedTextCopyPopup({
   );
 }
 
+function SentMessagePopup({ anchor, children }: { anchor: HTMLElement | null; children: ReactNode }) {
+  const popupRef = useRef<HTMLDivElement>(null);
+  const [position, setPosition] = useState<{ top: number; left: number } | null>(null);
+
+  useLayoutEffect(() => {
+    if (!anchor) return;
+    const viewport = window.visualViewport;
+    const placePopup = () => {
+      const popup = popupRef.current;
+      if (!popup) return;
+      const x = viewport?.offsetLeft ?? 0;
+      const y = viewport?.offsetTop ?? 0;
+      const width = viewport?.width ?? window.innerWidth;
+      const height = viewport?.height ?? window.innerHeight;
+      popup.style.maxWidth = `${Math.max(0, width - 16)}px`;
+      popup.style.maxHeight = `${Math.max(0, height - 16)}px`;
+      const bubble = anchor.getBoundingClientRect();
+      const bounds = popup.getBoundingClientRect();
+      const above = bubble.top - bounds.height - 8;
+      const top = above >= y + 8 ? above : bubble.bottom + 8;
+      setPosition({
+        top: Math.max(y + 8, Math.min(top, y + height - bounds.height - 8)),
+        left: Math.max(x + 8, Math.min(bubble.right - bounds.width, x + width - bounds.width - 8)),
+      });
+    };
+    placePopup();
+    const observer = new ResizeObserver(placePopup);
+    observer.observe(anchor);
+    observer.observe(popupRef.current!);
+    window.addEventListener("resize", placePopup);
+    window.addEventListener("scroll", placePopup, true);
+    viewport?.addEventListener("resize", placePopup);
+    viewport?.addEventListener("scroll", placePopup);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", placePopup);
+      window.removeEventListener("scroll", placePopup, true);
+      viewport?.removeEventListener("resize", placePopup);
+      viewport?.removeEventListener("scroll", placePopup);
+    };
+  }, [anchor]);
+
+  if (!anchor) return null;
+  return createPortal(
+    <div
+      ref={popupRef}
+      className="fixed z-[100] w-[120px] overflow-auto rounded-lg border border-[#19D66B]/40 bg-[#003D25] p-1 shadow-xl whitespace-pre-wrap"
+      style={{ top: position?.top ?? 0, left: position?.left ?? 0, visibility: position ? "visible" : "hidden" }}
+    >
+      {children}
+    </div>,
+    document.body,
+  );
+}
+
 function Messages() {
   const { user, loading } = useAuth();
   const { t } = useI18n();
@@ -252,6 +307,7 @@ function Messages() {
   const [replyTo, setReplyTo] = useState<Msg | null>(null);
   const [editingMsg, setEditingMsg] = useState<Msg | null>(null);
   const [messageMenu, setMessageMenu] = useState<Msg | null>(null);
+  const sentMenuAnchor = useRef<HTMLElement | null>(null);
   const [receivedCopyMenu, setReceivedCopyMenu] = useState<{
     message: Msg;
     anchor: HTMLElement;
@@ -1467,7 +1523,10 @@ function Messages() {
                             onContextMenu={(e) => {
                          if (m.content.startsWith("mm://")) return;
                          e.preventDefault();
-                        if (mine) setMessageMenu(m);
+                        if (mine) {
+                          sentMenuAnchor.current = e.currentTarget;
+                          setMessageMenu(m);
+                        }
                         else openReceivedCopyMenu(m, e.currentTarget);
                         }}
                          onPointerDown={(e) => {
@@ -1490,7 +1549,10 @@ function Messages() {
                           messageLongPressed.current = true;
                           if (!mine) receivedReplySwipe.current = null;
 
-                        if (mine) setMessageMenu(m);
+                        if (mine) {
+                          sentMenuAnchor.current = target;
+                          setMessageMenu(m);
+                        }
                         else openReceivedCopyMenu(m, target);
                           }, 500);
                            }}
@@ -1672,7 +1734,7 @@ function Messages() {
                             </div>
 
                             {mine && !m.content.startsWith("mm://") && messageMenu?.id === m.id && (
-                             <div className="absolute bottom-full right-0 z-30 mb-2 w-[120px] max-w-[calc(100vw-24px)] overflow-hidden rounded-lg border border-[#19D66B]/40 bg-[#003D25] p-1 shadow-xl">
+                             <SentMessagePopup anchor={sentMenuAnchor.current}>
                                 <button
                                   type="button"
                                   onPointerDown={(e) => e.stopPropagation()}
@@ -1735,7 +1797,7 @@ function Messages() {
                                 >
                                   {t("common.cancel")}
                                 </button>
-                              </div>
+                              </SentMessagePopup>
                             )}
                           </div>
                         </div>
