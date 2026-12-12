@@ -1038,7 +1038,7 @@ export function HomeFeed() {
                   <Link
                     to="/u/$id"
                     params={{ id: p.id }}
-                    className="mt-1 sm:mt-0.5 inline-block max-w-full truncate text-[clamp(6px,1.75vw,8px)] leading-tight sm:leading-normal font-bold text-[#003D25] bg-[#19D66B] rounded-full px-0.5 py-0.5 sm:px-1 sm:py-0 whitespace-nowrap"
+                    className="mt-1 sm:mt-0.5 inline-block max-w-full truncate text-[clamp(6px,1.75vw,8px)] leading-tight sm:leading-normal font-bold text-white bg-[#19D66B] rounded-full px-0.5 py-0.5 sm:px-1 sm:py-0 whitespace-nowrap"
                   >
                     View Profile
                   </Link>
