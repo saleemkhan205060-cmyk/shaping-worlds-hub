@@ -174,6 +174,10 @@ function Messages() {
   const [replyTo, setReplyTo] = useState<Msg | null>(null);
   const [editingMsg, setEditingMsg] = useState<Msg | null>(null);
   const [messageMenu, setMessageMenu] = useState<Msg | null>(null);
+  const [messageMenuPosition, setMessageMenuPosition] = useState<{
+  top: number;
+  left: number;
+} | null>(null);
   const messagePressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const messageLongPressed = useRef(false);
 
@@ -565,6 +569,9 @@ function Messages() {
     setText(m.content);
     setReplyTo(null);
     setMessageMenu(null);
+  };
+  const openReceivedCopyMenu = (m: Msg, target: HTMLElement) => {
+    // Is jagah poora helper code
   };
 
   const send = async () => {
