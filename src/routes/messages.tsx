@@ -227,9 +227,9 @@ function ReceivedTextCopyPopup({
         type="button"
         role="menuitem"
         onClick={onCopy}
-        className="w-full rounded-md px-3 py-2 text-left text-sm font-medium text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-[#006B3F]"
-      >
-        Copy Text
+        className="w-fit rounded-md px-3 py-2 text-left text-sm font-medium text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-[#006B3F]"
+        >
+        Copy
       </button>
     </div>,
     document.body,
