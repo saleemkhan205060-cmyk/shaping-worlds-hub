@@ -694,7 +694,8 @@ function Messages() {
     textarea.style.height = "auto";
   }
 
-  await sendContent(content);
+  const sent = await sendContent(content);
+  if (sent) setReplyTo(null);
 
   requestAnimationFrame(() => {
   textarea?.focus();
