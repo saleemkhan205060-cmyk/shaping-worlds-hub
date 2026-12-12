@@ -258,6 +258,18 @@ function Messages() {
   } | null>(null);
   const messagePressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const messageLongPressed = useRef(false);
+  const receivedReplySwipe = useRef<{
+    messageId: string;
+    pointerId: number;
+    startX: number;
+    startY: number;
+    direction: "pending" | "right" | "scroll";
+    distance: number;
+  } | null>(null);
+  const [receivedSwipeOffset, setReceivedSwipeOffset] = useState<{
+    messageId: string;
+    distance: number;
+  } | null>(null);
 
   const [loadingMsgs, setLoadingMsgs] = useState(true);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -1459,35 +1471,86 @@ function Messages() {
                         }}
                          onPointerDown={(e) => {
                          if (m.content.startsWith("mm://")) return;
+                          if (!mine && e.isPrimary && e.pointerType !== "mouse") {
+                            receivedReplySwipe.current = {
+                              messageId: m.id,
+                              pointerId: e.pointerId,
+                              startX: e.clientX,
+                              startY: e.clientY,
+                              direction: "pending",
+                              distance: 0,
+                            };
+                          }
                           const target = e.currentTarget;
                           messageLongPressed.current = false;
                          if (messagePressTimer.current) clearTimeout(messagePressTimer.current);
 
                           messagePressTimer.current = setTimeout(() => {
                           messageLongPressed.current = true;
+                          if (!mine) receivedReplySwipe.current = null;
 
                         if (mine) setMessageMenu(m);
                         else openReceivedCopyMenu(m, target);
                           }, 500);
                            }}
-                            onPointerUp={() => {
+                            onPointerMove={(e) => {
+                              const swipe = receivedReplySwipe.current;
+                              if (mine || !swipe || swipe.messageId !== m.id || swipe.pointerId !== e.pointerId) return;
+                              const dx = e.clientX - swipe.startX;
+                              const dy = e.clientY - swipe.startY;
+                              if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) return;
+                              if (messagePressTimer.current) {
+                                clearTimeout(messagePressTimer.current);
+                                messagePressTimer.current = null;
+                              }
+                              if (swipe.direction === "pending") {
+                                swipe.direction = dx > 0 && dx > Math.abs(dy) * 1.25 ? "right" : "scroll";
+                                if (swipe.direction === "right") {
+                                  e.currentTarget.setPointerCapture(e.pointerId);
+                                }
+                              }
+                              if (swipe.direction !== "right") return;
+                              swipe.distance = Math.max(0, Math.min(dx, 84));
+                              setReceivedSwipeOffset({ messageId: m.id, distance: swipe.distance });
+                            }}
+                            onPointerUp={(e) => {
+                              const swipe = receivedReplySwipe.current;
+                              if (!mine && swipe?.messageId === m.id && swipe.pointerId === e.pointerId) {
+                                if (swipe.direction === "right" && swipe.distance >= 56) setReplyTo(m);
+                                receivedReplySwipe.current = null;
+                                setReceivedSwipeOffset(null);
+                              }
                               if (messagePressTimer.current) {
                                 clearTimeout(messagePressTimer.current);
                                 messagePressTimer.current = null;
                               }
                             }}
-                            onPointerLeave={() => {
+                            onPointerLeave={(e) => {
+                              if (!mine && e.currentTarget.hasPointerCapture(e.pointerId)) return;
+                              if (!mine && receivedReplySwipe.current?.messageId === m.id) {
+                                receivedReplySwipe.current = null;
+                                setReceivedSwipeOffset(null);
+                              }
                               if (messagePressTimer.current) {
                                 clearTimeout(messagePressTimer.current);
                                 messagePressTimer.current = null;
                               }
                             }}
                             onPointerCancel={() => {
+                           if (!mine && receivedReplySwipe.current?.messageId === m.id) {
+                             receivedReplySwipe.current = null;
+                             setReceivedSwipeOffset(null);
+                           }
                            if (messagePressTimer.current) {
                            clearTimeout(messagePressTimer.current);
                            messagePressTimer.current = null;
                           }
                           }}
+                            style={!mine && !m.content.startsWith("mm://") ? {
+                              touchAction: "pan-y pinch-zoom",
+                              translate: `${receivedSwipeOffset?.messageId === m.id ? receivedSwipeOffset.distance : 0}px 0`,
+                              transition: receivedSwipeOffset?.messageId === m.id ? "none" : undefined,
+                            } : undefined}
                             className={`relative min-w-0 max-w-[78%] [overflow-wrap:anywhere] ${
                               m.content.startsWith(
                                 "mm://",
