@@ -103,10 +103,10 @@ function AllUsers() {
                     alt={name}
                     loading="lazy"
                     referrerPolicy="no-referrer"
-                    className="mx-auto h-20 w-20 rounded-full border-2 border-[#19D66B] object-cover"
+                    className="mx-auto h-14 w-14 shrink-0 rounded-full border-2 border-[#19D66B] object-cover"
                   />
                 ) : (
-                  <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-[#005A35] text-2xl font-bold text-white">
+                  <div className="mx-auto flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#005A35] text-xl font-bold text-white">
                     {name[0]?.toUpperCase()}
                   </div>
                 )}
