@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Capacitor } from "@capacitor/core";
 import { Layout } from "../components/Layout";
 import { supabase } from "@/integrations/supabase/client";
@@ -158,6 +159,83 @@ type Profile = {
   avatar_url: string | null;
 };
 
+function ReceivedTextCopyPopup({
+  anchor,
+  onCopy,
+  onClose,
+}: {
+  anchor: HTMLElement;
+  onCopy: () => void;
+  onClose: () => void;
+}) {
+  const popupRef = useRef<HTMLDivElement>(null);
+  const [position, setPosition] = useState<{ top: number; left: number } | null>(null);
+
+  useLayoutEffect(() => {
+    const placePopup = () => {
+      const popup = popupRef.current;
+      if (!popup) return;
+      const viewport = window.visualViewport;
+      const x = viewport?.offsetLeft ?? 0;
+      const y = viewport?.offsetTop ?? 0;
+      const width = viewport?.width ?? window.innerWidth;
+      const height = viewport?.height ?? window.innerHeight;
+      popup.style.maxWidth = `${Math.max(0, width - 16)}px`;
+      popup.style.maxHeight = `${Math.max(0, height - 16)}px`;
+      const bubble = anchor.getBoundingClientRect();
+      const bounds = popup.getBoundingClientRect();
+      const above = bubble.top - bounds.height - 8;
+      const top = above >= y + 8 ? above : bubble.bottom + 8;
+      setPosition({
+        top: Math.max(y + 8, Math.min(top, y + height - bounds.height - 8)),
+        left: Math.max(x + 8, Math.min(bubble.left, x + width - bounds.width - 8)),
+      });
+    };
+    const dismissOutside = (event: PointerEvent) => {
+      if (!popupRef.current?.contains(event.target as Node)) onClose();
+    };
+    const dismissOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    placePopup();
+    window.addEventListener("resize", placePopup);
+    window.addEventListener("scroll", placePopup, true);
+    window.visualViewport?.addEventListener("resize", placePopup);
+    window.visualViewport?.addEventListener("scroll", placePopup);
+    document.addEventListener("pointerdown", dismissOutside, true);
+    document.addEventListener("keydown", dismissOnEscape);
+    return () => {
+      window.removeEventListener("resize", placePopup);
+      window.removeEventListener("scroll", placePopup, true);
+      window.visualViewport?.removeEventListener("resize", placePopup);
+      window.visualViewport?.removeEventListener("scroll", placePopup);
+      document.removeEventListener("pointerdown", dismissOutside, true);
+      document.removeEventListener("keydown", dismissOnEscape);
+    };
+  }, [anchor, onClose]);
+
+  return createPortal(
+    <div
+      ref={popupRef}
+      role="menu"
+      aria-label="Received message options"
+      className="fixed z-[100] w-[136px] overflow-auto rounded-lg border border-slate-200 bg-white p-1 shadow-lg"
+      style={{ top: position?.top ?? 0, left: position?.left ?? 0, visibility: position ? "visible" : "hidden" }}
+      onContextMenu={(event) => event.preventDefault()}
+    >
+      <button
+        type="button"
+        role="menuitem"
+        onClick={onCopy}
+        className="w-full rounded-md px-3 py-2 text-left text-sm font-medium text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-[#006B3F]"
+      >
+        Copy Text
+      </button>
+    </div>,
+    document.body,
+  );
+}
+
 function Messages() {
   const { user, loading } = useAuth();
   const { t } = useI18n();
@@ -174,10 +252,10 @@ function Messages() {
   const [replyTo, setReplyTo] = useState<Msg | null>(null);
   const [editingMsg, setEditingMsg] = useState<Msg | null>(null);
   const [messageMenu, setMessageMenu] = useState<Msg | null>(null);
-  const [messageMenuPosition, setMessageMenuPosition] = useState<{
-  top: number;
-  left: number;
-} | null>(null);
+  const [receivedCopyMenu, setReceivedCopyMenu] = useState<{
+    message: Msg;
+    anchor: HTMLElement;
+  } | null>(null);
   const messagePressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const messageLongPressed = useRef(false);
 
@@ -571,7 +649,8 @@ function Messages() {
     setMessageMenu(null);
   };
   const openReceivedCopyMenu = (m: Msg, target: HTMLElement) => {
-    // Is jagah poora helper code
+    if (m.sender_id === user?.id || m.content.startsWith("mm://")) return;
+    setReceivedCopyMenu({ message: m, anchor: target });
   };
 
   const send = async () => {
@@ -1376,16 +1455,19 @@ function Messages() {
                          if (m.content.startsWith("mm://")) return;
                          e.preventDefault();
                         if (mine) setMessageMenu(m);
+                        else openReceivedCopyMenu(m, e.currentTarget);
                         }}
-                         onPointerDown={() => {
+                         onPointerDown={(e) => {
                          if (m.content.startsWith("mm://")) return;
+                          const target = e.currentTarget;
                           messageLongPressed.current = false;
                          if (messagePressTimer.current) clearTimeout(messagePressTimer.current);
 
                           messagePressTimer.current = setTimeout(() => {
                           messageLongPressed.current = true;
 
-                        setMessageMenu(m);
+                        if (mine) setMessageMenu(m);
+                        else openReceivedCopyMenu(m, target);
                           }, 500);
                            }}
                             onPointerUp={() => {
@@ -1525,7 +1607,7 @@ function Messages() {
                               )}
                             </div>
 
-                            {!m.content.startsWith("mm://") && messageMenu?.id === m.id && (
+                            {mine && !m.content.startsWith("mm://") && messageMenu?.id === m.id && (
                              <div className="absolute bottom-full right-0 z-30 mb-2 w-[120px] max-w-[calc(100vw-24px)] overflow-hidden rounded-lg border border-[#19D66B]/40 bg-[#003D25] p-1 shadow-xl">
                                 <button
                                   type="button"
@@ -2064,6 +2146,16 @@ function Messages() {
           )}
         </section>
       </div>
+      {receivedCopyMenu && receivedCopyMenu.message.sender_id === activePeer && (
+        <ReceivedTextCopyPopup
+          anchor={receivedCopyMenu.anchor}
+          onClose={() => setReceivedCopyMenu(null)}
+          onCopy={() => {
+            void copyTextMessage(receivedCopyMenu.message);
+            setReceivedCopyMenu(null);
+          }}
+        />
+      )}
     </Layout>
   );
 }
