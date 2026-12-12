@@ -219,7 +219,7 @@ function ReceivedTextCopyPopup({
       ref={popupRef}
       role="menu"
       aria-label="Received message options"
-      className="fixed z-[100] w-[136px] overflow-auto rounded-lg border border-slate-200 bg-white p-1 shadow-lg"
+      className="fixed z-[100] w-fit overflow-auto rounded-lg border border-slate-200 bg-white p-1 shadow-lg"
       style={{ top: position?.top ?? 0, left: position?.left ?? 0, visibility: position ? "visible" : "hidden" }}
       onContextMenu={(event) => event.preventDefault()}
     >
