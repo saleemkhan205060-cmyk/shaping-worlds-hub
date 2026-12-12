@@ -126,7 +126,7 @@ type MarriageProfile = {
 };
 
 const SUGGESTED_PAGE_SIZE = 6;
-const SUGGESTED_ROTATE_INTERVAL_MS = 15_000;
+const SUGGESTED_ROTATE_INTERVAL_MS = 3_000;
 
 export function HomeFeed() {
   const { t } = useI18n();
@@ -379,14 +379,14 @@ export function HomeFeed() {
         ? "auto"
         : "smooth";
 
-      if (currentScrolled >= maxScroll - 4) {
-        container.scrollTo({ left: 0, behavior });
+        if (currentScrolled >= maxScroll - 4) {
+       container.scrollTo({ left: 0, behavior: "auto" });
         return;
-      }
+        }
 
       const currentIndex = Math.round(currentScrolled / cardStep);
       const maxStartIndex = cards.length - SUGGESTED_PAGE_SIZE;
-      const nextIndex = Math.min(currentIndex + SUGGESTED_PAGE_SIZE, maxStartIndex);
+      const nextIndex = Math.min(currentIndex + 2, maxStartIndex);
       const targetCard = cards[nextIndex];
       if (!targetCard) return;
 
