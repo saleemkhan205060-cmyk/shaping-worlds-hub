@@ -282,7 +282,7 @@ function SentMessagePopup({ anchor, children }: { anchor: HTMLElement | null; ch
   return createPortal(
     <div
       ref={popupRef}
-      className="fixed z-[100] w-max min-w-[100px] max-w-[calc(100vw-16px)] overflow-auto rounded-lg border border-[#19D66B]/40 bg-[#003D25] p-1 shadow-xl whitespace-nowrap"
+      className="fixed z-[100] w-[120px] overflow-auto rounded-lg border border-[#19D66B]/40 bg-[#003D25] p-1 shadow-xl whitespace-pre-wrap"
       style={{ top: position?.top ?? 0, left: position?.left ?? 0, visibility: position ? "visible" : "hidden" }}
     >
       {children}
