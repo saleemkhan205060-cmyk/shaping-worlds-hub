@@ -53,5 +53,5 @@
 - [ ] New Android build so the installed app shows blur, 18+ confirmation, Report and Block (needs the GitHub build workflow).
 
 ## Build 62 artifact verification (read-only)
-- [ ] Trace `ACCESS_ADSERVICES_CUSTOM_AUDIENCE` and `ACCESS_ADSERVICES_TOPICS` to the exact Android SDK/dependency and determine whether VIP Life requires them.
-- [ ] Verify the actual Build 62 `vip-life-release-aab` artifact came from the latest `main` commit and contains every approved fix; do not alter, upload, publish, or apply database rules.
+- [x] Traced both permissions to `facebook-core:18.1.3`, pulled in by `@capgo/capacitor-social-login` through `facebook-login:18.1.3`; they support Meta's optional Privacy Sandbox features, are unused by VIP Life code, and are not required for AdMob serving or UMP consent. No code or permissions changed.
+- [x] Inspected uploaded Build 62 `app-release-2.aab`: versionCode 62/versionName 1.0.57; AD_ID, ACCESS_ADSERVICES_AD_ID and ACCESS_ADSERVICES_ATTRIBUTION absent; only the two reported AdServices permissions remain. A fresh workflow-equivalent build of application commit `6b7dbef4` matched all 29 AAB web files byte-for-byte; current main `01dd6b92` changes only this roadmap. Native AdMob, UMP and KeyboardInsets classes are present. No upload, publication or database rule applied.
