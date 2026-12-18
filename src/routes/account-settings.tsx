@@ -1,7 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { useI18n } from "@/lib/i18n";
+import { adPrivacyOptionsRequired, showAdPrivacyOptions } from "@/lib/native-ad";
 import {
   ArrowLeft,
+  ShieldCheck,
   FileText,
   Info,
   ChevronRight,
@@ -27,6 +30,17 @@ export const Route = createFileRoute("/account-settings")({
 
 function AccountSettingsPage() {
   const { t } = useI18n();
+  // Android app only, and only when Google requires a way to change ad consent.
+  const [privacyChoices, setPrivacyChoices] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    void adPrivacyOptionsRequired().then((required) => {
+      if (alive) setPrivacyChoices(required);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
   return (
     <div className="min-h-screen bg-[#003D25] px-4 py-6">
       <div className="mx-auto max-w-2xl">
@@ -94,6 +108,28 @@ function AccountSettingsPage() {
 
             <ChevronRight className="h-5 w-5 text-white/70" />
           </Link>
+
+          {privacyChoices && (
+            <>
+              <div className="border-t border-[#19D66B]/40" />
+              <button
+                type="button"
+                onClick={() => void showAdPrivacyOptions().catch(() => {})}
+                className="flex w-full items-center gap-3 px-5 py-4 text-left text-white hover:bg-[#006B3F] transition"
+              >
+                <ShieldCheck className="h-5 w-5 text-[#7CFF3B]" />
+
+                <span className="flex-1">
+                  <span className="block font-semibold">{t("account.privacyChoices")}</span>
+                  <span className="block text-sm text-white/70">
+                    {t("account.privacyChoicesHelp")}
+                  </span>
+                </span>
+
+                <ChevronRight className="h-5 w-5 text-white/70" />
+              </button>
+            </>
+          )}
         </div>
       </div>
     </div>

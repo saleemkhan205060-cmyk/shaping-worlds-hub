@@ -16,6 +16,7 @@ import { I18nProvider } from "@/lib/i18n";
 import { AppMessageNotifications } from "@/components/AppMessageNotifications";
 import { NativeGoogleAuthBridge } from "@/components/NativeGoogleAuthBridge";
 import { identifyLogRocketUser } from "@/lib/logrocket";
+import { prepareNativeAds } from "@/lib/native-ad";
 import { useAuth } from "@/hooks/use-auth";
 
 import appCss from "../styles.css?url";
@@ -189,6 +190,11 @@ function RootComponent() {
   React.useEffect(() => {
     identifyLogRocketUser(user?.id ?? null);
   }, [user?.id]);
+
+  // Android app only: ask Google for ad consent at launch, before any ad is requested.
+  React.useEffect(() => {
+    prepareNativeAds();
+  }, []);
 
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   React.useEffect(() => {

@@ -83,4 +83,5 @@ export const accountSwedish = {
   "deleteAccount.kept4": "Kopior av innehåll som andra användare sparade eller delade före raderingen ligger utanför vår kontroll.",
   "deleteAccount.contact": "Frågor om kontoradering: support.viplife@gmail.com",
   "deleteAccount.back": "Tillbaka",
+  "account.privacyChoices": "Integritetsval", "account.privacyChoicesHelp": "Ändra dina samtyckesval för annonser",
 } satisfies Dictionary;

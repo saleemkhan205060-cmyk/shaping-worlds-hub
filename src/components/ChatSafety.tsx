@@ -190,7 +190,9 @@ export function useSensitiveFlag(path: string): boolean | undefined {
       .eq("path", path)
       .maybeSingle()
       .then(({ data, error }) => {
-        const sensitive = !!data?.sensitive;
+        // If the check record cannot be read, keep the cover on rather than
+        // risk showing sensitive media uncovered. Not cached, so it is retried.
+        const sensitive = error ? true : !!data?.sensitive;
         if (!error) sensitiveCache.set(path, sensitive);
         if (alive) setValue(sensitive);
       });

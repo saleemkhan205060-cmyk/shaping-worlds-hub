@@ -14,11 +14,13 @@
 - Keep compact feed elapsed-time selection in a tested browser-safe helper; localization must preserve its existing thresholds and never rewrite post timestamps.
 # Native ads
 
-- AdMob native ads render only in the Android shell via `src/lib/native-ad.ts`: the capacitor-admob-nextgen overlay is positioned over placeholder slots (e.g. every 6 Marriage cards) and hidden off-screen; web/SSR never loads the plugin or renders placeholders, guarded by `hasNativePlugin("AdMobNextGen")`.
+- AdMob native ads render only in the Android shell via `src/lib/native-ad.ts`, guarded by `hasNativePlugin("AdMobNextGen")`; web/SSR never loads the plugin or renders ad spaces.
+- The ad plugin cannot move an ad (each `showNativeAd` is a new request), so request rules live in the tested `src/lib/native-ad-policy.ts`: UMP consent before `initialize`, then one request per settled, fully visible, uncovered space with a minimum interval; scroll handlers must never call `showNativeAd` directly, because that floods ad requests.
 
 # Private chat media
 
 - Chat photos and videos are cleared only by `runChatMediaCheck` in `src/lib/chat-moderation.server.ts`, which records a pass in `message_media_checks`; every failure returns `unchecked` and holds the file, because nothing may be sent without a successful verdict.
 - Keep `chatAttachmentDisplayKind` in `src/lib/chat-media-policy.ts`, the Messages attachment renderer and the database send rule on identical extension lists; a mismatch lets a displayed photo or video skip the check.
 - Public surfaces keep the strict `classifyImage` in `src/lib/moderation-core.server.ts`; the chat rule set must never be used for posts, avatars, covers or thumbnails.
+- `classifyImage` must return `CHECK_UNAVAILABLE` (never `safe: true`) when the check cannot run, and public media reaches a post or profile only through `publishModeratedPost` / `moderateMedia`; an unchecked file must never go live.
 - The strict chat send rule (trigger `messages_enforce_send_rules`, migration `0007`) is live; ship any change to the chat check or its pass records to the published app before changing that rule, since preview and the published app share one database. `docs/chat-media/rollback.sql` reverses it.

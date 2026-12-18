@@ -20,6 +20,8 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { uploadToStorage } from "@/lib/resumable-upload";
+import { moderateMedia } from "@/lib/moderation-bridge";
+import { toast } from "sonner";
 import { MarriageAlbum } from "@/components/MarriageAlbum";
 import { nativeAdsAvailable, registerNativeAdSlot } from "@/lib/native-ad";
 export const Route = createFileRoute("/marriage/")({
@@ -722,20 +724,16 @@ function NativeAdSlot({ id }: { id: string }) {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    return registerNativeAdSlot({
-      id,
-      getRect: () => {
-        const rect = el.getBoundingClientRect();
-        return { x: rect.left, y: rect.top, width: rect.width, height: rect.height };
-      },
-    });
+    return registerNativeAdSlot({ id, element: el });
   }, [id]);
+  // Clearly labelled and coloured differently from profile cards, so an ad is
+  // never mistaken for a profile. The native ad covers only the inner area.
   return (
-    <div
-      ref={ref}
-      className="col-span-1 flex h-[235px] w-full items-center justify-center rounded-[16px] border border-[#086B43] bg-[#005A35]"
-    >
-      <span className="text-[10px] uppercase tracking-widest text-white/50">Ad</span>
+    <div className="col-span-1 flex h-[235px] w-full flex-col rounded-[16px] border border-dashed border-white/30 bg-[#0C2118] p-1.5">
+      <span className="mb-1.5 self-start rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white/85">
+        Sponsored
+      </span>
+      <div ref={ref} className="min-h-0 w-full flex-1 rounded-[10px]" />
     </div>
   );
 }
@@ -812,6 +810,11 @@ function DetailCard({ card, isSelf, onMessage }: { card: Card; isSelf: boolean; 
 ) => {
   const file = event.target.files?.[0];
   if (!file || !isSelf) return;
+  if (!file.type.startsWith("image/")) {
+    toast.error("Please choose a photo");
+    event.target.value = "";
+    return;
+  }
 
   const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
   const path = `${card.user_id}/marriage/marriage-${Date.now()}.${ext}`;
@@ -822,6 +825,17 @@ function DetailCard({ card, isSelf, onMessage }: { card: Card; isSelf: boolean; 
       path,
       file,
     });
+
+    // The photo is only saved to the profile after it passes the safety check.
+    const verdict = await moderateMedia({ bucket: "media", path, mediaType: "image", surface: "avatar" });
+    if (!verdict.safe) {
+      toast.error(
+        `Photo rejected by our safety filter (${verdict.reason ?? "inappropriate"}). Nude or sexually suggestive images are not allowed.`,
+        { duration: 6000 },
+      );
+      event.target.value = "";
+      return;
+    }
 
     const { data } = supabase.storage.from("media").getPublicUrl(path);
     const marriageAvatarUrl = data.publicUrl;
@@ -836,6 +850,7 @@ function DetailCard({ card, isSelf, onMessage }: { card: Card; isSelf: boolean; 
     setMarriagePhoto(marriageAvatarUrl);
   } catch (error) {
     console.error("Marriage photo upload failed:", error);
+    toast.error((error as Error)?.message || "Upload failed");
   }
 
   event.target.value = "";

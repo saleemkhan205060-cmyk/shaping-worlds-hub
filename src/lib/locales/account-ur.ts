@@ -83,4 +83,5 @@ export const accountUrdu = {
   "deleteAccount.kept4": "حذف سے پہلے دوسرے صارفین کے محفوظ یا شیئر کردہ مواد کی نقول ہمارے اختیار میں نہیں۔",
   "deleteAccount.contact": "اکاؤنٹ حذف کرنے کے بارے میں سوالات: support.viplife@gmail.com",
   "deleteAccount.back": "واپس",
+  "account.privacyChoices": "رازداری کے انتخاب", "account.privacyChoicesHelp": "اشتہارات کی رضامندی کے انتخاب تبدیل کریں",
 } satisfies Dictionary;

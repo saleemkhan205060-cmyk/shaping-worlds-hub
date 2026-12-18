@@ -45,6 +45,8 @@ import {
   type TextStyle,
 } from "@/components/TextPostStyles";
 import { uploadToStorage } from "@/lib/resumable-upload";
+import { publishModeratedPost } from "@/lib/moderation-bridge";
+import { captureVideoFrame } from "@/lib/video-frame";
 import { Progress } from "@/components/ui/progress";
 import { FullscreenVideoEditor } from "@/components/FullscreenVideoEditor";
 import likeSoundAsset from "@/assets/like.mp3.asset.json";
@@ -758,11 +760,21 @@ export function HomeFeed() {
           file,
           onProgress: (pct) => setUploadPct(pct),
         });
-        const { data: pub } = supabase.storage.from("media").getPublicUrl(path);
-        const media_url = pub.publicUrl;
         const media_type: "image" | "video" = isVideoFile(file) ? "video" : "image";
 
+        // Same safety check as the Upload screen: images are checked directly,
+        // videos through a captured frame.
+        let moderationImageUrl = supabase.storage.from("media").getPublicUrl(path).data.publicUrl;
         let thumbnail_url: string | null = null;
+        if (media_type === "video") {
+          const frame = await captureVideoFrame(file);
+          if (frame) {
+            const framePath = `${user.id}/thumbs/${Date.now()}-frame.jpg`;
+            const frameFile = new File([frame], "frame.jpg", { type: "image/jpeg" });
+            await uploadToStorage({ bucket: "media", path: framePath, file: frameFile });
+            moderationImageUrl = supabase.storage.from("media").getPublicUrl(framePath).data.publicUrl;
+          }
+        }
         if (thumbFile) {
           const text2 = thumbFile.name.split(".").pop() || "jpg";
           const tpath = `${user.id}/thumbs/${Date.now()}.${text2}`;
@@ -770,16 +782,25 @@ export function HomeFeed() {
           thumbnail_url = supabase.storage.from("media").getPublicUrl(tpath).data.publicUrl;
         }
 
-        const { error: insErr } = await supabase.from("posts").insert({
-          user_id: user.id,
-          media_url,
-          media_type,
+        // The post is created only after the file passes the check.
+        const result = await publishModeratedPost({
+          mediaPath: path,
+          mediaType: media_type,
+          moderationImageUrl,
+          title: null,
           caption: text || null,
           category: "For You",
-          is_private: shouldBePrivate,
-          thumbnail_url,
-        } as any);
-        if (insErr) throw insErr;
+          isPrivate: shouldBePrivate,
+          thumbnailUrl: thumbnail_url,
+          thumbnailTitle: null,
+        });
+        if (!result.published) {
+          toast.error(
+            t(media_type === "video" ? "upload.videoBlocked" : "upload.imageBlocked", { reason: result.reason }),
+            { duration: 6000 },
+          );
+          return;
+        }
       }
       setCaption("");
       setFile(null);

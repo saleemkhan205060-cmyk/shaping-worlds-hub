@@ -82,4 +82,5 @@ export const accountEnglish = {
   "deleteAccount.kept4": "Copies of content that other users saved or shared before deletion are outside our control.",
   "deleteAccount.contact": "Questions about account deletion: support.viplife@gmail.com",
   "deleteAccount.back": "Back",
+  "account.privacyChoices": "Privacy choices", "account.privacyChoicesHelp": "Change your ad consent choices",
 } satisfies Dictionary;

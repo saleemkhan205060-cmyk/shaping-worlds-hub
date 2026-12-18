@@ -20,6 +20,10 @@ const BASE_SYSTEM_PROMPT =
   "clothed people, memes, cartoons, screenshots. Reply ONLY as compact JSON: " +
   `{"safe":true} OR {"safe":false,"reason":"<one of: nudity|sexual|violence|gore|weapons|hate|drugs|self_harm|minors|other>"}. No prose.`;
 
+/** The safety check could not run. The file is never treated as safe in that case. */
+export const CHECK_UNAVAILABLE = "check_unavailable";
+export const CHECK_UNAVAILABLE_MESSAGE = "Couldn't check this file. Please try again.";
+
 export type Verdict = { safe: boolean; reason: string | null; raw: unknown; skipped: boolean };
 
 export async function classifyImage(
@@ -28,7 +32,7 @@ export async function classifyImage(
   extraRules: string[],
 ): Promise<Verdict> {
   const apiKey = process.env.LOVABLE_API_KEY;
-  if (!apiKey) return { safe: true, reason: null, raw: null, skipped: true };
+  if (!apiKey) return { safe: false, reason: CHECK_UNAVAILABLE, raw: null, skipped: true };
 
   const rulesText = extraRules.length
     ? "\nAdditional custom rules (block if any apply):\n- " + extraRules.join("\n- ")
@@ -61,7 +65,7 @@ export async function classifyImage(
       }),
     });
   } catch (e) {
-    return { safe: true, reason: null, raw: { error: String(e) }, skipped: true };
+    return { safe: false, reason: CHECK_UNAVAILABLE, raw: { error: String(e) }, skipped: true };
   }
 
   if (!res.ok) {
@@ -121,6 +125,15 @@ export async function runPublishPost(
   const mediaUrl = supabase.storage.from("media").getPublicUrl(data.mediaPath).data.publicUrl;
   const extraRules = await loadExtraRules(supabase);
   const verdict = await classifyImage(data.moderationImageUrl, data.mediaType, extraRules);
+
+  if (verdict.reason === CHECK_UNAVAILABLE) {
+    // Not checked means not published: remove the upload and ask the user to retry.
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    try {
+      await supabaseAdmin.storage.from("media").remove([data.mediaPath]);
+    } catch {}
+    throw new Error(CHECK_UNAVAILABLE_MESSAGE);
+  }
 
   if (!verdict.safe) {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -242,6 +255,16 @@ export async function runModerateUploadedMedia(
 
   const extraRules = await loadExtraRules(supabase);
   const verdict = await classifyImage(imageUrl, data.mediaType, extraRules);
+
+  if (verdict.reason === CHECK_UNAVAILABLE) {
+    // Not checked means not used: remove the upload and ask the user to retry.
+    const unchecked = [data.path];
+    if (data.framePath && data.framePath !== data.path) unchecked.push(data.framePath);
+    try {
+      await supabaseAdmin.storage.from(data.bucket).remove(unchecked);
+    } catch {}
+    throw new Error(CHECK_UNAVAILABLE_MESSAGE);
+  }
 
   if (!verdict.safe) {
     const toRemove = [data.path];
