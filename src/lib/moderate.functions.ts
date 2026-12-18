@@ -52,7 +52,7 @@ export const moderateUploadedMedia = createServerFn({ method: "POST" })
   .inputValidator((input: {
     bucket: "media" | "message-media";
     path: string;
-    mediaType: "image" | "video";
+    mediaType: "image" | "video" | "file";
     surface: "avatar" | "cover" | "chat_image" | "chat_video" | "comment_image" | "thumbnail" | "other";
     /** For videos in private buckets, callers upload a captured frame to the
      *  same bucket and pass its path here so we can moderate the frame. */
@@ -62,7 +62,10 @@ export const moderateUploadedMedia = createServerFn({ method: "POST" })
   }) => {
     if (!input || typeof input.path !== "string" || !input.path) throw new Error("Missing path");
     if (input.bucket !== "media" && input.bucket !== "message-media") throw new Error("Invalid bucket");
-    if (input.mediaType !== "image" && input.mediaType !== "video") throw new Error("Invalid mediaType");
+    if (input.mediaType !== "image" && input.mediaType !== "video" && input.mediaType !== "file") {
+      throw new Error("Invalid mediaType");
+    }
+    if (input.mediaType === "file" && input.bucket !== "message-media") throw new Error("Invalid mediaType");
     const surfaces = ["avatar", "cover", "chat_image", "chat_video", "comment_image", "thumbnail", "other"] as const;
     if (!surfaces.includes(input.surface as any)) throw new Error("Invalid surface");
     return {

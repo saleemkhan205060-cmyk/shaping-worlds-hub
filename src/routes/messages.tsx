@@ -861,7 +861,9 @@ function Messages() {
 
       if (upErr) throw upErr;
 
-      if (kind === "image" || kind === "video") {
+      // Every attachment is checked: photos and videos by the safety check,
+      // voice notes and documents to confirm they are not a photo or video.
+      {
         let framePath: string | null = null;
 
         if (kind === "video") {
@@ -908,8 +910,8 @@ function Messages() {
           verdict = await moderateMedia({
             bucket: "message-media",
             path,
-            mediaType: kind,
-            surface: kind === "image" ? "chat_image" : "chat_video",
+            mediaType: kind === "image" || kind === "video" ? kind : "file",
+            surface: kind === "image" ? "chat_image" : kind === "video" ? "chat_video" : "other",
             framePath,
             recipientId: activePeer,
           });
@@ -931,6 +933,12 @@ function Messages() {
         if (!verdict.safe && verdict.status === "unchecked") {
           // Held: the file stays in the composer so the user can try again.
           toast.error(t("msg.checkFailed"), { duration: 6000 });
+          return;
+        }
+
+        if (!verdict.safe && verdict.status === "wrong_type") {
+          toast.error(t("msg.wrongType"), { duration: 6000 });
+          cancelPending();
           return;
         }
 
@@ -1068,6 +1076,33 @@ function Messages() {
           });
 
       if (upErr) throw upErr;
+
+      // Confirms the recording really is a voice note before it is sent.
+      let verdict: Awaited<ReturnType<typeof moderateMedia>>;
+
+      try {
+        verdict = await moderateMedia({
+          bucket: "message-media",
+          path,
+          mediaType: "file",
+          surface: "other",
+          recipientId: activePeer,
+        });
+      } catch {
+        try {
+          await supabase.storage.from("message-media").remove([path]);
+        } catch {}
+        toast.error(t("msg.checkFailed"), { duration: 6000 });
+        return;
+      }
+
+      if (!verdict.safe) {
+        toast.error(
+          t(verdict.status === "unchecked" ? "msg.checkFailed" : "msg.voiceFailed"),
+          { duration: 6000 },
+        );
+        return;
+      }
 
       await sendContent(`mm://${path}`);
     } catch {

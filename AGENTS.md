@@ -19,8 +19,9 @@
 
 # Private chat media
 
-- Chat photos and videos are cleared only by `runChatMediaCheck` in `src/lib/chat-moderation.server.ts`, which records a pass in `message_media_checks`; every failure returns `unchecked` and holds the file, because nothing may be sent without a successful verdict.
+- Every chat attachment is cleared only by `runChatMediaCheck` in `src/lib/chat-moderation.server.ts`, which records a pass in `message_media_checks`; photos and videos get the safety verdict, voice notes and documents are read from their real bytes (`sniffChatFileKind`) and refused as `wrong_type` when they are really a photo or video; every failure returns `unchecked` and holds the file, because nothing may be sent without a successful check.
 - Keep `chatAttachmentDisplayKind` in `src/lib/chat-media-policy.ts`, the Messages attachment renderer and the database send rule on identical extension lists; a mismatch lets a displayed photo or video skip the check.
 - Public surfaces keep the strict `classifyImage` in `src/lib/moderation-core.server.ts`; the chat rule set must never be used for posts, avatars, covers or thumbnails.
 - `classifyImage` must return `CHECK_UNAVAILABLE` (never `safe: true`) when the check cannot run, and public media reaches a post or profile only through `publishModeratedPost` / `moderateMedia`; an unchecked file must never go live.
 - The strict chat send rule (trigger `messages_enforce_send_rules`, migration `0007`) is live; ship any change to the chat check or its pass records to the published app before changing that rule, since preview and the published app share one database. `docs/chat-media/rollback.sql` reverses it.
+- The send rule still requires a pass only for photos and videos; `docs/chat-media/all-attachments-enforcement.sql` (pass required for every attachment) is staged and must be applied only after the website and the Android build that check voice notes and documents are released, because older versions record no pass for them; `all-attachments-rollback.sql` reverses it.

@@ -86,3 +86,79 @@ describe("18+ confirmation", () => {
     expect(isAdultDateOfBirth("11/12/2000", today)).toBe(false);
   });
 });
+
+import { planChatAttachmentCheck, sniffChatFileKind } from "../../src/lib/chat-media-policy";
+
+const bytes = (...parts: (number[] | string)[]) =>
+  new Uint8Array(parts.flatMap((p) => (typeof p === "string" ? [...p].map((c) => c.charCodeAt(0)) : p)));
+const pad = (b: Uint8Array, size = 64) => {
+  const out = new Uint8Array(Math.max(size, b.length));
+  out.set(b);
+  return out;
+};
+const mp4 = (brand: string, handler?: string) =>
+  pad(bytes([0, 0, 0, 0x18], "ftyp", brand, [0, 0, 0, 0], ...(handler ? ["hdlr", [0, 0, 0, 0, 0, 0, 0, 0], handler] : [])));
+const webm = (codec: string) => pad(bytes([0x1a, 0x45, 0xdf, 0xa3], [0, 0, 0], [0x86, 0x80 | codec.length], codec));
+
+describe("what a chat file really is", () => {
+  test("photos are recognised from their content, whatever they are called", () => {
+    expect(sniffChatFileKind(pad(bytes([0xff, 0xd8, 0xff, 0xe0])))).toBe("image");
+    expect(sniffChatFileKind(pad(bytes([0x89], "PNG")))).toBe("image");
+    expect(sniffChatFileKind(pad(bytes("GIF89a")))).toBe("image");
+    expect(sniffChatFileKind(pad(bytes("RIFF", [0, 0, 0, 0], "WEBP")))).toBe("image");
+    expect(sniffChatFileKind(mp4("heic"))).toBe("image");
+  });
+
+  test("videos are recognised, and sound-only recordings are not videos", () => {
+    expect(sniffChatFileKind(mp4("isom", "vide"))).toBe("video");
+    expect(sniffChatFileKind(mp4("isom", "soun"))).toBe("other");
+    expect(sniffChatFileKind(webm("V_VP9"))).toBe("video");
+    expect(sniffChatFileKind(webm("A_OPUS"))).toBe("other");
+    expect(sniffChatFileKind(pad(bytes("RIFF", [0, 0, 0, 0], "AVI ")))).toBe("video");
+    expect(sniffChatFileKind(pad(bytes("RIFF", [0, 0, 0, 0], "WAVE")))).toBe("other");
+  });
+
+  test("a browser voice recording whose index mentions the media data is still a voice note", () => {
+    const recording = pad(
+      bytes([0x1a, 0x45, 0xdf, 0xa3], [0x53, 0xab, 0x84, 0x1f, 0x43, 0xb6, 0x75], [0, 0], [0x86, 0x86], "A_OPUS", [0x1f, 0x43, 0xb6, 0x75], [0x86, 0x85], "V_VP9"),
+    );
+    expect(sniffChatFileKind(recording)).toBe("other");
+  });
+
+  test("an MP4 whose track list is at the end is read from the end", () => {
+    expect(sniffChatFileKind(mp4("isom"))).toBe("media_unknown");
+    expect(sniffChatFileKind(mp4("isom"), pad(bytes("hdlr", [0, 0, 0, 0, 0, 0, 0, 0], "vide")))).toBe("video");
+    expect(sniffChatFileKind(mp4("isom"), pad(bytes("hdlr", [0, 0, 0, 0, 0, 0, 0, 0], "soun")))).toBe("other");
+  });
+
+  test("real documents are not mistaken for media", () => {
+    expect(sniffChatFileKind(pad(bytes("%PDF-1.7")))).toBe("other");
+    expect(sniffChatFileKind(pad(bytes("PK", [3, 4])))).toBe("other");
+    expect(sniffChatFileKind(pad(bytes("BMW service record")))).toBe("other");
+  });
+});
+
+describe("how a chat attachment is checked", () => {
+  test("a photo or video renamed as a document or voice note is refused", () => {
+    expect(planChatAttachmentCheck({ displayKind: "file", sniffed: "image", claimed: "file" })).toEqual({ action: "wrong_type" });
+    expect(planChatAttachmentCheck({ displayKind: "file", sniffed: "video", claimed: "file" })).toEqual({ action: "wrong_type" });
+    expect(planChatAttachmentCheck({ displayKind: "audio", sniffed: "video", claimed: "file" })).toEqual({ action: "wrong_type" });
+    expect(planChatAttachmentCheck({ displayKind: "audio", sniffed: "image", claimed: "file" })).toEqual({ action: "wrong_type" });
+  });
+
+  test("a media file whose tracks cannot be read is never waved through", () => {
+    expect(planChatAttachmentCheck({ displayKind: "audio", sniffed: "media_unknown", claimed: "file" })).toEqual({ action: "wrong_type" });
+  });
+
+  test("real voice notes and documents pass without a safety check", () => {
+    expect(planChatAttachmentCheck({ displayKind: "audio", sniffed: "other", claimed: "file" })).toEqual({ action: "pass" });
+    expect(planChatAttachmentCheck({ displayKind: "file", sniffed: "other", claimed: "file" })).toEqual({ action: "pass" });
+  });
+
+  test("photos and videos always get the safety check", () => {
+    expect(planChatAttachmentCheck({ displayKind: "image", sniffed: "other", claimed: "file" })).toEqual({ action: "classify", as: "image" });
+    expect(planChatAttachmentCheck({ displayKind: "video", sniffed: "other", claimed: "file" })).toEqual({ action: "classify", as: "video" });
+    expect(planChatAttachmentCheck({ displayKind: "file", sniffed: "image", claimed: "image" })).toEqual({ action: "classify", as: "image" });
+    expect(planChatAttachmentCheck({ displayKind: "file", sniffed: "image", claimed: "video" })).toEqual({ action: "wrong_type" });
+  });
+});

@@ -78,7 +78,10 @@ export const Route = createFileRoute("/api/public/moderate")({
           if (body?.action === "media") {
             if (body.bucket !== "media" && body.bucket !== "message-media") return json({ error: "Invalid bucket" }, 400);
             if (typeof body.path !== "string" || !body.path) return json({ error: "Missing path" }, 400);
-            if (body.mediaType !== "image" && body.mediaType !== "video") return json({ error: "Invalid mediaType" }, 400);
+            const chatFile = body.mediaType === "file" && body.bucket === "message-media";
+            if (body.mediaType !== "image" && body.mediaType !== "video" && !chatFile) {
+              return json({ error: "Invalid mediaType" }, 400);
+            }
             const result = await core.runModerateUploadedMedia(supabase as any, userId, {
               bucket: body.bucket,
               path: String(body.path).slice(0, 500),

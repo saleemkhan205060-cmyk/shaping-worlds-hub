@@ -199,7 +199,7 @@ export async function runPublishPost(
 export type MediaInput = {
   bucket: "media" | "message-media";
   path: string;
-  mediaType: "image" | "video";
+  mediaType: "image" | "video" | "file";
   surface: "avatar" | "cover" | "chat_image" | "chat_video" | "comment_image" | "thumbnail" | "other";
   framePath: string | null;
   /** Chat only: the person the file is being sent to. */
@@ -238,6 +238,9 @@ export async function runModerateUploadedMedia(
       loadExtraRules,
     );
   }
+
+  // "file" (voice notes and documents) exists only for private chat.
+  if (data.mediaType === "file") throw new Error("Invalid mediaType");
 
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const classifyPath = data.framePath ?? data.path;

@@ -45,6 +45,7 @@ export const msgEnglish = {
   "msg.openAttachment": "Open attachment",
   // Private chat safety: failed checks, 18+ confirmation, sensitive media, Report and Block.
   "msg.checkFailed": "Couldn't check this file. Please try again.",
+  "msg.wrongType": "This file is a photo or video. Please send it with the photo or video button.",
   "msg.chatOptions": "Chat options",
   "msg.adult.title": "Confirm you are 18 or older",
   "msg.adult.body": "Sensitive photos and videos can only be shared between adults. Enter your date of birth to continue.",

@@ -45,6 +45,7 @@ export const msgUrdu = {
   "msg.openAttachment": "منسلکہ کھولیں",
   // Private chat safety: failed checks, 18+ confirmation, sensitive media, Report and Block.
   "msg.checkFailed": "اس فائل کی جانچ نہیں ہو سکی۔ براہ کرم دوبارہ کوشش کریں۔",
+  "msg.wrongType": "یہ فائل تصویر یا ویڈیو ہے۔ براہ کرم اسے تصویر یا ویڈیو کے بٹن سے بھیجیں۔",
   "msg.chatOptions": "چیٹ کے اختیارات",
   "msg.adult.title": "تصدیق کریں کہ آپ کی عمر 18 سال یا زیادہ ہے",
   "msg.adult.body": "حساس تصاویر اور ویڈیوز صرف بالغ افراد کے درمیان شیئر ہو سکتی ہیں۔ جاری رکھنے کے لیے اپنی تاریخ پیدائش درج کریں۔",

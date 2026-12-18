@@ -11,8 +11,11 @@ import { GatewayError, generateChatCompletion } from "@lovable.dev/ai-gateway";
 import {
   CHAT_CHECK_MAX_ATTEMPTS,
   chatAttachmentDisplayKind,
+  isMp4Family,
   parseChatVerdict,
+  planChatAttachmentCheck,
   resolveChatCheckOutcome,
+  sniffChatFileKind,
   type ChatVerdict,
 } from "@/lib/chat-media-policy";
 
@@ -91,9 +94,67 @@ export async function classifyChatImage(
   return { verdict: null, raw, failure };
 }
 
+/** How much of a file is read to learn what it really is. */
+const SNIFF_HEAD_BYTES = 262_144;
+const SNIFF_TAIL_BYTES = 1_048_576;
+
+/** Reads at most `limit` bytes of a response, then stops the download. */
+async function readUpTo(response: Response, limit: number): Promise<Uint8Array> {
+  const reader = response.body?.getReader();
+  if (!reader) return new Uint8Array(0);
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  while (total < limit) {
+    const { done, value } = await reader.read();
+    if (done || !value) break;
+    chunks.push(value);
+    total += value.length;
+  }
+  try {
+    await reader.cancel();
+  } catch {}
+  const out = new Uint8Array(Math.min(total, limit));
+  let offset = 0;
+  for (const chunk of chunks) {
+    const part = chunk.subarray(0, Math.min(chunk.length, out.length - offset));
+    out.set(part, offset);
+    offset += part.length;
+    if (offset >= out.length) break;
+  }
+  return out;
+}
+
+/**
+ * Reads the start of a stored file (and the end of MP4-style files, where the
+ * track list can sit) and says what it really is. `null` when it cannot be read.
+ */
+export async function sniffStoredChatFile(signedUrl: string) {
+  try {
+    const headRes = await fetch(signedUrl, { headers: { Range: `bytes=0-${SNIFF_HEAD_BYTES - 1}` } });
+    if (!headRes.ok) return null;
+    const head = await readUpTo(headRes, SNIFF_HEAD_BYTES);
+    if (head.length === 0) return null;
+    let kind = sniffChatFileKind(head);
+    if (kind === "media_unknown" && isMp4Family(head)) {
+      const tailRes = await fetch(signedUrl, { headers: { Range: `bytes=-${SNIFF_TAIL_BYTES}` } });
+      if (tailRes.status === 206) {
+        kind = sniffChatFileKind(head, await readUpTo(tailRes, SNIFF_TAIL_BYTES));
+      } else {
+        try {
+          await tailRes.body?.cancel();
+        } catch {}
+      }
+    }
+    return kind;
+  } catch {
+    return null;
+  }
+}
+
 export type ChatMediaInput = {
   path: string;
-  mediaType: "image" | "video";
+  /** What the app says it is sending; "file" covers voice notes and documents. */
+  mediaType: "image" | "video" | "file";
   surface: string;
   framePath: string | null;
   recipientId: string | null;
@@ -103,6 +164,7 @@ export type ChatMediaResult =
   | { safe: true; status: "ok"; sensitive: boolean }
   | { safe: false; status: "blocked"; reason: string; logId: string | null }
   | { safe: false; status: "unchecked"; reason: "check_unavailable" }
+  | { safe: false; status: "wrong_type"; reason: "wrong_type" }
   | { safe: false; status: "adult_required"; who: "sender" | "recipient"; reason: "adult_confirmation_required" };
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -133,16 +195,50 @@ export async function runChatMediaCheck(
     return { safe: false, status: "unchecked", reason: "check_unavailable" };
   };
 
-  // What the chat will display decides what is checked, not what the app claims.
+  // What the chat will display and what the bytes really are decide what is
+  // checked, never the file name alone or what the app claims.
   const displayKind = chatAttachmentDisplayKind(data.path);
-  const kind: "image" | "video" =
-    displayKind === "image" ? "image" : displayKind === "video" ? "video" : data.mediaType;
-  const classifyPath = kind === "image" ? data.path : data.framePath;
-  if (!classifyPath) return hold("video without a frame");
 
   // Identity of the stored file before the check, so a later swap is detectable.
   const { data: info, error: infoError } = await storage.info(data.path);
   if (infoError || !info?.id) return hold("file not found");
+
+  let plan = planChatAttachmentCheck({ displayKind, sniffed: "other", claimed: data.mediaType });
+  if (displayKind !== "image" && displayKind !== "video") {
+    const { data: own, error: ownError } = await storage.createSignedUrl(data.path, 300);
+    if (ownError || !own?.signedUrl) return hold("could not sign file");
+    const sniffed = await sniffStoredChatFile(own.signedUrl);
+    if (!sniffed) return hold("could not read file");
+    plan = planChatAttachmentCheck({ displayKind, sniffed, claimed: data.mediaType });
+  }
+
+  if (plan.action === "wrong_type") {
+    console.error(`[chat-media-check] refused: photo or video sent as ${displayKind}`);
+    await removeFiles();
+    return { safe: false, status: "wrong_type", reason: "wrong_type" };
+  }
+
+  const recordPass = async (sensitive: boolean) =>
+    supabaseAdmin.from("message_media_checks").insert({
+      path: data.path,
+      uploader_id: userId,
+      kind: displayKind,
+      sensitive,
+      object_id: info.id,
+      object_version: info.version ?? null,
+    });
+
+  if (plan.action === "pass") {
+    // A real voice note or document: nothing to look at, but the pass is
+    // recorded so the send rule can require one for every attachment.
+    const { error: passError } = await recordPass(false);
+    if (passError) return hold("could not record the pass");
+    return { safe: true, status: "ok", sensitive: false };
+  }
+
+  const kind: "image" | "video" = plan.as;
+  const classifyPath = kind === "image" ? data.path : data.framePath;
+  if (!classifyPath) return hold("video without a frame");
 
   const { data: signed, error: signError } = await storage.createSignedUrl(classifyPath, 300);
   if (signError || !signed?.signedUrl) return hold("could not sign file");
@@ -195,19 +291,8 @@ export async function runChatMediaCheck(
 
   if (outcome.status === "unchecked") return hold("no verdict");
 
-  // Record the pass only for files the chat shows as a photo or video; the
-  // database send rule requires it for exactly those.
-  if (displayKind === "image" || displayKind === "video") {
-    const { error: passError } = await supabaseAdmin.from("message_media_checks").insert({
-      path: data.path,
-      uploader_id: userId,
-      kind: displayKind,
-      sensitive: outcome.sensitive,
-      object_id: info.id,
-      object_version: info.version ?? null,
-    });
-    if (passError) return hold("could not record the pass");
-  }
+  const { error: passError } = await recordPass(outcome.sensitive);
+  if (passError) return hold("could not record the pass");
 
   if (data.framePath && data.framePath !== data.path) {
     try {

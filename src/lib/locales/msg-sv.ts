@@ -45,6 +45,7 @@ export const msgSwedish = {
   "msg.openAttachment": "Öppna bilaga",
   // Private chat safety: failed checks, 18+ confirmation, sensitive media, Report and Block.
   "msg.checkFailed": "Det gick inte att kontrollera filen. Försök igen.",
+  "msg.wrongType": "Den här filen är ett foto eller en video. Skicka den med foto- eller videoknappen.",
   "msg.chatOptions": "Chattalternativ",
   "msg.adult.title": "Bekräfta att du är 18 år eller äldre",
   "msg.adult.body": "Känsliga foton och videor kan bara delas mellan vuxna. Ange ditt födelsedatum för att fortsätta.",

@@ -40,7 +40,8 @@ export async function publishModeratedPost(data: Parameters<typeof publishPost>[
 export async function moderateMedia(input: {
   bucket: "media" | "message-media";
   path: string;
-  mediaType: "image" | "video";
+  /** "file" is chat only: voice notes and documents. */
+  mediaType: "image" | "video" | "file";
   surface: ModerationSurface;
   framePath?: string | null;
   /** Chat only: the person the file is being sent to. */
@@ -49,7 +50,7 @@ export async function moderateMedia(input: {
   safe: boolean;
   reason?: string;
   /** Chat only. Absent on other surfaces. */
-  status?: "ok" | "blocked" | "unchecked" | "adult_required";
+  status?: "ok" | "blocked" | "unchecked" | "adult_required" | "wrong_type";
   sensitive?: boolean;
   who?: "sender" | "recipient";
 }> {
