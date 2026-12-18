@@ -1,4 +1,4 @@
-import LogRocket from "logrocket";
+import type LogRocketType from "logrocket";
 import { sessionRecordingPrivacyOptions, shouldStartSessionRecording } from "./logrocket-privacy";
 
 // Single source of truth for LogRocket. The previous setup initialised inline in
@@ -16,6 +16,8 @@ const RESUME_NEW_SESSION_AFTER_MS = 5 * 60 * 1000;
 const HEARTBEAT_MS = 30 * 1000;
 
 let initialized = false;
+// Loaded on demand so the Android app never downloads or contacts the recorder.
+let LogRocket: typeof LogRocketType | null = null;
 let hiddenAt: number | null = null;
 let heartbeatId: number | undefined;
 let identifiedUserId: string | null = null;
@@ -27,7 +29,7 @@ function startHeartbeat() {
   heartbeatId = window.setInterval(() => {
     if (document.visibilityState !== "visible") return;
     try {
-      LogRocket.track("heartbeat");
+      LogRocket?.track("heartbeat");
     } catch {
       // Never let telemetry break the app.
     }
@@ -45,8 +47,8 @@ function handleVisibilityChange() {
   if (awayFor < RESUME_NEW_SESSION_AFTER_MS) return;
 
   try {
-    LogRocket.startNewSession();
-    if (identifiedUserId) LogRocket.identify(identifiedUserId);
+    LogRocket?.startNewSession();
+    if (identifiedUserId) LogRocket?.identify(identifiedUserId);
   } catch {
     // Ignore: recording resumes on the next navigation at worst.
   }
@@ -58,24 +60,32 @@ export function initLogRocket() {
   if (!shouldStartSessionRecording()) return;
   initialized = true;
 
-  LogRocket.init(APP_ID, {
-    // Ship events almost immediately instead of the multi-second default batch.
-    uploadTimeInterval: 1000,
-    shouldDetectExceptions: true,
-    ...sessionRecordingPrivacyOptions,
-  });
-
-  startHeartbeat();
-  document.addEventListener("visibilitychange", handleVisibilityChange);
-  // A dropped/restored connection is the other common reason the recording stops.
-  window.addEventListener("online", () => {
-    try {
-      LogRocket.startNewSession();
+  void import("logrocket")
+    .then((mod) => {
+      LogRocket = mod.default;
+      LogRocket.init(APP_ID, {
+        // Ship events almost immediately instead of the multi-second default batch.
+        uploadTimeInterval: 1000,
+        shouldDetectExceptions: true,
+        ...sessionRecordingPrivacyOptions,
+      });
       if (identifiedUserId) LogRocket.identify(identifiedUserId);
-    } catch {
-      // no-op
-    }
-  });
+
+      startHeartbeat();
+      document.addEventListener("visibilitychange", handleVisibilityChange);
+      // A dropped/restored connection is the other common reason the recording stops.
+      window.addEventListener("online", () => {
+        try {
+          LogRocket?.startNewSession();
+          if (identifiedUserId) LogRocket?.identify(identifiedUserId);
+        } catch {
+          // no-op
+        }
+      });
+    })
+    .catch(() => {
+      // Never let telemetry break the app.
+    });
 }
 
 // Only the account ID is sent; never an email address or other personal details.
@@ -88,7 +98,7 @@ export function identifyLogRocketUser(userId: string | null) {
   if (identifiedUserId === userId) return;
   identifiedUserId = userId;
   try {
-    LogRocket.identify(userId);
+    LogRocket?.identify(userId);
   } catch {
     // no-op
   }
