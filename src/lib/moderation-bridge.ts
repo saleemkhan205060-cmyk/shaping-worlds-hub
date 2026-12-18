@@ -1,7 +1,8 @@
 import { supabase } from "@/integrations/supabase/client";
 import { isNativeShell } from "@/lib/native-plugins";
 import { PUBLISHED_ORIGIN } from "@/lib/oauth-origin";
-import { discardChatUpload, moderateUploadedMedia, publishPost } from "@/lib/moderate.functions";
+import { discardChatUpload, discardPostUpload, moderateUploadedMedia, publishPost } from "@/lib/moderate.functions";
+import { checkRequestWasAnswered } from "@/lib/chat-upload-cleanup";
 
 export type ModerationSurface =
   | "avatar"
@@ -67,6 +68,24 @@ export async function discardFailedChatUpload(paths: string[]): Promise<void> {
   try {
     if (isNativeShell()) await callNative({ action: "discard", paths });
     else await discardChatUpload({ data: { paths } });
+  } catch {}
+}
+
+/**
+ * Posting screens: asks the server to remove the files of an upload that did
+ * not become a post. `checkRequested` says whether the safety check was asked
+ * for; when it was and got no answer, the check may still be running, so the
+ * files are left for the server's later sweep. Never throws.
+ */
+export async function discardUnpublishedPostUpload(
+  paths: string[],
+  failure: { checkRequested: boolean; error: unknown },
+): Promise<void> {
+  if (paths.length === 0) return;
+  if (failure.checkRequested && !checkRequestWasAnswered(failure.error)) return;
+  try {
+    if (isNativeShell()) await callNative({ action: "discardPost", paths });
+    else await discardPostUpload({ data: { paths } });
   } catch {}
 }
 

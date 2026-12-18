@@ -104,6 +104,17 @@ export const Route = createFileRoute("/api/public/moderate")({
             return json({ status: result.status, removed: result.removed.length });
           }
 
+          if (body?.action === "discardPost") {
+            if (!Array.isArray(body.paths)) return json({ error: "Missing paths" }, 400);
+            const paths = body.paths
+              .filter((path: unknown) => typeof path === "string" && !!path)
+              .slice(0, 4)
+              .map((path: string) => path.slice(0, 500));
+            const { discardPostUploads } = await import("@/lib/post-upload-cleanup.server");
+            const result = await discardPostUploads(userId, paths);
+            return json({ status: result.status, removed: result.removed.length });
+          }
+
           return json({ error: "Unknown action" }, 400);
         } catch (e: any) {
           return json({ error: e?.message ?? "Moderation failed" }, 400);

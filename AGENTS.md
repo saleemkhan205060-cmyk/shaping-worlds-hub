@@ -26,3 +26,9 @@
 - The strict chat send rule (trigger `messages_enforce_send_rules`, migration `0007`) is live; ship any change to the chat check or its pass records to the published app before changing that rule, since preview and the published app share one database. `docs/chat-media/rollback.sql` reverses it.
 - Unsent chat uploads are removed only by the server through the rules in `src/lib/chat-upload-cleanup.ts` (browser `storage.remove` cannot see an unsent file): straight away only after an answered failed check, otherwise by the per-user sweep once past the grace period and confirmed unattached to any message; any failed lookup removes nothing, because a file that may still be checked or sent must never be deleted.
 - The send rule still requires a pass only for photos and videos; `docs/chat-media/all-attachments-enforcement.sql` (pass required for every attachment) is staged and must be applied only after the website and the Android build that check voice notes and documents are released, because older versions record no pass for them; `all-attachments-rollback.sql` reverses it.
+
+# Public post uploads
+
+- A post's files (photo or video, captured still frame, custom thumbnail) are removed only by the server through the rules in `src/lib/post-upload-cleanup.ts`: own-folder upload paths only, and only after confirming nothing uses them (`USES` in `post-upload-cleanup.server.ts` lists every table that can show a public file); any failed lookup removes nothing. A check request that got no answer is left to the per-user sweep after the grace period, because the check may still be running and about to publish.
+- `runPublishPost` checks a custom thumbnail as well as the photo or still frame, and publishes only when every picture passed; an unchecked or rejected thumbnail blocks the post.
+

@@ -11,7 +11,7 @@ import { Progress } from "@/components/ui/progress";
 import { CameraCapture } from "@/components/CameraCapture";
 import { VideoThumbnailPicker } from "@/components/VideoThumbnailPicker";
 import { FullscreenVideoEditor } from "@/components/FullscreenVideoEditor";
-import { publishModeratedPost } from "@/lib/moderation-bridge";
+import { discardUnpublishedPostUpload, publishModeratedPost } from "@/lib/moderation-bridge";
 import { captureVideoFrame } from "@/lib/video-frame";
 import { resolveUploadPrivacy } from "@/lib/post-privacy";
 import { useI18n } from "@/lib/i18n";
@@ -116,6 +116,9 @@ function UploadPage() {
     const effectiveIsPrivate = resolveUploadPrivacy(isPrivate, privacyOverride);
     setUploading(true);
     setProgress(0);
+    // Files stored for this upload, removed again if it does not become a post.
+    const stored: string[] = [];
+    let checkRequested = false;
     try {
       const mediaType = isVideoFile(file) ? "video" : "image";
 
@@ -128,6 +131,7 @@ function UploadPage() {
         file,
         onProgress: (pct) => setProgress(pct),
       });
+      stored.push(mediaPath);
 
       // Produce a moderation image URL: for images the media itself, for videos a captured frame
       let moderationImageUrl = supabase.storage.from("media").getPublicUrl(mediaPath).data.publicUrl;
@@ -141,6 +145,7 @@ function UploadPage() {
           framePath = `${user.id}/thumbs/${Date.now()}-frame.jpg`;
           const frameFile = new File([frame], "frame.jpg", { type: "image/jpeg" });
           await uploadToStorage({ bucket: "media", path: framePath, file: frameFile });
+          stored.push(framePath);
           moderationImageUrl = supabase.storage.from("media").getPublicUrl(framePath).data.publicUrl;
           if (!thumbFile) thumbnailUrl = moderationImageUrl;
         }
@@ -150,6 +155,7 @@ function UploadPage() {
         const text = thumbFile.name.split(".").pop() || "jpg";
         const tpath = `${user.id}/thumbs/${Date.now()}.${text}`;
         await uploadToStorage({ bucket: "media", path: tpath, file: thumbFile });
+        stored.push(tpath);
         thumbnailUrl = supabase.storage.from("media").getPublicUrl(tpath).data.publicUrl;
       }
 
@@ -167,11 +173,14 @@ function UploadPage() {
 
       // One moderated path for web and native: the native shell posts to
       // /api/public/moderate, the web app calls the server function.
+      checkRequested = true;
       const result = await publishModeratedPost(publishData);
 
       if (!result.published) {
         toast.error(
-          t(mediaType === "video" ? "upload.videoBlocked" : "upload.imageBlocked", { reason: result.reason }),
+          result.rejected === "thumbnail"
+            ? t("media.thumbnailRejected", { reason: result.reason })
+            : t(mediaType === "video" ? "upload.videoBlocked" : "upload.imageBlocked", { reason: result.reason }),
           { duration: 6000 },
         );
         return;
@@ -185,6 +194,7 @@ function UploadPage() {
       }
     } catch (e) {
       console.error(e);
+      void discardUnpublishedPostUpload(stored, { checkRequested, error: e });
       toast.error(t("upload.failed"));
     } finally {
       setUploading(false);

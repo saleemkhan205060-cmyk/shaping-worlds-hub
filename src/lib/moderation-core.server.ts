@@ -125,54 +125,59 @@ export async function runPublishPost(
 
   const mediaUrl = supabase.storage.from("media").getPublicUrl(data.mediaPath).data.publicUrl;
   const extraRules = await loadExtraRules(supabase);
-  const verdict = await classifyImage(data.moderationImageUrl, data.mediaType, extraRules);
 
-  // A video is checked through a still frame captured from it. When the video
-  // is not published, that frame is removed together with it.
+  // A thumbnail the user picked is shown to everyone, so it is checked too.
+  // (Without one, a video's thumbnail is the still frame checked below.)
+  const customThumbnailUrl =
+    data.thumbnailUrl && data.thumbnailUrl !== data.moderationImageUrl && data.thumbnailUrl !== mediaUrl
+      ? data.thumbnailUrl
+      : null;
+
+  // The files of this upload: the photo or video, the still frame a video is
+  // checked through, and a custom thumbnail. When the post is not published
+  // they are removed, but only from the uploader's own folder and only when
+  // nothing uses them; a failed lookup removes nothing.
   const uploaded = [data.mediaPath];
   if (data.mediaType === "video") {
     const frame = capturedFramePath(userId, data.mediaPath, data.moderationImageUrl);
     if (frame) uploaded.push(frame);
   }
-  // The same goes for a thumbnail picked for this upload, unless a post
-  // already uses it; a failed lookup removes nothing.
   const thumb = uploadedThumbnailPath(userId, data.mediaPath, data.thumbnailUrl);
-  if (thumb && !verdict.safe && !uploaded.includes(thumb)) {
-    try {
-      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-      const { count, error } = await supabaseAdmin
-        .from("posts")
-        .select("id", { count: "exact", head: true })
-        .eq("thumbnail_url", data.thumbnailUrl as string);
-      if (!error && count === 0) uploaded.push(thumb);
-    } catch {}
-  }
+  if (thumb && !uploaded.includes(thumb)) uploaded.push(thumb);
 
-  if (verdict.reason === CHECK_UNAVAILABLE) {
+  const { discardPostUploads, sweepPostUploads } = await import("@/lib/post-upload-cleanup.server");
+  // Alongside the check, tidy this user's old uploads that never became a
+  // post. It never touches this upload and never fails the check.
+  const sweep = sweepPostUploads(userId, uploaded).catch(() => null);
+
+  const [verdict, thumbVerdict] = await Promise.all([
+    classifyImage(data.moderationImageUrl, data.mediaType, extraRules),
+    customThumbnailUrl ? classifyImage(customThumbnailUrl, "image", extraRules) : Promise.resolve(null),
+  ]);
+  await sweep;
+
+  if (verdict.reason === CHECK_UNAVAILABLE || thumbVerdict?.reason === CHECK_UNAVAILABLE) {
     // Not checked means not published: remove the upload and ask the user to retry.
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    try {
-      await supabaseAdmin.storage.from("media").remove(uploaded);
-    } catch {}
+    await discardPostUploads(userId, uploaded);
     throw new Error(CHECK_UNAVAILABLE_MESSAGE);
   }
 
-  if (!verdict.safe) {
+  if (!verdict.safe || (thumbVerdict && !thumbVerdict.safe)) {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    // Remove the rejected file so it can never be linked or served.
-    try {
-      await supabaseAdmin.storage.from("media").remove(uploaded);
-    } catch {}
+    // Remove the rejected upload so it can never be linked or served.
+    await discardPostUploads(userId, uploaded);
+    const thumbnailRejected = verdict.safe;
+    const rejected = thumbnailRejected && thumbVerdict ? thumbVerdict : verdict;
 
     const { data: logRow } = await supabaseAdmin
       .from("moderation_logs")
       .insert({
         user_id: userId,
-        media_url: mediaUrl,
+        media_url: thumbnailRejected && customThumbnailUrl ? customThumbnailUrl : mediaUrl,
         media_path: data.mediaPath,
-        media_type: data.mediaType,
-        reason: verdict.reason,
-        ai_raw: verdict.raw as any,
+        media_type: thumbnailRejected ? "image" : data.mediaType,
+        reason: rejected.reason,
+        ai_raw: rejected.raw as any,
         status: "blocked",
         caption: data.caption,
         title: data.title,
@@ -186,7 +191,9 @@ export async function runPublishPost(
     return {
       published: false as const,
       safe: false,
-      reason: verdict.reason ?? "unsafe",
+      reason: rejected.reason ?? "unsafe",
+      /** What was rejected: the photo or video itself, or its custom thumbnail. */
+      rejected: thumbnailRejected ? ("thumbnail" as const) : ("media" as const),
       logId: (logRow as any)?.id ?? null,
     };
   }
@@ -207,7 +214,16 @@ export async function runPublishPost(
     .select("id")
     .single();
 
-  if (insErr) throw new Error(insErr.message);
+  if (insErr) {
+    // The post was not saved: its files are removed unless a post uses them.
+    await discardPostUploads(userId, uploaded);
+    throw new Error(insErr.message);
+  }
+
+  // A video posted with a custom thumbnail no longer needs the still frame it
+  // was checked through; it goes unless something uses it.
+  const spareFrame = uploaded.filter((path) => path !== data.mediaPath && path !== thumb);
+  if (customThumbnailUrl && spareFrame.length > 0) await discardPostUploads(userId, spareFrame);
 
   return {
     published: true as const,

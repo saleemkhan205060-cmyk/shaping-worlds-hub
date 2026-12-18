@@ -45,7 +45,7 @@ import {
   type TextStyle,
 } from "@/components/TextPostStyles";
 import { uploadToStorage } from "@/lib/resumable-upload";
-import { publishModeratedPost } from "@/lib/moderation-bridge";
+import { discardUnpublishedPostUpload, publishModeratedPost } from "@/lib/moderation-bridge";
 import { captureVideoFrame } from "@/lib/video-frame";
 import { Progress } from "@/components/ui/progress";
 import { FullscreenVideoEditor } from "@/components/FullscreenVideoEditor";
@@ -737,6 +737,9 @@ export function HomeFeed() {
       return;
     }
     setPosting(true);
+    // Files stored for this upload, removed again if it does not become a post.
+    const stored: string[] = [];
+    let checkRequested = false;
     try {
       if (!file) {
         const { error: insErr } = await supabase.from("posts").insert({
@@ -760,6 +763,7 @@ export function HomeFeed() {
           file,
           onProgress: (pct) => setUploadPct(pct),
         });
+        stored.push(path);
         const media_type: "image" | "video" = isVideoFile(file) ? "video" : "image";
 
         // Same safety check as the Upload screen: images are checked directly,
@@ -772,6 +776,7 @@ export function HomeFeed() {
             const framePath = `${user.id}/thumbs/${Date.now()}-frame.jpg`;
             const frameFile = new File([frame], "frame.jpg", { type: "image/jpeg" });
             await uploadToStorage({ bucket: "media", path: framePath, file: frameFile });
+            stored.push(framePath);
             moderationImageUrl = supabase.storage.from("media").getPublicUrl(framePath).data.publicUrl;
           }
         }
@@ -779,10 +784,12 @@ export function HomeFeed() {
           const text2 = thumbFile.name.split(".").pop() || "jpg";
           const tpath = `${user.id}/thumbs/${Date.now()}.${text2}`;
           await uploadToStorage({ bucket: "media", path: tpath, file: thumbFile });
+          stored.push(tpath);
           thumbnail_url = supabase.storage.from("media").getPublicUrl(tpath).data.publicUrl;
         }
 
         // The post is created only after the file passes the check.
+        checkRequested = true;
         const result = await publishModeratedPost({
           mediaPath: path,
           mediaType: media_type,
@@ -796,7 +803,9 @@ export function HomeFeed() {
         });
         if (!result.published) {
           toast.error(
-            t(media_type === "video" ? "upload.videoBlocked" : "upload.imageBlocked", { reason: result.reason }),
+            result.rejected === "thumbnail"
+              ? t("media.thumbnailRejected", { reason: result.reason })
+              : t(media_type === "video" ? "upload.videoBlocked" : "upload.imageBlocked", { reason: result.reason }),
             { duration: 6000 },
           );
           return;
@@ -813,6 +822,7 @@ export function HomeFeed() {
       toast.success(t("feed.posted"));
     } catch (e: any) {
       console.error("[HomeFeed.submit] post failed:", e);
+      void discardUnpublishedPostUpload(stored, { checkRequested, error: e });
       const msg =
         (e && typeof e === "object" && (e.message || e.error_description || e.hint || e.details)) ||
         (e instanceof Error ? e.message : null) ||

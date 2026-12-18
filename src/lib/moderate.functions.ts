@@ -99,3 +99,22 @@ export const discardChatUpload = createServerFn({ method: "POST" })
     const result = await discardChatUploads(context.userId, data.paths);
     return { status: result.status, removed: result.removed.length };
   });
+
+/**
+ * Removes the files of a post upload that was not published (photo or video,
+ * captured still frame, custom thumbnail). Only the caller's own upload files
+ * are considered, and a file that a post or profile uses is kept.
+ */
+export const discardPostUpload = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { paths: string[] }) => {
+    if (!input || !Array.isArray(input.paths)) throw new Error("Missing paths");
+    return {
+      paths: input.paths.filter((path) => typeof path === "string" && !!path).slice(0, 4).map((path) => path.slice(0, 500)),
+    };
+  })
+  .handler(async ({ data, context }) => {
+    const { discardPostUploads } = await import("@/lib/post-upload-cleanup.server");
+    const result = await discardPostUploads(context.userId, data.paths);
+    return { status: result.status, removed: result.removed.length };
+  });
