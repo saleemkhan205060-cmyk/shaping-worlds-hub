@@ -21,6 +21,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { uploadToStorage } from "@/lib/resumable-upload";
 import { moderateMedia } from "@/lib/moderation-bridge";
+import { photoRejectedMessage } from "@/lib/moderation-reasons";
 import { toast } from "sonner";
 import { MarriageAlbum } from "@/components/MarriageAlbum";
 import { nativeAdsAvailable, registerNativeAdSlot } from "@/lib/native-ad";
@@ -829,10 +830,7 @@ function DetailCard({ card, isSelf, onMessage }: { card: Card; isSelf: boolean; 
     // The photo is only saved to the profile after it passes the safety check.
     const verdict = await moderateMedia({ bucket: "media", path, mediaType: "image", surface: "avatar" });
     if (!verdict.safe) {
-      toast.error(
-        `Photo rejected by our safety filter (${verdict.reason ?? "inappropriate"}). Nude or sexually suggestive images are not allowed.`,
-        { duration: 6000 },
-      );
+      toast.error(photoRejectedMessage(verdict.reason), { duration: 6000 });
       event.target.value = "";
       return;
     }

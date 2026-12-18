@@ -9,6 +9,7 @@
  * classifier before anything becomes visible to other users.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { capturedFramePath } from "@/lib/moderation-reasons";
 
 const BASE_SYSTEM_PROMPT =
   "You are a strict content-safety classifier for a public social app. " +
@@ -126,11 +127,19 @@ export async function runPublishPost(
   const extraRules = await loadExtraRules(supabase);
   const verdict = await classifyImage(data.moderationImageUrl, data.mediaType, extraRules);
 
+  // A video is checked through a still frame captured from it. When the video
+  // is not published, that frame is removed together with it.
+  const uploaded = [data.mediaPath];
+  if (data.mediaType === "video") {
+    const frame = capturedFramePath(userId, data.mediaPath, data.moderationImageUrl);
+    if (frame) uploaded.push(frame);
+  }
+
   if (verdict.reason === CHECK_UNAVAILABLE) {
     // Not checked means not published: remove the upload and ask the user to retry.
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     try {
-      await supabaseAdmin.storage.from("media").remove([data.mediaPath]);
+      await supabaseAdmin.storage.from("media").remove(uploaded);
     } catch {}
     throw new Error(CHECK_UNAVAILABLE_MESSAGE);
   }
@@ -138,9 +147,8 @@ export async function runPublishPost(
   if (!verdict.safe) {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     // Remove the rejected file so it can never be linked or served.
-    const toRemove = [data.mediaPath];
     try {
-      await supabaseAdmin.storage.from("media").remove(toRemove);
+      await supabaseAdmin.storage.from("media").remove(uploaded);
     } catch {}
 
     const { data: logRow } = await supabaseAdmin

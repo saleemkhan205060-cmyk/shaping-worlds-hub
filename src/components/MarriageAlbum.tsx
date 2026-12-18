@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { uploadToStorage } from "@/lib/resumable-upload";
 import { moderateMedia } from "@/lib/moderation-bridge";
+import { photoRejectedMessage } from "@/lib/moderation-reasons";
 import { useHistoryBackClose } from "@/hooks/use-history-back-close";
 
 type Photo = { id: string; photo_url: string; photo_path: string; position: number };
@@ -50,10 +51,7 @@ export function MarriageAlbum({ ownerId, isSelf }: { ownerId: string; isSelf: bo
       await uploadToStorage({ bucket: "media", path, file });
       const verdict = await moderateMedia({ bucket: "media", path, mediaType: "image", surface: "other" });
       if (!verdict.safe) {
-        toast.error(
-          `Photo rejected by our safety filter (${verdict.reason ?? "inappropriate"}). Nude or sexually suggestive images are not allowed.`,
-          { duration: 6000 },
-        );
+        toast.error(photoRejectedMessage(verdict.reason), { duration: 6000 });
         return;
       }
       const url = supabase.storage.from("media").getPublicUrl(path).data.publicUrl;
