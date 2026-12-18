@@ -51,3 +51,7 @@
 - [x] Published the app, applied the strict send rule and storage tightening (migration `0007_enforce_chat_media_send_rules`) and verified the live database. Not checked: a full sensitive send between two real 18+ users, and the Android app.
 - [ ] Owner: add the 18+ and prohibited-content wording to the Terms and update the Play Console content rating.
 - [ ] New Android build so the installed app shows blur, 18+ confirmation, Report and Block (needs the GitHub build workflow).
+
+## Build 62 artifact verification (read-only)
+- [ ] Trace `ACCESS_ADSERVICES_CUSTOM_AUDIENCE` and `ACCESS_ADSERVICES_TOPICS` to the exact Android SDK/dependency and determine whether VIP Life requires them.
+- [ ] Verify the actual Build 62 `vip-life-release-aab` artifact came from the latest `main` commit and contains every approved fix; do not alter, upload, publish, or apply database rules.
