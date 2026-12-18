@@ -187,8 +187,8 @@ function RootComponent() {
 
   const { user } = useAuth();
   React.useEffect(() => {
-    identifyLogRocketUser(user?.id ?? null, user?.email ? { email: user.email } : undefined);
-  }, [user?.id, user?.email]);
+    identifyLogRocketUser(user?.id ?? null);
+  }, [user?.id]);
 
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   React.useEffect(() => {

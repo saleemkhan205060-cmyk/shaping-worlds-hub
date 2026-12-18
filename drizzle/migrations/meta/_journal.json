@@ -57,6 +57,13 @@
       "when": 1797017562818,
       "tag": "0007_enforce_chat_media_send_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797615330714,
+      "tag": "0008_allow_reports_without_reporter",
+      "breakpoints": true
     }
   ]
 }

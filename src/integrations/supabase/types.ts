@@ -834,7 +834,7 @@ export type Database = {
           id: string
           post_id: string
           reason: string | null
-          reporter_id: string
+          reporter_id: string | null
           resolved_at: string | null
           resolved_by: string | null
           status: string
@@ -845,7 +845,7 @@ export type Database = {
           id?: string
           post_id: string
           reason?: string | null
-          reporter_id: string
+          reporter_id?: string | null
           resolved_at?: string | null
           resolved_by?: string | null
           status?: string
@@ -855,7 +855,7 @@ export type Database = {
           id?: string
           post_id?: string
           reason?: string | null
-          reporter_id?: string
+          reporter_id?: string | null
           resolved_at?: string | null
           resolved_by?: string | null
           status?: string
@@ -965,7 +965,7 @@ export type Database = {
           id: string
           product_id: string
           reason: string
-          reporter_id: string
+          reporter_id: string | null
           resolved_at: string | null
           resolved_by: string | null
           status: string
@@ -977,7 +977,7 @@ export type Database = {
           id?: string
           product_id: string
           reason: string
-          reporter_id: string
+          reporter_id?: string | null
           resolved_at?: string | null
           resolved_by?: string | null
           status?: string
@@ -988,7 +988,7 @@ export type Database = {
           id?: string
           product_id?: string
           reason?: string
-          reporter_id?: string
+          reporter_id?: string | null
           resolved_at?: string | null
           resolved_by?: string | null
           status?: string

@@ -1,4 +1,5 @@
 import LogRocket from "logrocket";
+import { sessionRecordingPrivacyOptions, shouldStartSessionRecording } from "./logrocket-privacy";
 
 // Single source of truth for LogRocket. The previous setup initialised inline in
 // router.tsx, which meant: no reconnect handling, no user identification, and no
@@ -53,15 +54,15 @@ function handleVisibilityChange() {
 
 export function initLogRocket() {
   if (typeof window === "undefined" || initialized) return;
+  // Never record inside the Android app; on the website record with all text masked.
+  if (!shouldStartSessionRecording()) return;
   initialized = true;
 
   LogRocket.init(APP_ID, {
     // Ship events almost immediately instead of the multi-second default batch.
     uploadTimeInterval: 1000,
     shouldDetectExceptions: true,
-    network: { isEnabled: true },
-    console: { isEnabled: true, shouldAggregateConsoleErrors: true },
-    dom: { isEnabled: true },
+    ...sessionRecordingPrivacyOptions,
   });
 
   startHeartbeat();
@@ -77,10 +78,8 @@ export function initLogRocket() {
   });
 }
 
-export function identifyLogRocketUser(
-  userId: string | null,
-  traits?: Record<string, string | number | boolean>,
-) {
+// Only the account ID is sent; never an email address or other personal details.
+export function identifyLogRocketUser(userId: string | null) {
   if (typeof window === "undefined" || !initialized) return;
   if (!userId) {
     identifiedUserId = null;
@@ -89,7 +88,7 @@ export function identifyLogRocketUser(
   if (identifiedUserId === userId) return;
   identifiedUserId = userId;
   try {
-    LogRocket.identify(userId, traits);
+    LogRocket.identify(userId);
   } catch {
     // no-op
   }

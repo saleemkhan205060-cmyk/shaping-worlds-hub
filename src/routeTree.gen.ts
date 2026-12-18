@@ -17,6 +17,7 @@ import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AllUsersRouteImport } from './routes/all-users'
 import { Route as AppRouteImport } from './routes/app'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as DeleteAccountRouteImport } from './routes/delete-account'
 import { Route as MarriageRouteImport } from './routes/marriage'
 import { Route as MessagesRouteImport } from './routes/messages'
 import { Route as NotificationsRouteImport } from './routes/notifications'
@@ -91,6 +92,11 @@ const AppRoute = AppRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DeleteAccountRoute = DeleteAccountRouteImport.update({
+  id: '/delete-account',
+  path: '/delete-account',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MarriageRoute = MarriageRouteImport.update({
@@ -280,6 +286,7 @@ export interface FileRoutesByFullPath {
   '/all-users': typeof AllUsersRoute
   '/app': typeof AppRoute
   '/auth': typeof AuthRoute
+  '/delete-account': typeof DeleteAccountRoute
   '/marriage': typeof MarriageRouteWithChildren
   '/messages': typeof MessagesRoute
   '/notifications': typeof NotificationsRoute
@@ -324,6 +331,7 @@ export interface FileRoutesByTo {
   '/all-users': typeof AllUsersRoute
   '/app': typeof AppRoute
   '/auth': typeof AuthRoute
+  '/delete-account': typeof DeleteAccountRoute
   '/messages': typeof MessagesRoute
   '/notifications': typeof NotificationsRoute
   '/privacy': typeof PrivacyRoute
@@ -369,6 +377,7 @@ export interface FileRoutesById {
   '/all-users': typeof AllUsersRoute
   '/app': typeof AppRoute
   '/auth': typeof AuthRoute
+  '/delete-account': typeof DeleteAccountRoute
   '/marriage': typeof MarriageRouteWithChildren
   '/messages': typeof MessagesRoute
   '/notifications': typeof NotificationsRoute
@@ -416,6 +425,7 @@ export interface FileRouteTypes {
     | '/all-users'
     | '/app'
     | '/auth'
+    | '/delete-account'
     | '/marriage'
     | '/messages'
     | '/notifications'
@@ -460,6 +470,7 @@ export interface FileRouteTypes {
     | '/all-users'
     | '/app'
     | '/auth'
+    | '/delete-account'
     | '/messages'
     | '/notifications'
     | '/privacy'
@@ -504,6 +515,7 @@ export interface FileRouteTypes {
     | '/all-users'
     | '/app'
     | '/auth'
+    | '/delete-account'
     | '/marriage'
     | '/messages'
     | '/notifications'
@@ -550,6 +562,7 @@ export interface RootRouteChildren {
   AllUsersRoute: typeof AllUsersRoute
   AppRoute: typeof AppRoute
   AuthRoute: typeof AuthRoute
+  DeleteAccountRoute: typeof DeleteAccountRoute
   MarriageRoute: typeof MarriageRouteWithChildren
   MessagesRoute: typeof MessagesRoute
   NotificationsRoute: typeof NotificationsRoute
@@ -627,6 +640,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/delete-account': {
+      id: '/delete-account'
+      path: '/delete-account'
+      fullPath: '/delete-account'
+      preLoaderRoute: typeof DeleteAccountRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/marriage': {
@@ -936,6 +956,7 @@ const rootRouteChildren: RootRouteChildren = {
   AllUsersRoute: AllUsersRoute,
   AppRoute: AppRoute,
   AuthRoute: AuthRoute,
+  DeleteAccountRoute: DeleteAccountRoute,
   MarriageRoute: MarriageRouteWithChildren,
   MessagesRoute: MessagesRoute,
   NotificationsRoute: NotificationsRoute,
