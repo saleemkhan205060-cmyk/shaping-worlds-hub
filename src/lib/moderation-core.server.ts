@@ -9,7 +9,7 @@
  * classifier before anything becomes visible to other users.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { capturedFramePath } from "@/lib/moderation-reasons";
+import { capturedFramePath, uploadedThumbnailPath } from "@/lib/moderation-reasons";
 
 const BASE_SYSTEM_PROMPT =
   "You are a strict content-safety classifier for a public social app. " +
@@ -133,6 +133,19 @@ export async function runPublishPost(
   if (data.mediaType === "video") {
     const frame = capturedFramePath(userId, data.mediaPath, data.moderationImageUrl);
     if (frame) uploaded.push(frame);
+  }
+  // The same goes for a thumbnail picked for this upload, unless a post
+  // already uses it; a failed lookup removes nothing.
+  const thumb = uploadedThumbnailPath(userId, data.mediaPath, data.thumbnailUrl);
+  if (thumb && !verdict.safe && !uploaded.includes(thumb)) {
+    try {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { count, error } = await supabaseAdmin
+        .from("posts")
+        .select("id", { count: "exact", head: true })
+        .eq("thumbnail_url", data.thumbnailUrl as string);
+      if (!error && count === 0) uploaded.push(thumb);
+    } catch {}
   }
 
   if (verdict.reason === CHECK_UNAVAILABLE) {

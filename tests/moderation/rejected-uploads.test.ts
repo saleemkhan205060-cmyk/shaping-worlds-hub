@@ -1,8 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { capturedFramePath, photoRejectedMessage } from "../../src/lib/moderation-reasons";
+import { capturedFramePath, photoRejectedMessage, uploadedThumbnailPath } from "../../src/lib/moderation-reasons";
 import { uploadEnglish as en } from "../../src/lib/locales/upload-en";
 import { uploadUrdu as ur } from "../../src/lib/locales/upload-ur";
 import { uploadSwedish as sv } from "../../src/lib/locales/upload-sv";
+import { profileEnglish } from "../../src/lib/locales/profile-en";
+import { profileUrdu } from "../../src/lib/locales/profile-ur";
+import { profileSwedish } from "../../src/lib/locales/profile-sv";
 
 const base = "https://x.supabase.co/storage/v1/object/public/media/";
 const me = "user-1";
@@ -50,6 +53,34 @@ describe("rejected upload wording", () => {
       expect(sv[key]).toContain("{reason}");
       expect(ur[key]).not.toMatch(/جائزے|منظوری/);
       expect(ur[key]).toContain("{reason}");
+    }
+  });
+});
+
+describe("custom thumbnail of an upload that is not published", () => {
+  test("the caller's own thumbnail is found for removal", () => {
+    expect(uploadedThumbnailPath(me, video, `${base}${me}/thumbs/300.png`)).toBe(`${me}/thumbs/300.png`);
+  });
+  test("nothing else can be removed", () => {
+    expect(uploadedThumbnailPath(me, video, null)).toBeNull();
+    expect(uploadedThumbnailPath(me, video, `${base}${video}`)).toBeNull();
+    expect(uploadedThumbnailPath(me, video, `${base}other/thumbs/300.png`)).toBeNull();
+    expect(uploadedThumbnailPath(me, video, `${base}${me}/300.png`)).toBeNull();
+    expect(uploadedThumbnailPath(me, video, `${base}${me}/marriage/300.png`)).toBeNull();
+    expect(uploadedThumbnailPath(me, video, `${base}${me}/thumbs/%2E%2E/300.png`)).toBeNull();
+    expect(uploadedThumbnailPath(me, video, `https://evil.example/${me}/thumbs/300.png`)).toBeNull();
+  });
+});
+
+describe("rejected profile and cover photo wording", () => {
+  test("it shows the reason and does not blame nudity", () => {
+    for (const key of ["profile.coverRejected", "profile.avatarRejected"] as const) {
+      expect(profileEnglish[key]).toContain("{reason}");
+      expect(profileEnglish[key]).not.toMatch(/nude|sexual/i);
+      expect(profileSwedish[key]).toContain("{reason}");
+      expect(profileSwedish[key]).not.toMatch(/naken|sexuell/i);
+      expect(profileUrdu[key]).toContain("{reason}");
+      expect(profileUrdu[key]).not.toMatch(/ننگی|جنسی/);
     }
   });
 });

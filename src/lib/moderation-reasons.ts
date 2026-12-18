@@ -8,7 +8,7 @@ const PUBLIC_MEDIA_MARKER = "/storage/v1/object/public/media/";
  * the address is a captured frame in the caller's own folder, so a rejected
  * upload can never remove anything else.
  */
-export function capturedFramePath(userId: string, mediaPath: string, moderationImageUrl: string): string | null {
+function ownThumbsPath(userId: string, mediaPath: string, moderationImageUrl: string): string | null {
   let pathname: string;
   try {
     pathname = new URL(moderationImageUrl).pathname;
@@ -26,8 +26,22 @@ export function capturedFramePath(userId: string, mediaPath: string, moderationI
   if (!userId || path.includes("..") || path.includes("\\")) return null;
   if (path === mediaPath) return null;
   if (!path.startsWith(`${userId}/thumbs/`)) return null;
-  if (!/^[^/]+-frame\.jpg$/.test(path.slice(`${userId}/thumbs/`.length))) return null;
+  if (!/^[^/]+$/.test(path.slice(`${userId}/thumbs/`.length))) return null;
   return path;
+}
+
+export function capturedFramePath(userId: string, mediaPath: string, moderationImageUrl: string): string | null {
+  const path = ownThumbsPath(userId, mediaPath, moderationImageUrl);
+  return path && path.endsWith("-frame.jpg") ? path : null;
+}
+
+/**
+ * The storage path of a thumbnail the user picked for the upload, read from
+ * its public address. Null unless it sits in the caller's own thumbnails
+ * folder, so an upload that is not published can never remove anything else.
+ */
+export function uploadedThumbnailPath(userId: string, mediaPath: string, thumbnailUrl: string | null): string | null {
+  return thumbnailUrl ? ownThumbsPath(userId, mediaPath, thumbnailUrl) : null;
 }
 
 const REASON_SENTENCES: Record<string, string> = {
