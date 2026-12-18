@@ -225,18 +225,27 @@ export async function runModerateUploadedMedia(
   // Private chat files use the chat rule set and are never sent unchecked.
   if (data.bucket === "message-media") {
     const { runChatMediaCheck } = await import("@/lib/chat-moderation.server");
-    return runChatMediaCheck(
-      supabase,
-      userId,
-      {
-        path: data.path,
-        mediaType: data.mediaType,
-        surface: data.surface,
-        framePath: data.framePath,
-        recipientId: data.recipientId ?? null,
-      },
-      loadExtraRules,
-    );
+    const { sweepChatUploads } = await import("@/lib/chat-upload-cleanup.server");
+    // Alongside the check, tidy this user's old uploads that no message uses.
+    // It never touches the file being checked and never fails the check.
+    const current = data.framePath ? [data.path, data.framePath] : [data.path];
+    const sweep = sweepChatUploads(userId, current).catch(() => null);
+    try {
+      return await runChatMediaCheck(
+        supabase,
+        userId,
+        {
+          path: data.path,
+          mediaType: data.mediaType,
+          surface: data.surface,
+          framePath: data.framePath,
+          recipientId: data.recipientId ?? null,
+        },
+        loadExtraRules,
+      );
+    } finally {
+      await sweep;
+    }
   }
 
   // "file" (voice notes and documents) exists only for private chat.

@@ -81,3 +81,21 @@ export const moderateUploadedMedia = createServerFn({ method: "POST" })
     const { runModerateUploadedMedia } = await import("@/lib/moderation-core.server");
     return runModerateUploadedMedia(context.supabase as any, context.userId, data);
   });
+
+/**
+ * Removes chat uploads whose check has just failed and ended. Files attached
+ * to a message, or with a recorded pass, are kept.
+ */
+export const discardChatUpload = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { paths: string[] }) => {
+    if (!input || !Array.isArray(input.paths)) throw new Error("Missing paths");
+    return {
+      paths: input.paths.filter((path) => typeof path === "string" && !!path).slice(0, 4).map((path) => path.slice(0, 500)),
+    };
+  })
+  .handler(async ({ data, context }) => {
+    const { discardChatUploads } = await import("@/lib/chat-upload-cleanup.server");
+    const result = await discardChatUploads(context.userId, data.paths);
+    return { status: result.status, removed: result.removed.length };
+  });

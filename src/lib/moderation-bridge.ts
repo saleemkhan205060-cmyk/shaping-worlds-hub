@@ -1,7 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { isNativeShell } from "@/lib/native-plugins";
 import { PUBLISHED_ORIGIN } from "@/lib/oauth-origin";
-import { moderateUploadedMedia, publishPost } from "@/lib/moderate.functions";
+import { discardChatUpload, moderateUploadedMedia, publishPost } from "@/lib/moderate.functions";
 
 export type ModerationSurface =
   | "avatar"
@@ -56,6 +56,18 @@ export async function moderateMedia(input: {
 }> {
   if (isNativeShell()) return callNative({ action: "media", ...input });
   return (await moderateUploadedMedia({ data: input as any })) as any;
+}
+
+/**
+ * Chat only: asks the server to remove uploads whose check failed. Call it
+ * only when the check request was answered (`checkRequestWasAnswered`), so a
+ * file that may still be checked is never removed. Never throws.
+ */
+export async function discardFailedChatUpload(paths: string[]): Promise<void> {
+  try {
+    if (isNativeShell()) await callNative({ action: "discard", paths });
+    else await discardChatUpload({ data: { paths } });
+  } catch {}
 }
 
 /** Friendly warning shown to the user when their upload is rejected. */

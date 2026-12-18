@@ -37,7 +37,8 @@ import {
   DrawerTitle,
 } from "@/components/ui/drawer";
 import { toast } from "sonner";
-import { moderateMedia } from "@/lib/moderation-bridge";
+import { discardFailedChatUpload, moderateMedia } from "@/lib/moderation-bridge";
+import { checkRequestWasAnswered } from "@/lib/chat-upload-cleanup";
 import {
   AdultConfirmDialog,
   ReportMessageDialog,
@@ -896,12 +897,11 @@ function Messages() {
           }
         }
 
-        const removeUploaded = async () => {
-          try {
-            await supabase.storage
-              .from("message-media")
-              .remove(framePath ? [path, framePath] : [path]);
-          } catch {}
+        const removeUploaded = async (error: unknown) => {
+          // No answer means the check may still be running: the file is left
+          // for the server's later clean-up instead of being removed now.
+          if (!checkRequestWasAnswered(error)) return;
+          await discardFailedChatUpload(framePath ? [path, framePath] : [path]);
         };
 
         let verdict: Awaited<ReturnType<typeof moderateMedia>>;
@@ -915,9 +915,9 @@ function Messages() {
             framePath,
             recipientId: activePeer,
           });
-        } catch {
+        } catch (error) {
           // The check could not run: hold the file, never send it unchecked.
-          await removeUploaded();
+          await removeUploaded(error);
           toast.error(t("msg.checkFailed"), { duration: 6000 });
           return;
         }
@@ -1088,10 +1088,8 @@ function Messages() {
           surface: "other",
           recipientId: activePeer,
         });
-      } catch {
-        try {
-          await supabase.storage.from("message-media").remove([path]);
-        } catch {}
+      } catch (error) {
+        if (checkRequestWasAnswered(error)) await discardFailedChatUpload([path]);
         toast.error(t("msg.checkFailed"), { duration: 6000 });
         return;
       }
