@@ -235,6 +235,10 @@ function AuthPage() {
                 {t("auth.consentBefore")}{" "}
                 <Link to="/terms" target="_blank" className="text-indigo-600 font-bold underline">
                   {t("auth.terms")}
+                </Link>{" "}
+                {t("auth.consentAnd")}{" "}
+                <Link to="/privacy" target="_blank" className="text-indigo-600 font-bold underline">
+                  {t("account.privacy")}
                 </Link>
               </span>
             </label>

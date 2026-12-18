@@ -5,6 +5,7 @@ export const accountUrdu = {
   "auth.welcome": "دوبارہ خوش آمدید", "auth.createTitle": "اپنا اکاؤنٹ بنائیں",
   "auth.signInHelp": "VIP Life میں سائن ان کریں", "auth.signupHelp": "VIP Life کمیونٹی میں شامل ہوں",
   "auth.consentBefore": "میں نے درج ذیل پڑھ لیا ہے اور اس سے اتفاق کرتا ہوں:",
+  "auth.consentAnd": "اور",
   "auth.terms": "شرائط و ضوابط", "auth.google": "Google کے ساتھ جاری رکھیں",
   "auth.chooseGoogle": "Google اکاؤنٹ منتخب کریں", "auth.or": "یا",
   "auth.displayName": "ظاہری نام", "auth.password": "پاس ورڈ (کم از کم 6 حروف)",

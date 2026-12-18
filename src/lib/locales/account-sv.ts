@@ -5,6 +5,7 @@ export const accountSwedish = {
   "auth.welcome": "Välkommen tillbaka", "auth.createTitle": "Skapa ditt konto",
   "auth.signInHelp": "Logga in på VIP Life", "auth.signupHelp": "Gå med i VIP Life-gemenskapen",
   "auth.consentBefore": "Jag har läst och godkänner",
+  "auth.consentAnd": "och",
   "auth.terms": "Villkor", "auth.google": "Fortsätt med Google",
   "auth.chooseGoogle": "Välj ett Google-konto", "auth.or": "ELLER",
   "auth.displayName": "Visningsnamn", "auth.password": "Lösenord (minst 6 tecken)",
