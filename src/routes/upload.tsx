@@ -223,7 +223,7 @@ function UploadPage() {
         />
       )}
       <div className="min-h-screen bg-white">
-      <div className="max-w-xl mx-auto">
+      <div className="w-full max-w-2xl mx-auto px-3 sm:px-5 pt-3 pb-6">
         <div className="flex items-start justify-between mb-5">
           <div>
             <h1 className="text-2xl font-extrabold mb-1">{t("common.upload")}</h1>
@@ -247,7 +247,7 @@ function UploadPage() {
                   onClick={() => galleryVidRef.current?.click()}
                   className="border-2 border-dashed border-slate-300 rounded-xl py-8 flex flex-col items-center justify-center text-slate-600 hover:border-indigo-400 hover:bg-indigo-50/30 transition"
                 >
-                  <FolderOpen className="h-8 w-8 mb-2 text-indigo-500" />
+                  <FolderOpen className="h-8 w-8 mb-2 text-[#008C45]" />
                   <span className="font-semibold text-slate-700 text-sm">{t("upload.gallery")}</span>
                   <span className="text-[11px] mt-0.5 text-slate-500">{t("upload.pickVideo")}</span>
                 </button>
@@ -255,7 +255,7 @@ function UploadPage() {
                   onClick={() => setShowCamera(true)}
                   className="border-2 border-dashed border-slate-300 rounded-xl py-8 flex flex-col items-center justify-center text-slate-600 hover:border-rose-400 hover:bg-rose-50/30 transition"
                 >
-                  <Camera className="h-8 w-8 mb-2 text-rose-500" />
+                  <Camera className="h-8 w-8 mb-2 text-[#008C45]" />
                   <span className="font-semibold text-slate-700 text-sm">{t("upload.record")}</span>
                   <span className="text-[11px] mt-0.5 text-slate-500">{t("upload.openCamera")}</span>
                 </button>
