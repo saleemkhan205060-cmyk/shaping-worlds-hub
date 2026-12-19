@@ -535,7 +535,7 @@ function UserProfile() {
       <div className="mb-3">
         <Link to="/" className="inline-flex items-center gap-1 text-sm text-white hover:text-white">
          <ArrowLeft className="h-4 w-4 text-white" /> {t("profile.back")}
-         </Link>>
+         </Link>
       </div>
 
       <div className="rounded-2xl overflow-hidden bg-white border border-slate-200">
