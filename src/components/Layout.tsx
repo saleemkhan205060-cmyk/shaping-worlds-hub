@@ -519,6 +519,12 @@ export function Layout({
                 <DropdownMenuItem onClick={() => navigate({ to: "/account-settings" })}>
                 <Settings className="h-4 w-4 mr-2" /> Account Settings
                  </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => navigate({ to: "/articles" })}>
+                Articles & Guides
+                 </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => navigate({ to: "/about" })}>
+                    About Us
+                   </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => setLangOpen(true)}>
                   <Languages className="h-4 w-4 mr-2" /> {t("menu.language")}
                 </DropdownMenuItem>
