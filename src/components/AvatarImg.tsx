@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { getOptimizedImageUrl } from "@/lib/image-url";
 
 type Props = {
   src?: string | null;
@@ -11,14 +12,18 @@ type Props = {
  * Avatar <img> that gracefully handles broken/blocked sources.
  * - referrerPolicy="no-referrer" prevents Google (lh3.googleusercontent.com),
  *   Facebook, and other CDNs from rejecting hot-linked avatars.
- * - On load error we fall back to the user's initial so posts never show
- *   the browser's broken-image icon.
+ * - Our Storage images use a resized copy, then the original if that fails.
+ * - If both fail we show the user's initial, never a broken-image icon.
  */
 export function AvatarImg({ src, alt = "", className, fallback }: Props) {
-  const [errored, setErrored] = useState(false);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const optimizedSrc = src ? getOptimizedImageUrl(src, 192, 192) : null;
+  const useOriginal = !!optimizedSrc && optimizedSrc !== src && failedSrc === optimizedSrc;
+  const currentSrc = useOriginal ? src : optimizedSrc;
+  const originalFailed = !!src && failedSrc === src;
   const initial = (fallback ?? alt ?? "?").trim().charAt(0).toUpperCase() || "?";
 
-  if (!src || errored) {
+  if (!currentSrc || originalFailed) {
     return (
       <span className={`flex items-center justify-center text-white font-semibold ${className ?? ""}`}>
         {initial}
@@ -28,13 +33,13 @@ export function AvatarImg({ src, alt = "", className, fallback }: Props) {
 
   return (
     <img
-      src={src}
+      src={currentSrc}
       alt={alt}
       className={className}
       loading="lazy"
       decoding="async"
       referrerPolicy="no-referrer"
-      onError={() => setErrored(true)}
+      onError={() => setFailedSrc(currentSrc)}
     />
   );
 }

@@ -11,6 +11,7 @@ import { uploadToStorage } from "@/lib/resumable-upload";
 import { moderateMedia } from "@/lib/moderation-bridge";
 import { useI18n } from "@/lib/i18n";
 import { isAndroidNativeShell } from "@/lib/native-plugins";
+import { getOptimizedImageUrl } from "@/lib/image-url";
 export const Route = createFileRoute("/u/$id")({
   head: ({ params }) => ({
     links: [
@@ -430,6 +431,10 @@ function UserProfile() {
 
   const displayName = profile.display_name ?? profile.username ?? t("profile.userFallback");
   const handle = profile.username ?? displayName;
+  const coverUrl = profile.cover_url;
+  const avatarUrl = profile.avatar_url;
+  const optimizedCoverUrl = coverUrl ? getOptimizedImageUrl(coverUrl, 1200) : null;
+  const optimizedAvatarUrl = avatarUrl ? getOptimizedImageUrl(avatarUrl, 320, 320) : null;
   const joined = profile.created_at
     ? new Date(profile.created_at).toLocaleDateString(undefined, { month: "long", year: "numeric" })
     : t("profile.joinedRecently");
@@ -535,12 +540,16 @@ function UserProfile() {
 
       <div className="rounded-2xl overflow-hidden bg-white border border-slate-200">
         <div className="relative h-40 sm:h-56 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500">
-  {profile.cover_url && (
+  {optimizedCoverUrl && (
     <img
-      src={profile.cover_url}
+      src={optimizedCoverUrl}
       alt="Cover"
       className="absolute inset-0 w-full h-full object-cover"
       referrerPolicy="no-referrer"
+      onError={(e) => {
+        const image = e.currentTarget;
+        if (coverUrl && image.src !== coverUrl) image.src = coverUrl;
+      }}
     />
   )}
 
@@ -566,14 +575,19 @@ function UserProfile() {
         <div className="px-5 sm:px-8 pb-6 -mt-12">
           <div className="flex flex-col sm:flex-row sm:items-end gap-4">
             <div className="relative z-20 w-fit">
-             {profile.avatar_url ? (
+             {optimizedAvatarUrl ? (
               <img
-                src={profile.avatar_url}
+                src={optimizedAvatarUrl}
                 alt={displayName}
                 className="relative z-20 h-24 w-24 sm:h-28 sm:w-28 rounded-full ring-4 ring-white object-cover"
                 referrerPolicy="no-referrer"
                 onError={(e) => {
-                  (e.currentTarget as HTMLImageElement).style.display = "none";
+                  const image = e.currentTarget;
+                  if (avatarUrl && image.src !== avatarUrl) {
+                    image.src = avatarUrl;
+                    return;
+                  }
+                  image.style.display = "none";
                 }}
               />
             ) : (
