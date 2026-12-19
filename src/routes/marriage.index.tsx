@@ -700,9 +700,9 @@ useEffect(() => {
                     interestCount={interestCount}
                     onInterestClick={() => setInterestOpen(true)}
                    />
-                   {adsEnabled && (index + 1) % 4 === 0 && index + 1 < filtered.length ? (
-                     <NativeAdSlot id={`marriage-ad-${index + 1}`} />
-                   ) : null}
+                   {adsEnabled && (index + 1) % 7 === 0 && index + 1 < filtered.length ? (
+                    <NativeAdSlot id={`marriage-ad-${index + 1}`} />
+                    ) : null}
                   </Fragment>
                   ))}
                 </div>
