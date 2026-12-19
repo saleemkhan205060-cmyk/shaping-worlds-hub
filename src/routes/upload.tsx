@@ -239,7 +239,7 @@ function UploadPage() {
           </button>
         </div>
 
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+        <div className="w-full bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 space-y-4 shadow-sm">
           {!file ? (
             <div className="space-y-3">
               <div className="grid grid-cols-2 gap-3">
