@@ -75,6 +75,16 @@ function Index() {
      </div>
      </section>
      <HomeFeed />
+
+      <div className="flex justify-center gap-4 py-4 text-sm">
+      <Link to="/articles" className="text-[#7CFF3B] font-semibold">
+     Articles & Guides
+   </Link>
+    <Link to="/about" className="text-[#7CFF3B] font-semibold">
+    About Us
+   </Link>
+  </div>
+
     </Layout>
   );
 }
