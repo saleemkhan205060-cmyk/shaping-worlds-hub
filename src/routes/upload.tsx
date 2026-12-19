@@ -247,7 +247,7 @@ function UploadPage() {
                   onClick={() => galleryVidRef.current?.click()}
                   className="border-2 border-dashed border-slate-300 rounded-xl py-8 flex flex-col items-center justify-center text-slate-600 hover:border-indigo-400 hover:bg-indigo-50/30 transition"
                 >
-                  <svg viewBox="0 0 48 48" className="h-12 w-12 mb-2" fill="none">
+                  <svg viewBox="0 0 48 48" className="h-14 w-14 mb-2" fill="none">
                   <path d="M3 13C3 9.7 5.7 7 9 7h10l5 5h15c3.3 0 6 2.7 6 6v19c0 3.3-2.7 6-6 6H9c-3.3 0-6-2.7-6-6V13Z" fill="#008C45"/>
                   <path d="M5 37 11 20c.8-2.5 2.7-4 5.5-4H44L35 39c-.8 2-2.5 3-5 3H9c-3 0-5-2-4-5Z" fill="#008C45"/>
                    <path d="M5 37 11 20c.8-2.5 2.7-4 5.5-4H44" stroke="white" strokeWidth="2.5" strokeLinecap="round"/>
