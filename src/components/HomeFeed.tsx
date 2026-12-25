@@ -1300,7 +1300,7 @@ export function HomeFeed() {
                 <div className="flex items-center gap-5 px-4 py-2 text-sm text-white">
                   <button
                     onClick={() => toggleLike(p.id)}
-                    className={`flex flex-col items-center gap-0.5 transition ${isLiked ? "text-rose-500" : "text-white hover:text-[#19D66B]"}`}
+                    className={`flex flex-col items-center gap-0 transition ${isLiked ? "text-rose-500" : "text-white hover:text-[#19D66B]"}`}
                     aria-label={isLiked ? t("feed.unlike") : t("feed.like")}
                   >
                     <span
