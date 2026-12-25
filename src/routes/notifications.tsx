@@ -9,6 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { useI18n } from "@/lib/i18n";
 import { feedElapsedMessage } from "@/lib/feed-localization";
+import { fallbackToOriginalImage, getOptimizedImageUrl } from "@/lib/image-url";
 import {
  isNotificationChimeEnabled,
   setNotificationChimeEnabled,
@@ -311,9 +312,10 @@ const thumbOf = (id: string) => {
        <div className="h-11 w-11 rounded-xl overflow-hidden bg-[#003D25] border border-[#7CFF3B] shrink-0">
         {n.thumb ? (
          <img
-        src={n.thumb}
+        src={getOptimizedImageUrl(n.thumb, 160, 160, 80)}
         alt={t("notif.postAlt")}
         className="h-full w-full object-cover"
+        onError={fallbackToOriginalImage(n.thumb)}
       />
     ) : (
       <MessageCircle className="h-5 w-5 text-white m-auto mt-3" />

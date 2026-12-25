@@ -86,8 +86,8 @@ export function CameraCapture({ onCapture, onClose, onPickGallery }: Props) {
           stream = await navigator.mediaDevices.getUserMedia({
             video: {
               facingMode: { exact: facing },
-              width: { ideal: 1280 },
-              height: { ideal: 720 },
+              width: { ideal: 1920 },
+              height: { ideal: 1080 },
               frameRate: { ideal: 30 },
             },
             audio: false,
@@ -97,8 +97,8 @@ export function CameraCapture({ onCapture, onClose, onPickGallery }: Props) {
             stream = await navigator.mediaDevices.getUserMedia({
               video: {
                 facingMode: { ideal: facing },
-                width: { ideal: 1280 },
-                height: { ideal: 720 },
+                width: { ideal: 1920 },
+                height: { ideal: 1080 },
                 frameRate: { ideal: 30 },
               },
               audio: false,
@@ -212,7 +212,7 @@ export function CameraCapture({ onCapture, onClose, onPickGallery }: Props) {
         setPreviewFile(f);
       },
       "image/jpeg",
-      0.92,
+      0.95,
     );
   };
 

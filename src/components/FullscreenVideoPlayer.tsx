@@ -25,6 +25,7 @@ import { AvatarImg } from "@/components/AvatarImg";
 import { ShareSheet } from "@/components/ShareSheet";
 import { buildShareUrl, shareWithSystemShare } from "@/lib/native-share";
 import { useI18n } from "@/lib/i18n";
+import { fallbackToOriginalImage, getOptimizedImageUrl } from "@/lib/image-url";
 
 type UploaderProfile = {
   id: string;
@@ -342,9 +343,10 @@ setTimeout(() => {
                   <div className="h-full w-full bg-black" aria-hidden="true" />
                 ) : (
                   <img
-                    src={it.media_url}
+                    src={it.media_url ? getOptimizedImageUrl(it.media_url, 2048, undefined, 90) : it.media_url}
                     alt={it.caption ?? ""}
                     className="h-full w-full object-cover"
+                    onError={fallbackToOriginalImage(it.media_url)}
                   />
                 )}
               </MediaActions>

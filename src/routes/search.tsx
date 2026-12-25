@@ -4,6 +4,7 @@ import { ArrowLeft, Search as SearchIcon, X, BadgeCheck, Image as ImageIcon } fr
 import { Layout } from "@/components/Layout";
 import { supabase } from "@/integrations/supabase/client";
 import { useI18n } from "@/lib/i18n";
+import { fallbackToOriginalImage, getOptimizedImageUrl } from "@/lib/image-url";
 
 type SearchTab = "all" | "photos" | "people";
 
@@ -267,7 +268,14 @@ function MediaGrid({ items }: { items: Post[] }) {
       <div className="grid grid-cols-3 gap-0.5">
         {items.map((p) => (
           <div key={p.id} className="relative aspect-square bg-slate-100 overflow-hidden">
-            <img src={p.media_url ?? ""} alt={p.title ?? ""} className="h-full w-full object-cover" />
+            <img
+              src={p.media_url ? getOptimizedImageUrl(p.media_url, 480, 480, 80) : ""}
+              alt={p.title ?? ""}
+              className="h-full w-full object-cover"
+              loading="lazy"
+              decoding="async"
+              onError={fallbackToOriginalImage(p.media_url)}
+            />
           </div>
         ))}
       </div>

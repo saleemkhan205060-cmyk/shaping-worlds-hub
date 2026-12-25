@@ -17,7 +17,7 @@ type Props = {
  */
 export function AvatarImg({ src, alt = "", className, fallback }: Props) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  const optimizedSrc = src ? getOptimizedImageUrl(src, 192, 192) : null;
+  const optimizedSrc = src ? getOptimizedImageUrl(src, 192, 192, 85) : null;
   const useOriginal = !!optimizedSrc && optimizedSrc !== src && failedSrc === optimizedSrc;
   const currentSrc = useOriginal ? src : optimizedSrc;
   const originalFailed = !!src && failedSrc === src;

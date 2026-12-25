@@ -11,7 +11,7 @@ import { uploadToStorage } from "@/lib/resumable-upload";
 import { moderateMedia } from "@/lib/moderation-bridge";
 import { useI18n } from "@/lib/i18n";
 import { isAndroidNativeShell } from "@/lib/native-plugins";
-import { getOptimizedImageUrl } from "@/lib/image-url";
+import { fallbackToOriginalImage, getOptimizedImageUrl } from "@/lib/image-url";
 export const Route = createFileRoute("/u/$id")({
   head: ({ params }) => ({
     links: [
@@ -434,8 +434,8 @@ function UserProfile() {
   const handle = profile.username ?? displayName;
   const coverUrl = profile.cover_url;
   const avatarUrl = profile.avatar_url;
-  const optimizedCoverUrl = coverUrl ? getOptimizedImageUrl(coverUrl, 1200) : null;
-  const optimizedAvatarUrl = avatarUrl ? getOptimizedImageUrl(avatarUrl, 320, 320) : null;
+  const optimizedCoverUrl = coverUrl ? getOptimizedImageUrl(coverUrl, 1600, undefined, 85) : null;
+  const optimizedAvatarUrl = avatarUrl ? getOptimizedImageUrl(avatarUrl, 400, 400, 85) : null;
   const joined = profile.created_at
     ? new Date(profile.created_at).toLocaleDateString(undefined, { month: "long", year: "numeric" })
     : t("profile.joinedRecently");
@@ -1043,10 +1043,11 @@ function UserProfile() {
                   className="relative aspect-square bg-slate-100 rounded-xl overflow-hidden border border-slate-200 group"
                 >
                   <img
-                    src={p.media_url}
+                    src={p.media_url ? getOptimizedImageUrl(p.media_url, 480, 480, 80) : p.media_url}
                     alt={p.caption ?? t("profile.postAlt")}
                     className="w-full h-full object-cover"
                     loading="lazy"
+                    onError={fallbackToOriginalImage(p.media_url)}
                   />
                 </button>
               </MediaActions>

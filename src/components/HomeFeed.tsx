@@ -48,6 +48,7 @@ import { buildShareUrl, shareWithSystemShare } from "@/lib/native-share";
 import { useI18n } from "@/lib/i18n";
 import { feedElapsedMessage } from "@/lib/feed-localization";
 import { UPLOAD_CATEGORY_KEYS } from "@/lib/upload-localization";
+import { fallbackToOriginalImage, getOptimizedImageUrl } from "@/lib/image-url";
 
 let likeAudio: HTMLAudioElement | null = null;
 const playLikeSound = () => {
@@ -1284,10 +1285,11 @@ export function HomeFeed() {
                       aria-label={t("feed.openImage")}
                     >
                       <img
-                        src={p.media_url}
+                        src={p.media_url ? getOptimizedImageUrl(p.media_url, 1280, undefined, 85) : p.media_url}
                         alt={p.caption ?? t("media.post")}
                         className="w-full aspect-[4/5] lg:aspect-[9/16] max-w-[420px] mx-auto object-cover bg-slate-100"
                         loading="lazy"
+                        onError={fallbackToOriginalImage(p.media_url)}
                       />
                       <span className="absolute top-2 right-2 h-8 w-8 rounded-full bg-black/50 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition">
                         <Maximize2 className="h-4 w-4" />

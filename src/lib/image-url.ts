@@ -6,7 +6,12 @@ const RENDER_IMAGE_PREFIX = "/storage/v1/render/image/public/";
  * URLs and non-Storage URLs are returned unchanged. The stored original is
  * never modified, and callers can fall back to it if resizing fails.
  */
-export function getOptimizedImageUrl(src: string, width: number, height?: number): string {
+export function getOptimizedImageUrl(
+  src: string,
+  width: number,
+  height?: number,
+  quality = 80,
+): string {
   try {
     const url = new URL(src);
     const storageOrigin = new URL(import.meta.env.VITE_SUPABASE_URL as string).origin;
@@ -17,7 +22,7 @@ export function getOptimizedImageUrl(src: string, width: number, height?: number
 
     url.pathname = RENDER_IMAGE_PREFIX + url.pathname.slice(PUBLIC_OBJECT_PREFIX.length);
     url.searchParams.set("width", String(width));
-    url.searchParams.set("quality", "80");
+    url.searchParams.set("quality", String(quality));
 
     if (height !== undefined) {
       url.searchParams.set("height", String(height));
@@ -28,4 +33,17 @@ export function getOptimizedImageUrl(src: string, width: number, height?: number
   } catch {
     return src;
   }
+}
+
+/**
+ * onError handler for an <img> showing a resized copy: switches once to the
+ * stored original, so a failed resize never leaves a photo missing.
+ */
+export function fallbackToOriginalImage(original: string | null | undefined) {
+  return (event: { currentTarget: HTMLImageElement }) => {
+    const image = event.currentTarget;
+    if (!original || image.dataset.originalTried === "1") return;
+    image.dataset.originalTried = "1";
+    image.src = original;
+  };
 }
