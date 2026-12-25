@@ -1303,7 +1303,19 @@ export function HomeFeed() {
                     className={`flex flex-col items-center gap-0.5 transition ${isLiked ? "text-rose-500" : "text-white hover:text-[#19D66B]"}`}
                     aria-label={isLiked ? t("feed.unlike") : t("feed.like")}
                   >
-                    <Heart className={`h-6 w-6 ${isLiked ? "fill-rose-500" : ""}`} />
+                    <span
+                  className={`flex h-9 w-9 items-center justify-center rounded-full border-2 transition-all duration-200 ${
+                 isLiked
+               ? "border-white bg-white/15 scale-110"
+            : "border-transparent"
+            }`}
+          >
+           <Heart
+            className={`h-6 w-6 transition-all duration-200 ${
+             isLiked ? "fill-rose-500 text-rose-500" : ""
+                }`}
+                />
+                  </span>
                     <span className="text-[11px] font-semibold tabular-nums">{likeCounts[p.id] ?? 0}</span>
                   </button>
                   <button
