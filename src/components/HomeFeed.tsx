@@ -1304,7 +1304,7 @@ export function HomeFeed() {
                     aria-label={isLiked ? t("feed.unlike") : t("feed.like")}
                   >
                     <span
-                className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#7CFF3B] bg-transparent"
+                className="flex h-9 w-9 items-center justify-center"
               >
               <Heart
             className={`h-6 w-6 transition-all duration-200 ${
