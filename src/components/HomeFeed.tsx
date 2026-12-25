@@ -99,11 +99,6 @@ type Comment = {
 const MAX_BYTES = 500 * 1024 * 1024;
 
 type SearchTab = "all" | "photos" | "users" | "marriage";
-const TABS: { id: SearchTab; label: string }[] = [
-  { id: "all", label: "feed.all" },
-  { id: "photos", label: "feed.photos" },
-  { id: "users", label: "feed.people" },
-];
 
 type MarriageProfile = {
   id: string;
@@ -1053,32 +1048,6 @@ export function HomeFeed() {
           </div>
         )}
       </div>
-      {/* Category tabs */}
-        <div className="grid w-full grid-cols-3 items-center gap-3">
-        {TABS.map((item) => {
-          const active = tab === item.id;
-          const color =
-               item.id === "photos"
-               ? { active: "bg-[#19D66B] text-[#003D25] border-[#19D66B]", inactive: "bg-[#004A2D] text-white border-[#19D66B] hover:bg-[#005A35]" }
-              : item.id === "users"
-              ? { active: "bg-sky-500 text-white border-sky-500", inactive: "bg-white text-sky-600 border-sky-200 hover:bg-sky-50" }
-              : item.id === "marriage"
-              ? { active: "bg-pink-500 text-white border-pink-500", inactive: "bg-white text-pink-600 border-pink-200 hover:bg-pink-50" }
-              : { active: "bg-[#19D66B] text-[#003D25] border-[#19D66B]", inactive: "bg-[#004A2D] text-white border-[#19D66B] hover:bg-[#005A35]" };
-          return (
-            <button
-              key={item.id}
-              onClick={() => setTab(item.id)}
-                className={`shrink-0 px-3 py-1 rounded-xl text-xs font-bold border min-w-[68px] transition ${
-                active ? color.active + " shadow-sm" : color.inactive
-              }`}
-            >
-              {t(item.label)}
-            </button>
-          );
-        })}
-      </div>
-
       {/* Users tab / People matches */}
       {tab === "users" && matchedProfiles.length > 0 && (
         <div className="bg-white rounded-2xl border border-slate-200 p-3">
