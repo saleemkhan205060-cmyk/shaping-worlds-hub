@@ -111,8 +111,8 @@ const isImageFile = (f: File) => f.type.startsWith("image/") || /\.(jpg|jpeg|png
 type SearchTab = "all" | "videos" | "photos" | "users" | "marriage";
 const TABS: { id: SearchTab; label: string }[] = [
   { id: "all", label: "feed.all" },
-  { id: "videos", label: "feed.videos" },
   { id: "photos", label: "feed.photos" },
+  { id: "users", label: "feed.people" },
 ];
 
 type MarriageProfile = {
