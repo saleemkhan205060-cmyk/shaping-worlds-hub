@@ -1305,10 +1305,6 @@ export function HomeFeed() {
                   >
                     <span
                 className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#7CFF3B] bg-transparent"
-               isLiked
-              ? "border-[#7CFF3B] bg-transparent scale-110"
-           : "border-transparent"
-              }`}
               >
               <Heart
             className={`h-6 w-6 transition-all duration-200 ${
