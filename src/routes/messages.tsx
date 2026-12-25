@@ -356,15 +356,25 @@ function Messages() {
     (async () => {
       setLoadingMsgs(true);
 
-      const { data } = await supabase
-        .from("messages")
-        .select("*")
-        .or(`sender_id.eq.${user.id},recipient_id.eq.${user.id}`)
-        .order("created_at", { ascending: true });
+      const list: Msg[] = [];
+
+      for (let from = 0; ; from += 1000) {
+        const { data } = await supabase
+          .from("messages")
+          .select("*")
+          .or(`sender_id.eq.${user.id},recipient_id.eq.${user.id}`)
+          .order("created_at", { ascending: true })
+          .order("id", { ascending: true })
+          .range(from, from + 999);
+
+        const page = (data ?? []) as Msg[];
+        list.push(...page);
+
+        if (page.length < 1000) break;
+      }
 
       if (!alive) return;
 
-      const list = (data ?? []) as Msg[];
       setMsgs(list);
 
       const ids = new Set<string>();
