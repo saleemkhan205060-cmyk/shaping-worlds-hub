@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { Layout } from "../components/Layout";
-import { Calendar, CheckCircle2, Play, Heart, UsersRound, Loader2, ArrowLeft, UserPlus, UserCheck, MessageCircle, Pencil, Lock } from "lucide-react";
+import { Calendar, CheckCircle2, Heart, UsersRound, Loader2, ArrowLeft, UserPlus, UserCheck, MessageCircle, Pencil, Lock } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { FullscreenVideoPlayer, type FsItem } from "@/components/FullscreenVideoPlayer";
 import { MediaActions } from "@/components/MediaActions";
@@ -60,7 +60,7 @@ type ProfileRow = {
   religion?: string | null;
 };
 
-const TABS = ["Posts", "Videos", "Photos"] as const;
+const TABS = ["Posts", "Photos"] as const;
 type Tab = (typeof TABS)[number];
 
 function UserProfile() {
@@ -324,7 +324,8 @@ function UserProfile() {
   let profilePostsQuery = supabase
     .from("posts")
     .select("id, user_id, media_url, media_type, caption, created_at, thumbnail_url")
-    .eq("user_id", id);
+    .eq("user_id", id)
+    .neq("media_type", "video");
   if (!viewingSelf) {
     profilePostsQuery = profilePostsQuery.eq("is_private", false).eq("is_hidden", false);
   }
@@ -439,26 +440,24 @@ function UserProfile() {
     ? new Date(profile.created_at).toLocaleDateString(undefined, { month: "long", year: "numeric" })
     : t("profile.joinedRecently");
   const tabKey = (tabName: Tab) =>
-    tabName === "Posts" ? "profile.tab.posts" : tabName === "Videos" ? "profile.tab.videos" : "profile.tab.photos";
+    tabName === "Posts" ? "profile.tab.posts" : "profile.tab.photos";
 
-  const videos = posts.filter((p) => p.media_type === "video");
   const photos = posts.filter((p) => p.media_type === "image");
   const tabCounts: Record<Tab, number> = {
   Posts: posts.length,
-  Videos: videos.length,
   Photos: photos.length,
 };
 
   const items: Post[] =
-    tab === "Videos" ? videos : tab === "Photos" ? photos : posts;
+    tab === "Photos" ? photos : posts;
 
   const fsItems: FsItem[] = items
-    .filter((p) => p.media_type === "image" || p.media_type === "video")
+    .filter((p) => p.media_type === "image")
     .map((p) => ({
       id: p.id,
       user_id: p.user_id,
       media_url: p.media_url,
-      media_type: p.media_type as "image" | "video",
+      media_type: "image" as const,
       caption: p.caption,
       created_at: p.created_at,
       thumbnail_url: p.thumbnail_url,
@@ -1043,38 +1042,12 @@ function UserProfile() {
                   onClick={() => openAt(p.id)}
                   className="relative aspect-square bg-slate-100 rounded-xl overflow-hidden border border-slate-200 group"
                 >
-                  {p.media_type === "video" ? (
-                    <>
-                      {p.thumbnail_url ? (
-                        <img
-                          src={p.thumbnail_url}
-                          alt={p.caption ?? t("profile.videoThumbAlt")}
-                          className="w-full h-full object-cover"
-                          loading="lazy"
-                        />
-                      ) : (
-                        <video
-                          src={p.media_url ? (p.media_url.includes("#") ? p.media_url : `${p.media_url}#t=0.001`) : undefined}
-                          muted
-                          playsInline
-                          preload="metadata"
-                          className="w-full h-full object-cover pointer-events-none bg-slate-900"
-                        />
-                      )}
-                      <div className="absolute inset-0 flex items-center justify-center bg-black/20 group-hover:bg-black/30 transition">
-                        <span className="h-12 w-12 rounded-full bg-black/60 flex items-center justify-center">
-                          <Play className="h-6 w-6 text-white fill-white" />
-                        </span>
-                      </div>
-                    </>
-                  ) : (
-                    <img
-                      src={p.media_url}
-                      alt={p.caption ?? t("profile.postAlt")}
-                      className="w-full h-full object-cover"
-                      loading="lazy"
-                    />
-                  )}
+                  <img
+                    src={p.media_url}
+                    alt={p.caption ?? t("profile.postAlt")}
+                    className="w-full h-full object-cover"
+                    loading="lazy"
+                  />
                 </button>
               </MediaActions>
             ))}

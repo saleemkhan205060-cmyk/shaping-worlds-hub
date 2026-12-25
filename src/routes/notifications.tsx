@@ -75,10 +75,7 @@ function NotificationsPage() {
 
   if (!p) return;
 
-  if (
-    (p.media_type === "image" || p.media_type === "video") &&
-    p.media_url
-  ) {
+  if (p.media_type === "image" && p.media_url) {
     setFsItem({
       ...p,
       media_type: p.media_type,
@@ -97,7 +94,8 @@ function NotificationsPage() {
       const { data: myPosts } = await supabase
   .from("posts")
   .select("id,user_id,media_url,media_type,caption,created_at,thumbnail_url")
-  .eq("user_id", user.id);
+  .eq("user_id", user.id)
+  .neq("media_type", "video");
 
 const postIds = (myPosts ?? []).map((p) => p.id);
 
@@ -316,13 +314,6 @@ const thumbOf = (id: string) => {
         src={n.thumb}
         alt={t("notif.postAlt")}
         className="h-full w-full object-cover"
-      />
-    ) : n.post_type === "video" ? (
-      <video
-        src={`${postMapRef.current[n.post_id!]?.media_url}#t=0.1`}
-        className="h-full w-full object-cover"
-        muted
-        playsInline
       />
     ) : (
       <MessageCircle className="h-5 w-5 text-white m-auto mt-3" />

@@ -1,29 +1,26 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { useHistoryBackClose } from "@/hooks/use-history-back-close";
 import { Layout } from "../components/Layout";
-import { UploadCloud, Loader2, Image as ImageIcon, Video as VideoIcon, X, Camera, FolderOpen, Film, MoreVertical, Upload, Globe2, Lock, Users, Check, ChevronDown } from "lucide-react";
+import { UploadCloud, Loader2, Image as ImageIcon, X, Camera, FolderOpen, MoreVertical, Globe2, Lock, Users, Check, ChevronDown } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { uploadToStorage } from "@/lib/resumable-upload";
 import { Progress } from "@/components/ui/progress";
 import { CameraCapture } from "@/components/CameraCapture";
-import { VideoThumbnailPicker } from "@/components/VideoThumbnailPicker";
-import { FullscreenVideoEditor } from "@/components/FullscreenVideoEditor";
 import { discardUnpublishedPostUpload, publishModeratedPost } from "@/lib/moderation-bridge";
-import { captureVideoFrame } from "@/lib/video-frame";
 import { resolveUploadPrivacy } from "@/lib/post-privacy";
+import { isPhotoPostFile } from "@/lib/post-media-policy";
 import { useI18n } from "@/lib/i18n";
 import { UPLOAD_CATEGORY_KEYS } from "@/lib/upload-localization";
 
 
 export const Route = createFileRoute("/upload")({
   head: () => ({ meta: [
-    { title: "Upload photos and videos | VIP Life" },
-    { name: "description", content: "Share photos and videos with the VIP Life community." },
-    { property: "og:title", content: "Upload photos and videos | VIP Life" },
-    { property: "og:description", content: "Share photos and videos with the VIP Life community." },
+    { title: "Upload photos | VIP Life" },
+    { name: "description", content: "Share photos with the VIP Life community." },
+    { property: "og:title", content: "Upload photos | VIP Life" },
+    { property: "og:description", content: "Share photos with the VIP Life community." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
   ] }),
@@ -33,8 +30,6 @@ export const Route = createFileRoute("/upload")({
 
 const CATEGORIES = Object.keys(UPLOAD_CATEGORY_KEYS) as Array<keyof typeof UPLOAD_CATEGORY_KEYS>;
 const MAX_BYTES = 500 * 1024 * 1024; // 500MB
-const isVideoFile = (f: File) => f.type.startsWith("video/") || /\.(mp4|mov|m4v|webm|mkv|avi|3gp)$/i.test(f.name);
-const isImageFile = (f: File) => f.type.startsWith("image/") || /\.(jpg|jpeg|png|gif|webp|heic|heif)$/i.test(f.name);
 
 function UploadPage() {
   const { t } = useI18n();
@@ -44,30 +39,18 @@ function UploadPage() {
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [title, setTitle] = useState("");
-  const [thumbFile, setThumbFile] = useState<File | null>(null);
-  const [thumbPreview, setThumbPreview] = useState<string | null>(null);
-  const [thumbTitle, setThumbTitle] = useState("");
   const [caption, setCaption] = useState("");
   const [category, setCategory] = useState("For You");
   const [visibility, setVisibility] = useState<"public" | "private">("public");
   const [visibilityOpen, setVisibilityOpen] = useState(false);
   const isPrivate = visibility === "private";
-  const setIsPrivate = (v: boolean) => setVisibility(v ? "private" : "public");
   const [uploading, setUploading] = useState(false);
   const [progress, setProgress] = useState(0);
   const [showCamera, setShowCamera] = useState(false)
-  const [framePickerOpen, setFramePickerOpen] = useState(false);
-  const [videoMenuOpen, setVideoMenuOpen] = useState(false);
-  const [editorFile, setEditorFile] = useState<File | null>(null);
-  const [fullscreenPreviewOpen, setFullscreenPreviewOpen] = useState(false);
-  const closeFullscreenPreview = useHistoryBackClose(() => setFullscreenPreviewOpen(false), fullscreenPreviewOpen);
-  const [uploadPrivacyOpen, setUploadPrivacyOpen] = useState(false);
+  const [detailsMenuOpen, setDetailsMenuOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const galleryImgRef = useRef<HTMLInputElement>(null);
-  const galleryVidRef = useRef<HTMLInputElement>(null);
   const cameraPhotoRef = useRef<HTMLInputElement>(null);
-  const cameraVideoRef = useRef<HTMLInputElement>(null);
-  const thumbRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => setMounted(true), []);
 
@@ -79,21 +62,14 @@ function UploadPage() {
     if (!file) { setPreview(null); return; }
     const url = URL.createObjectURL(file);
     setPreview(url);
-    // Don't auto-open the cover picker; user opens it from the ⋮ menu.
     return () => URL.revokeObjectURL(url);
   }, [file]);
 
-  useEffect(() => {
-    if (!thumbFile) { setThumbPreview(null); return; }
-    const url = URL.createObjectURL(thumbFile);
-    setThumbPreview(url);
-    return () => URL.revokeObjectURL(url);
-  }, [thumbFile]);
-
   const onPick = (f: File | null) => {
     if (!f) return;
-    if (!isImageFile(f) && !isVideoFile(f)) {
-      toast.error(t("upload.allowedTypes"));
+    // Posts are photos only: a picked or recorded video is refused here.
+    if (!isPhotoPostFile(f)) {
+      toast.error(t("media.pickImage"));
       return;
     }
     if (f.size > MAX_BYTES) {
@@ -101,13 +77,6 @@ function UploadPage() {
       return;
     }
     setFile(f);
-  };
-
-  const onPickThumb = (f: File | null) => {
-    if (!f) return;
-    if (!f.type.startsWith("image/")) return toast.error(t("upload.thumbnailImage"));
-    if (f.size > 10 * 1024 * 1024) return toast.error(t("upload.thumbnailTooLarge"));
-    setThumbFile(f);
   };
 
 
@@ -120,9 +89,7 @@ function UploadPage() {
     const stored: string[] = [];
     let checkRequested = false;
     try {
-      const mediaType = isVideoFile(file) ? "video" : "image";
-
-      // Upload the main media
+      // Upload the photo
       const ext = file.name.split(".").pop() || "bin";
       const mediaPath = `${user.id}/${Date.now()}.${ext}`;
       await uploadToStorage({
@@ -133,42 +100,19 @@ function UploadPage() {
       });
       stored.push(mediaPath);
 
-      // Produce a moderation image URL: for images the media itself, for videos a captured frame
-      let moderationImageUrl = supabase.storage.from("media").getPublicUrl(mediaPath).data.publicUrl;
-      let framePath: string | null = null;
-      let thumbnailUrl: string | null = thumbFile ? null : null; // will fill below
-
-      if (mediaType === "video") {
-        toast.message(t("upload.checkingVideo"));
-        const frame = await captureVideoFrame(file);
-        if (frame) {
-          framePath = `${user.id}/thumbs/${Date.now()}-frame.jpg`;
-          const frameFile = new File([frame], "frame.jpg", { type: "image/jpeg" });
-          await uploadToStorage({ bucket: "media", path: framePath, file: frameFile });
-          stored.push(framePath);
-          moderationImageUrl = supabase.storage.from("media").getPublicUrl(framePath).data.publicUrl;
-          if (!thumbFile) thumbnailUrl = moderationImageUrl;
-        }
-      }
-
-      if (thumbFile) {
-        const text = thumbFile.name.split(".").pop() || "jpg";
-        const tpath = `${user.id}/thumbs/${Date.now()}.${text}`;
-        await uploadToStorage({ bucket: "media", path: tpath, file: thumbFile });
-        stored.push(tpath);
-        thumbnailUrl = supabase.storage.from("media").getPublicUrl(tpath).data.publicUrl;
-      }
+      // The safety check looks at the photo itself.
+      const moderationImageUrl = supabase.storage.from("media").getPublicUrl(mediaPath).data.publicUrl;
 
       const publishData = {
         mediaPath,
-        mediaType: mediaType as "image" | "video",
+        mediaType: "image" as const,
         moderationImageUrl,
         title: title.trim() || null,
         caption: caption.trim() || null,
         category,
         isPrivate: effectiveIsPrivate,
-        thumbnailUrl,
-        thumbnailTitle: thumbTitle.trim() || null,
+        thumbnailUrl: null,
+        thumbnailTitle: null,
       };
 
       // One moderated path for web and native: the native shell posts to
@@ -180,7 +124,7 @@ function UploadPage() {
         toast.error(
           result.rejected === "thumbnail"
             ? t("media.thumbnailRejected", { reason: result.reason })
-            : t(mediaType === "video" ? "upload.videoBlocked" : "upload.imageBlocked", { reason: result.reason }),
+            : t("upload.imageBlocked", { reason: result.reason }),
           { duration: 6000 },
         );
         return;
@@ -218,7 +162,7 @@ function UploadPage() {
       {showCamera && (
         <CameraCapture
           onClose={() => setShowCamera(false)}
-          onPickGallery={() => { setShowCamera(false); galleryVidRef.current?.click(); }}
+          onPickGallery={() => { setShowCamera(false); galleryImgRef.current?.click(); }}
           onCapture={(f) => { setShowCamera(false); onPick(f); }}
         />
       )}
@@ -227,7 +171,6 @@ function UploadPage() {
         <div className="flex items-start justify-between mb-5">
           <div>
             <h1 className="text-2xl font-extrabold mb-1">{t("common.upload")}</h1>
-            <p className="text-sm text-slate-500">{t("upload.help")}</p>
           </div>
           <button
             onClick={() => { if (window.history.length > 1) window.history.back(); else navigate({ to: "/" }); }}
@@ -244,7 +187,7 @@ function UploadPage() {
             <div className="space-y-3">
               <div className="grid grid-cols-2 gap-3">
                 <button
-                  onClick={() => galleryVidRef.current?.click()}
+                  onClick={() => galleryImgRef.current?.click()}
                   className="border-2 border-dashed border-slate-300 rounded-xl py-8 flex flex-col items-center justify-center text-slate-600 hover:border-indigo-400 hover:bg-indigo-50/30 transition"
                 >
                   <svg viewBox="0 0 48 48" className="h-16 w-16 mb-2" fill="none">
@@ -253,15 +196,13 @@ function UploadPage() {
                    <path d="M5 37 11 20c.8-2.5 2.7-4 5.5-4H44" stroke="white" strokeWidth="2.5" strokeLinecap="round"/>
                     </svg>
                   <span className="font-semibold text-slate-700 text-sm">{t("upload.gallery")}</span>
-                  <span className="text-[11px] mt-0.5 text-slate-500">{t("upload.pickVideo")}</span>
                 </button>
                 <button
                   onClick={() => setShowCamera(true)}
                   className="border-2 border-dashed border-slate-300 rounded-xl py-8 flex flex-col items-center justify-center text-slate-600 hover:border-rose-400 hover:bg-rose-50/30 transition"
                 >
                   <Camera className="h-12 w-12 mb-2 text-[#008C45] fill-[#008C45] [&_circle]:fill-none [&_circle]:stroke-white" />
-                  <span className="font-semibold text-slate-700 text-sm">{t("upload.record")}</span>
-                  <span className="text-[11px] mt-0.5 text-slate-500">{t("upload.openCamera")}</span>
+                  <span className="font-semibold text-slate-700 text-sm">{t("upload.openCamera")}</span>
                 </button>
               </div>
               <button
@@ -275,30 +216,10 @@ function UploadPage() {
                </svg>
                 {t("upload.choosePhoto")}
               </button>
-              <p className="text-[11px] text-center text-slate-400">{t("upload.sizeHelp")}</p>
             </div>
           ) : (
             <div className="relative rounded-xl overflow-hidden bg-black min-h-[240px] flex items-center justify-center">
-              {isVideoFile(file) ? (
-                <video
-                  key={preview ?? "v"}
-                  src={preview ?? undefined}
-                  controls
-                  playsInline
-                  muted
-                  autoPlay
-                  loop
-                  preload="auto"
-                  controlsList="nodownload noplaybackrate noremoteplayback"
-                  disablePictureInPicture
-                  onContextMenu={(e) => e.preventDefault()}
-                  onLoadedData={(e) => { e.currentTarget.play().catch(() => {}); }}
-                  className="w-full max-h-80 object-contain bg-black"
-                />
-
-              ) : (
-                <img src={preview ?? undefined} alt={t("common.preview")} className="w-full max-h-80 object-contain" />
-              )}
+              <img src={preview ?? undefined} alt={t("common.preview")} className="w-full max-h-80 object-contain" />
               <button
                 onClick={() => setFile(null)}
                 className="absolute top-2 right-2 h-8 w-8 rounded-full bg-black/60 text-white flex items-center justify-center"
@@ -306,34 +227,25 @@ function UploadPage() {
               >
                 <X className="h-4 w-4" />
               </button>
-              {isVideoFile(file) && (
-                <button
-                  onClick={() => setVideoMenuOpen(true)}
-                  className="absolute top-2 right-12 h-8 w-8 rounded-full bg-black/60 text-white flex items-center justify-center active:scale-95"
-                  aria-label={t("common.moreOptions")}
-                >
-                  <MoreVertical className="h-4 w-4" />
-                </button>
-              )}
-              {thumbPreview && isVideoFile(file) && (
-                <div className="absolute bottom-2 left-2 flex items-center gap-1.5 bg-black/60 text-white text-xs px-2 py-1 rounded">
-                  <img src={thumbPreview} alt={t("media.thumbnail")} className="h-5 w-5 rounded object-cover" />
-                  <span>{t("upload.thumbnailSet")}</span>
-                </div>
-              )}
-              {!isVideoFile(file) && (
-                <div className="absolute bottom-2 left-2 inline-flex items-center gap-1 bg-black/60 text-white text-xs px-2 py-1 rounded">
-                  <ImageIcon className="h-3 w-3" />
-                  {(file.size / (1024 * 1024)).toFixed(1)} MB
-                </div>
-              )}
+              {/* Caption and category for the photo */}
+              <button
+                onClick={() => setDetailsMenuOpen(true)}
+                className="absolute top-2 right-12 h-8 w-8 rounded-full bg-black/60 text-white flex items-center justify-center active:scale-95"
+                aria-label={t("common.moreOptions")}
+              >
+                <MoreVertical className="h-4 w-4" />
+              </button>
+              <div className="absolute bottom-2 left-2 inline-flex items-center gap-1 bg-black/60 text-white text-xs px-2 py-1 rounded">
+                <ImageIcon className="h-3 w-3" />
+                {(file.size / (1024 * 1024)).toFixed(1)} MB
+              </div>
             </div>
           )}
 
           <input
             ref={inputRef}
             type="file"
-            accept="image/*,video/*"
+            accept="image/*"
             className="hidden"
             onChange={(e) => onPick(e.target.files?.[0] ?? null)}
           />
@@ -349,29 +261,9 @@ function UploadPage() {
       }}
           />
           <input
-          ref={galleryVidRef}
-           type="file"
-            accept="image/*,video/*"
-            className="hidden"
-            onChange={(e) => {
-              const f = e.target.files?.[0] ?? null;
-              if (!f) return;
-              e.currentTarget.value = "";
-              onPick(f);
-            }}
-          />
-          <input
             ref={cameraPhotoRef}
             type="file"
             accept="image/*"
-            capture="environment"
-            className="hidden"
-            onChange={(e) => onPick(e.target.files?.[0] ?? null)}
-          />
-          <input
-            ref={cameraVideoRef}
-            type="file"
-            accept="video/*"
             capture="environment"
             className="hidden"
             onChange={(e) => onPick(e.target.files?.[0] ?? null)}
@@ -383,18 +275,10 @@ function UploadPage() {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               maxLength={80}
-              placeholder={t("upload.titlePlaceholder")}
+              placeholder={t("media.addTitle")}
               className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:border-indigo-400"
             />
           </div>
-
-          <input
-            ref={thumbRef}
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={(e) => onPickThumb(e.target.files?.[0] ?? null)}
-          />
 
           {uploading && (
             <div className="space-y-1">
@@ -495,96 +379,15 @@ function UploadPage() {
       </div>
       </div>
 
-
-      {file && isVideoFile(file) && preview && (
-        <VideoThumbnailPicker
-          videoSrc={preview}
-          open={framePickerOpen}
-          onClose={() => setFramePickerOpen(false)}
-          onPick={(f) => setThumbFile(f)}
-        />
-      )}
-
-      {fullscreenPreviewOpen && file && isVideoFile(file) && preview && (
-        <div className="fixed inset-0 z-[250] bg-black flex items-center justify-center">
-          <video
-            src={preview}
-            controls
-            playsInline
-            controlsList="nodownload noplaybackrate noremoteplayback nofullscreen"
-            disablePictureInPicture
-            onContextMenu={(e) => e.preventDefault()}
-            className="w-full h-full object-contain bg-black"
-          />
-          <button
-            onClick={closeFullscreenPreview}
-            className="absolute top-4 left-4 h-10 w-10 rounded-full bg-black/60 text-white flex items-center justify-center active:scale-95"
-            aria-label={t("common.close")}
-          >
-            <X className="h-5 w-5" />
-          </button>
-          <button
-            onClick={() => setVideoMenuOpen(true)}
-            className="absolute top-4 right-4 h-10 w-10 rounded-full bg-black/60 text-white flex items-center justify-center active:scale-95"
-            aria-label={t("common.moreOptions")}
-          >
-            <MoreVertical className="h-5 w-5" />
-          </button>
-          <div className="absolute bottom-6 right-6 inline-flex items-center rounded-full bg-indigo-600 shadow-lg overflow-hidden">
-            <button
-              type="button"
-              onClick={() => { setIsPrivate(false); handleUpload(false); }}
-              disabled={!file || uploading}
-              className={`inline-flex items-center gap-1 px-3 py-2.5 text-xs font-semibold transition disabled:opacity-50 ${
-                !isPrivate ? "bg-white/25 text-white" : "text-indigo-100 hover:bg-white/10"
-              }`}
-              aria-label={t("upload.asPublic")}
-            >
-              <Globe2 className="h-3.5 w-3.5" />
-              {t("privacy.public")}
-            </button>
-            <div className="w-px h-4 bg-indigo-400/50" />
-            <button
-              type="button"
-              onClick={() => { setIsPrivate(true); handleUpload(true); }}
-              disabled={!file || uploading}
-              className={`inline-flex items-center gap-1 px-3 py-2.5 text-xs font-semibold transition disabled:opacity-50 ${
-                isPrivate ? "bg-white/25 text-white" : "text-indigo-100 hover:bg-white/10"
-              }`}
-              aria-label={t("upload.asPrivate")}
-            >
-              <Lock className="h-3.5 w-3.5" />
-              {t("privacy.private")}
-            </button>
-            <div className="w-px h-4 bg-indigo-400/50" />
-            <button
-              onClick={() => handleUpload()}
-              disabled={!file || uploading}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 transition"
-              aria-label={t("common.upload")}
-            >
-              {uploading ? <><Loader2 className="h-4 w-4 animate-spin" /> {progress}%</> : <><Upload className="h-4 w-4" /> {t("common.upload")}</>}
-            </button>
-          </div>
-        </div>
-      )}
-
-      {videoMenuOpen && (
+      {detailsMenuOpen && (
         <div
           className="fixed inset-0 z-[300] bg-black/60 flex items-end sm:items-center justify-center"
-          onClick={() => setVideoMenuOpen(false)}
+          onClick={() => setDetailsMenuOpen(false)}
         >
           <div
             className="w-full sm:w-80 bg-white rounded-t-2xl sm:rounded-2xl overflow-hidden shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <button
-              onClick={() => { setVideoMenuOpen(false); if (file) setEditorFile(file); }}
-              className="w-full flex items-center gap-3 px-5 py-4 text-left text-sm font-semibold text-slate-800 border-b border-slate-100 active:bg-slate-100"
-            >
-              <Film className="h-5 w-5" />
-              {t("common.edit")}
-            </button>
             <div className="border-b border-slate-100 px-5 py-4 space-y-4">
               <div>
                 <label className="text-xs font-bold uppercase tracking-wide text-slate-400">{t("media.caption")}</label>
@@ -616,35 +419,13 @@ function UploadPage() {
               </div>
             </div>
             <button
-              onClick={() => { setVideoMenuOpen(false); setFramePickerOpen(true); }}
-              className="w-full flex items-center gap-3 px-5 py-4 text-left text-sm font-semibold text-slate-800 border-b border-slate-100 active:bg-slate-100"
-            >
-              <Film className="h-5 w-5" />
-              {t("upload.chooseThumbnail")}
-            </button>
-            <button
-              onClick={() => { setVideoMenuOpen(false); thumbRef.current?.click(); }}
-              className="w-full flex items-center gap-3 px-5 py-4 text-left text-sm font-semibold text-slate-800 border-b border-slate-100 active:bg-slate-100"
-            >
-              <Upload className="h-5 w-5" />
-              {t("upload.uploadThumbnail")}
-            </button>
-            <button
-              onClick={() => setVideoMenuOpen(false)}
+              onClick={() => setDetailsMenuOpen(false)}
               className="w-full py-3 text-sm font-semibold text-slate-600 active:bg-slate-50"
             >
-              {t("common.cancel")}
+              {t("common.close")}
             </button>
           </div>
         </div>
-      )}
-
-      {editorFile && (
-        <FullscreenVideoEditor
-          file={editorFile}
-          onClose={() => setEditorFile(null)}
-          onConfirm={(editedFile) => { setEditorFile(null); setFile(editedFile); setFullscreenPreviewOpen(false); toast.success(t("upload.cropped")); }}
-        />
       )}
     </Layout>
   );

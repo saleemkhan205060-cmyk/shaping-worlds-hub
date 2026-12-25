@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState, useContext } from "react";
-import { useHistoryBackClose } from "@/hooks/use-history-back-close";
 import { useProfileDirectory } from "@/hooks/use-profile-directory";
 import { Link } from "@tanstack/react-router";
 import {
@@ -10,19 +9,13 @@ import {
   Heart,
   MessageCircle,
   Loader2,
-  Play,
   Maximize2,
-  MoreVertical,
-  Film,
   Upload,
   Plus,
   Check,
-  Volume2,
-  VolumeX,
   ArrowRight,
 } from "lucide-react";
 import { SearchContext, FullscreenContext } from "@/components/Layout";
-import { VideoThumbnailPicker } from "@/components/VideoThumbnailPicker";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { applyPublicFeedRealtimeInsert, applyPublicFeedRealtimeUpdate } from "@/lib/post-privacy";
@@ -46,9 +39,8 @@ import {
 } from "@/components/TextPostStyles";
 import { uploadToStorage } from "@/lib/resumable-upload";
 import { discardUnpublishedPostUpload, publishModeratedPost } from "@/lib/moderation-bridge";
-import { captureVideoFrame } from "@/lib/video-frame";
+import { isPhotoPostFile, isShownPostMediaType } from "@/lib/post-media-policy";
 import { Progress } from "@/components/ui/progress";
-import { FullscreenVideoEditor } from "@/components/FullscreenVideoEditor";
 import likeSoundAsset from "@/assets/like.mp3.asset.json";
 import { Navigation2 } from "lucide-react";
 import { resolveAssetUrl } from "@/lib/asset-url";
@@ -105,10 +97,8 @@ type Comment = {
 };
 
 const MAX_BYTES = 500 * 1024 * 1024;
-const isVideoFile = (f: File) => f.type.startsWith("video/") || /\.(mp4|mov|m4v|webm|mkv|avi|3gp)$/i.test(f.name);
-const isImageFile = (f: File) => f.type.startsWith("image/") || /\.(jpg|jpeg|png|gif|webp|heic|heif)$/i.test(f.name);
 
-type SearchTab = "all" | "videos" | "photos" | "users" | "marriage";
+type SearchTab = "all" | "photos" | "users" | "marriage";
 const TABS: { id: SearchTab; label: string }[] = [
   { id: "all", label: "feed.all" },
   { id: "photos", label: "feed.photos" },
@@ -166,16 +156,6 @@ export function HomeFeed() {
   const [editCaptionValue, setEditCaptionValue] = useState("");
 
   const fileRef = useRef<HTMLInputElement>(null);
-  const thumbRef = useRef<HTMLInputElement>(null);
-  const [thumbFile, setThumbFile] = useState<File | null>(null);
-  const [thumbPreview, setThumbPreview] = useState<string | null>(null);
-  const [videoMenuOpen, setVideoMenuOpen] = useState(false);
-  const [videoMenuFor, setVideoMenuFor] = useState<string | null>(null);
-  const [framePickerOpen, setFramePickerOpen] = useState(false);
-  const [editorFile, setEditorFile] = useState<File | null>(null);
-  const [fullscreenPreviewOpen, setFullscreenPreviewOpen] = useState(false);
-  const closeFullscreenPreview = useHistoryBackClose(() => setFullscreenPreviewOpen(false), fullscreenPreviewOpen);
-  const [uploadPrivacyOpen, setUploadPrivacyOpen] = useState(false);
   const captionPressTimer = useRef<number | null>(null);
 
 
@@ -193,11 +173,6 @@ export function HomeFeed() {
   const [fsIndex, setFsIndex] = useState(0);
   const [showCamera, setShowCamera] = useState(false);
 
-  // Inline video refs for autopause
-  const videoRefs = useRef<Record<string, HTMLVideoElement | null>>({});
-  const videoWrapRefs = useRef<Record<string, HTMLDivElement | null>>({});
-  const [activeVideoId, setActiveVideoId] = useState<string | null>(null);
-  const [videoMuted, setVideoMuted] = useState(false);
 
 
   // Load posts (paginated: keep the first render bounded, then append pages
@@ -220,6 +195,8 @@ export function HomeFeed() {
         .select("id, user_id, media_url, media_type, caption, category, created_at, updated_at, is_private, text_style, title, thumbnail_url, thumbnail_title, is_hidden, is_pinned")
         .eq("is_private", false)
         .eq("is_hidden", false)
+        // Posts are photos and text only: video posts are never listed.
+        .neq("media_type", "video")
         .order("created_at", { ascending: false })
         .range(from, from + PAGE_SIZE - 1)
         .abortSignal(controller.signal);
@@ -600,6 +577,8 @@ export function HomeFeed() {
         { event: "INSERT", schema: "public", table: "posts" },
         (payload) => {
           const np = payload.new as Post;
+          // A video post created elsewhere is never added to the list.
+          if (!isShownPostMediaType(np.media_type)) return;
           setPosts((prev) => applyPublicFeedRealtimeInsert(prev, np));
         }
       )
@@ -608,6 +587,10 @@ export function HomeFeed() {
         { event: "UPDATE", schema: "public", table: "posts" },
         (payload) => {
           const updated = payload.new as Post;
+          if (!isShownPostMediaType(updated.media_type)) {
+            setPosts((prev) => prev.filter((x) => x.id !== updated.id));
+            return;
+          }
           setPosts((prev) => applyPublicFeedRealtimeUpdate(prev, updated));
         }
       )
@@ -637,84 +620,12 @@ export function HomeFeed() {
   }, [file]);
 
 
-  useEffect(() => {
-    if (!thumbFile) { setThumbPreview(null); return; }
-    const url = URL.createObjectURL(thumbFile);
-    setThumbPreview(url);
-    return () => URL.revokeObjectURL(url);
-  }, [thumbFile]);
-
-
-  // Only ONE inline video element is mounted at a time (the most visible one).
-  // Android WebView has a very small pool of media decoders: keeping a <video>
-  // per feed item exhausts it and the whole app stops responding to touches.
-  useEffect(() => {
-    if (typeof window === "undefined" || typeof IntersectionObserver === "undefined") return;
-    const ratios = new Map<string, number>();
-    const io = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((e) => {
-          const id = (e.target as HTMLElement).dataset.postid;
-          if (id) ratios.set(id, e.isIntersecting ? e.intersectionRatio : 0);
-        });
-        let bestId: string | null = null;
-        let best = 0.5;
-        ratios.forEach((r, id) => {
-          if (r > best) {
-            best = r;
-            bestId = id;
-          }
-        });
-        setActiveVideoId((prev) => (prev === bestId ? prev : bestId));
-      },
-      { threshold: [0, 0.25, 0.5, 0.75, 1] },
-    );
-    Object.values(videoWrapRefs.current).forEach((el) => {
-      if (el) io.observe(el);
-    });
-    return () => io.disconnect();
-  }, [posts]);
-
-  // Keep the single active inline video synced with the user's sound toggle
-  useEffect(() => {
-    if (!activeVideoId) return;
-    const v = videoRefs.current[activeVideoId];
-    if (!v) return;
-    v.muted = videoMuted;
-    v.volume = 1;
-    v.play().catch(() => {
-      if (!videoMuted) {
-        v.muted = true;
-        setVideoMuted(true);
-        v.play().catch(() => {});
-      }
-    });
-  }, [activeVideoId, videoMuted]);
-
-  const toggleInlineVideoMute = (postId: string, e: { stopPropagation: () => void }) => {
-    e.stopPropagation();
-    const isTargetActive = activeVideoId === postId;
-    const nextMuted = isTargetActive ? !videoMuted : false;
-    setVideoMuted(nextMuted);
-    if (!isTargetActive) {
-      setActiveVideoId(postId);
-      return;
-    }
-    const v = videoRefs.current[postId];
-    if (v) {
-      v.muted = nextMuted;
-      v.volume = 1;
-      if (!nextMuted && v.paused) {
-        v.play().catch(() => {});
-      }
-    }
-  };
-
 
   const pickFile = (f: File | null) => {
     if (!f) return;
-    if (!isImageFile(f) && !isVideoFile(f)) {
-      toast.error(t("upload.allowedTypes"));
+    // Posts are photos only: a picked or recorded video is refused here.
+    if (!isPhotoPostFile(f)) {
+      toast.error(t("media.pickImage"));
       return;
     }
     if (f.size > MAX_BYTES) {
@@ -722,7 +633,6 @@ export function HomeFeed() {
       return;
     }
     setFile(f);
-    setFullscreenPreviewOpen(isVideoFile(f));
   };
 
   const submit = async (privacyOverride?: boolean) => {
@@ -764,48 +674,28 @@ export function HomeFeed() {
           onProgress: (pct) => setUploadPct(pct),
         });
         stored.push(path);
-        const media_type: "image" | "video" = isVideoFile(file) ? "video" : "image";
 
-        // Same safety check as the Upload screen: images are checked directly,
-        // videos through a captured frame.
-        let moderationImageUrl = supabase.storage.from("media").getPublicUrl(path).data.publicUrl;
-        let thumbnail_url: string | null = null;
-        if (media_type === "video") {
-          const frame = await captureVideoFrame(file);
-          if (frame) {
-            const framePath = `${user.id}/thumbs/${Date.now()}-frame.jpg`;
-            const frameFile = new File([frame], "frame.jpg", { type: "image/jpeg" });
-            await uploadToStorage({ bucket: "media", path: framePath, file: frameFile });
-            stored.push(framePath);
-            moderationImageUrl = supabase.storage.from("media").getPublicUrl(framePath).data.publicUrl;
-          }
-        }
-        if (thumbFile) {
-          const text2 = thumbFile.name.split(".").pop() || "jpg";
-          const tpath = `${user.id}/thumbs/${Date.now()}.${text2}`;
-          await uploadToStorage({ bucket: "media", path: tpath, file: thumbFile });
-          stored.push(tpath);
-          thumbnail_url = supabase.storage.from("media").getPublicUrl(tpath).data.publicUrl;
-        }
+        // Same safety check as the Upload screen: the photo itself is checked.
+        const moderationImageUrl = supabase.storage.from("media").getPublicUrl(path).data.publicUrl;
 
         // The post is created only after the file passes the check.
         checkRequested = true;
         const result = await publishModeratedPost({
           mediaPath: path,
-          mediaType: media_type,
+          mediaType: "image" as const,
           moderationImageUrl,
           title: null,
           caption: text || null,
           category: "For You",
           isPrivate: shouldBePrivate,
-          thumbnailUrl: thumbnail_url,
+          thumbnailUrl: null,
           thumbnailTitle: null,
         });
         if (!result.published) {
           toast.error(
             result.rejected === "thumbnail"
               ? t("media.thumbnailRejected", { reason: result.reason })
-              : t(media_type === "video" ? "upload.videoBlocked" : "upload.imageBlocked", { reason: result.reason }),
+              : t("upload.imageBlocked", { reason: result.reason }),
             { duration: 6000 },
           );
           return;
@@ -813,9 +703,6 @@ export function HomeFeed() {
       }
       setCaption("");
       setFile(null);
-      closeFullscreenPreview();
-      setUploadPrivacyOpen(false);
-      setThumbFile(null);
       setIsPrivate(false);
       setTextStyle(DEFAULT_TEXT_STYLE);
 
@@ -850,7 +737,6 @@ export function HomeFeed() {
   const filtered = useMemo(() => {
     let base = posts;
     if (tab === "photos") base = base.filter((p) => p.media_type === "image");
-    else if (tab === "videos") base = base.filter((p) => p.media_type === "video");
     else if (tab === "all") base = base;
     if (!q) return base;
     return base.filter((p) => {
@@ -892,15 +778,13 @@ export function HomeFeed() {
 
   // Media posts eligible for fullscreen
   const mediaPosts = useMemo(
-    () => filtered.filter((p) => (p.media_type === "image" || p.media_type === "video") && p.media_url),
+    () => filtered.filter((p) => p.media_type === "image" && p.media_url),
     [filtered]
   );
 
   const openFullscreen = (postId: string) => {
     const idx = mediaPosts.findIndex((p) => p.id === postId);
     if (idx < 0) return;
-    // pause all inline videos
-    Object.values(videoRefs.current).forEach((v) => v?.pause());
     setFsIndex(idx);
     setFsOpen(true);
     setMediaFullscreen(true);
@@ -910,7 +794,7 @@ export function HomeFeed() {
     id: p.id,
     user_id: p.user_id,
     media_url: p.media_url!,
-    media_type: p.media_type as "image" | "video",
+    media_type: "image" as const,
     caption: p.caption,
     created_at: p.created_at,
     thumbnail_url: p.thumbnail_url ?? null,
@@ -1088,7 +972,7 @@ export function HomeFeed() {
           <div className="hidden md:block border-t border-[#19D66B]/40 pt-3 mt-2">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs text-white/80">
-                Share a photo or video
+                Share a photo
               </span>
 
               {file ? (
@@ -1119,7 +1003,7 @@ export function HomeFeed() {
               <input
                 ref={fileRef}
                 type="file"
-                accept="image/*,video/*"
+                accept="image/*"
                 className="hidden"
                 onChange={(e) => {
                   const f = e.target.files?.[0] ?? null;
@@ -1131,56 +1015,20 @@ export function HomeFeed() {
 
             {preview && file && (
               <div className="relative mt-3 rounded-xl overflow-hidden bg-black">
-                {isVideoFile(file) ? (
-                  <video
-                    src={preview}
-                    controls
-                    controlsList="nodownload noplaybackrate noremoteplayback nofullscreen"
-                    disablePictureInPicture
-                    onContextMenu={(e) => e.preventDefault()}
-                    className="w-full max-h-72 object-contain"
-                  />
-                ) : (
-                  <img
-                    src={preview}
-                    alt={t("common.preview")}
-                    className="w-full max-h-72 object-contain"
-                  />
-                )}
+                <img
+                  src={preview}
+                  alt={t("common.preview")}
+                  className="w-full max-h-72 object-contain"
+                />
 
                 <button
                   type="button"
-                  onClick={() => {
-                    setFile(null);
-                    setFullscreenPreviewOpen(false);
-                  }}
+                  onClick={() => setFile(null)}
                   className="absolute top-2 right-2 h-7 w-7 rounded-full bg-black/60 text-white flex items-center justify-center"
                   aria-label={t("common.remove")}
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
-
-                {isVideoFile(file) && (
-                  <button
-                    type="button"
-                    onClick={() => setVideoMenuOpen(true)}
-                    className="absolute top-2 right-11 h-7 w-7 rounded-full bg-black/60 text-white flex items-center justify-center"
-                    aria-label={t("common.moreOptions")}
-                  >
-                    <MoreVertical className="h-3.5 w-3.5" />
-                  </button>
-                )}
-
-                {thumbPreview && isVideoFile(file) && (
-                  <div className="absolute bottom-2 left-2 flex items-center gap-1.5 bg-black/60 text-white text-[11px] px-2 py-1 rounded">
-                    <img
-                      src={thumbPreview}
-                      alt={t("media.thumbnail")}
-                      className="h-5 w-5 rounded object-cover"
-                    />
-                    <span>{t("upload.thumbnailSet")}</span>
-                  </div>
-                )}
 
                 {posting && (
                   <div className="absolute inset-x-0 bottom-0 bg-black/60 p-2 space-y-1">
@@ -1195,18 +1043,6 @@ export function HomeFeed() {
                 )}
               </div>
             )}
-
-            <input
-              ref={thumbRef}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (f) setThumbFile(f);
-                e.currentTarget.value = "";
-              }}
-            />
           </div>
         ) : (
           <div className="border-t border-[#19D66B]/40 pt-3 mt-2 text-center text-xs text-white">
@@ -1222,9 +1058,7 @@ export function HomeFeed() {
         {TABS.map((item) => {
           const active = tab === item.id;
           const color =
-               item.id === "videos"
-               ? { active: "bg-[#19D66B] text-[#003D25] border-[#19D66B]", inactive: "bg-[#004A2D] text-white border-[#19D66B] hover:bg-[#005A35]" }
-               : item.id === "photos"
+               item.id === "photos"
                ? { active: "bg-[#19D66B] text-[#003D25] border-[#19D66B]", inactive: "bg-[#004A2D] text-white border-[#19D66B] hover:bg-[#005A35]" }
               : item.id === "users"
               ? { active: "bg-sky-500 text-white border-sky-500", inactive: "bg-white text-sky-600 border-sky-200 hover:bg-sky-50" }
@@ -1339,7 +1173,7 @@ export function HomeFeed() {
             const isLiked = !!likedByMe[p.id];
             const likes = likeCounts[p.id] ?? 0;
             const comments = commentCounts[p.id] ?? 0;
-            const hasMedia = (p.media_type === "image" || p.media_type === "video") && p.media_url;
+            const hasMedia = p.media_type === "image" && p.media_url;
             return (
               <article key={p.id} className="bg-[#005A35] rounded-2xl border border-[#19D66B] overflow-hidden shadow-sm">
                 <div className="flex items-center gap-2 px-4 py-1">
@@ -1354,7 +1188,7 @@ export function HomeFeed() {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-1.5">
                         <p className="text-sm font-semibold text-white truncate hover:text-[#19D66B]">{name}</p>
-                        {(p.media_type === "image" || p.media_type === "video") && (
+                        {p.media_type === "image" && (
                           user?.id === p.user_id ? (
                             <div className="relative">
                               <button
@@ -1436,7 +1270,7 @@ export function HomeFeed() {
                     </div>
                   </Link>
                 </div>
-                {p.caption && p.media_type !== "text" && p.media_type !== "video" && (
+                {p.caption && p.media_type !== "text" && (
                   <div className="relative px-4 pb-2">
                     <p
                       className="text-sm whitespace-pre-wrap select-none text-white"
@@ -1490,82 +1324,6 @@ export function HomeFeed() {
                         <Maximize2 className="h-4 w-4" />
                       </span>
                     </button>
-                  </MediaActions>
-                )}
-                {p.media_type === "video" && p.media_url && (
-                  <MediaActions
-                    postId={p.id}
-                    ownerId={p.user_id}
-                    mediaUrl={p.media_url}
-                    caption={p.caption}
-                    onDeleted={(id) => setPosts((prev) => prev.filter((x) => x.id !== id))}
-                  >
-                  <div
-                    className="relative bg-black aspect-[4/5] lg:aspect-[9/16] max-w-[420px] mx-auto"
-                    data-postid={p.id}
-                    ref={(el) => {
-                      videoWrapRefs.current[p.id] = el;
-                    }}
-                  >
-                    {activeVideoId === p.id ? (
-                      <video
-                        ref={(el) => {
-                          videoRefs.current[p.id] = el;
-                        }}
-                        src={p.media_url}
-                        poster={p.thumbnail_url ?? undefined}
-                        playsInline
-                        muted={videoMuted}
-                        loop
-                        autoPlay
-                        preload="metadata"
-                        className="w-full h-full object-cover cursor-pointer"
-                        onClick={() => openFullscreen(p.id)}
-                      />
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => openFullscreen(p.id)}
-                        className="w-full h-full block"
-                        aria-label={t("feed.playVideo")}
-                      >
-                        {p.thumbnail_url ? (
-                          <img
-                            src={p.thumbnail_url}
-                            alt={p.caption ?? t("feed.video")}
-                            loading="lazy"
-                            decoding="async"
-                            className="w-full h-full object-cover"
-                          />
-                        ) : (
-                          <span className="absolute inset-0 flex items-center justify-center text-white/70">
-                            <Play className="h-10 w-10" />
-                          </span>
-                        )}
-                      </button>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setVideoMenuFor(p.id);
-                      }}
-                      className="absolute top-2 right-2 h-8 w-8 rounded-full bg-black/50 text-white flex items-center justify-center active:scale-95"
-                      aria-label={t("common.moreOptions")}
-                    >
-                      <MoreVertical className="h-4 w-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={(e) => toggleInlineVideoMute(p.id, e)}
-                      className="absolute bottom-2 right-2 h-8 w-8 rounded-full bg-black/60 text-white flex items-center justify-center active:scale-95"
-                      aria-label={videoMuted ? t("player.unmute") : t("player.mute")}
-                      aria-pressed={!videoMuted}
-                    >
-                      {videoMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
-                    </button>
-                  </div>
                   </MediaActions>
                 )}
                 <div className="flex items-center gap-5 px-4 py-2 text-sm text-white">
@@ -1707,191 +1465,10 @@ export function HomeFeed() {
           onClose={() => setShowCamera(false)}
           onPickGallery={() => {
             setShowCamera(false);
-            if (fileRef.current) fileRef.current.accept = "video/*";
             fileRef.current?.click();
           }}
           onCapture={(f) => { setShowCamera(false); pickFile(f); }}
         />
-      )}
-
-      {editorFile && (
-        <FullscreenVideoEditor
-          file={editorFile}
-          onClose={() => setEditorFile(null)}
-          onConfirm={(editedFile) => { setEditorFile(null); pickFile(editedFile); }}
-        />
-      )}
-
-      {fullscreenPreviewOpen && file && isVideoFile(file) && preview && (
-        <div className="fixed inset-0 z-[250] bg-black flex items-center justify-center">
-          <style>{`
-            .no-fs-video::-webkit-media-controls-fullscreen-button { display: none !important; }
-            .no-fs-video::-webkit-media-controls-fullscreen-container { display: none !important; }
-          `}</style>
-          <video
-            src={preview}
-            controls
-            playsInline
-            controlsList="nodownload noplaybackrate noremoteplayback nofullscreen"
-            disablePictureInPicture
-            onContextMenu={(e) => e.preventDefault()}
-            className="w-full h-full object-contain bg-black no-fs-video"
-          />
-          <button
-            onClick={closeFullscreenPreview}
-            className="absolute top-4 left-4 h-10 w-10 rounded-full bg-black/60 text-white flex items-center justify-center active:scale-95"
-            aria-label={t("common.close")}
-          >
-            <X className="h-5 w-5" />
-          </button>
-          <button
-            onClick={() => setVideoMenuOpen(true)}
-            className="absolute top-4 right-4 h-10 w-10 rounded-full text-white flex items-center justify-center active:scale-95 drop-shadow-lg"
-            aria-label={t("common.moreOptions")}
-          >
-            <MoreVertical className="h-5 w-5" />
-          </button>
-          <div className="absolute top-16 right-4 flex flex-col items-end gap-2">
-            <button
-              onClick={() => setUploadPrivacyOpen((v) => !v)}
-              disabled={posting}
-              className="h-10 w-10 rounded-full text-white flex items-center justify-center active:scale-95 disabled:opacity-60 drop-shadow-lg"
-              aria-label={t("feed.uploadVideo")}
-            >
-              {posting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
-            </button>
-            {uploadPrivacyOpen && (
-              <div className="w-36 rounded-xl bg-white p-1 shadow-xl">
-                <button
-                  type="button"
-                  onClick={() => { setIsPrivate(false); submit(false); }}
-                  disabled={posting}
-                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-slate-800 active:bg-slate-100 disabled:opacity-50"
-                >
-                  <Globe2 className="h-4 w-4" /> {t("privacy.public")}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => { setIsPrivate(true); submit(true); }}
-                  disabled={posting}
-                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-slate-800 active:bg-slate-100 disabled:opacity-50"
-                >
-                  <Lock className="h-4 w-4" /> {t("privacy.private")}
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {file && isVideoFile(file) && preview && (
-        <VideoThumbnailPicker
-          videoSrc={preview}
-          open={framePickerOpen}
-          onClose={() => setFramePickerOpen(false)}
-          onPick={(f) => setThumbFile(f)}
-        />
-      )}
-
-      {videoMenuOpen && (
-        <div
-          className="fixed inset-0 z-[300] bg-black/60 flex items-end sm:items-center justify-center"
-          onClick={() => setVideoMenuOpen(false)}
-        >
-          <div
-            className="w-full sm:w-80 bg-white rounded-t-2xl sm:rounded-2xl overflow-hidden shadow-xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              onClick={() => { setVideoMenuOpen(false); if (file) setEditorFile(file); }}
-              className="w-full flex items-center gap-3 px-5 py-4 text-left text-sm font-semibold text-slate-800 border-b border-slate-100 active:bg-slate-100"
-            >
-              <Film className="h-5 w-5" />
-              {t("common.edit")}
-            </button>
-            <button
-              onClick={() => { setVideoMenuOpen(false); setFramePickerOpen(true); }}
-              className="w-full flex items-center gap-3 px-5 py-4 text-left text-sm font-semibold text-slate-800 border-b border-slate-100 active:bg-slate-100"
-            >
-              <Film className="h-5 w-5" />
-              {t("upload.chooseThumbnail")}
-            </button>
-            <button
-              onClick={() => { setVideoMenuOpen(false); thumbRef.current?.click(); }}
-              className="w-full flex items-center gap-3 px-5 py-4 text-left text-sm font-semibold text-slate-800 border-b border-slate-100 active:bg-slate-100"
-            >
-              <Upload className="h-5 w-5" />
-              {t("upload.uploadThumbnail")}
-            </button>
-            {thumbFile && (
-              <button
-                onClick={() => { setVideoMenuOpen(false); setThumbFile(null); }}
-                className="w-full flex items-center gap-3 px-5 py-4 text-left text-sm font-semibold text-rose-600 border-b border-slate-100 active:bg-slate-100"
-              >
-                <X className="h-5 w-5" />
-                {t("feed.removeThumbnail")}
-              </button>
-            )}
-            <button
-              onClick={() => setVideoMenuOpen(false)}
-              className="w-full py-3 text-sm font-semibold text-slate-600 active:bg-slate-50"
-            >
-              {t("common.cancel")}
-            </button>
-          </div>
-        </div>
-      )}
-
-      {videoMenuFor && (
-        <div
-          className="fixed inset-0 z-[300] bg-black/60 flex items-end sm:items-center justify-center"
-          onClick={() => setVideoMenuFor(null)}
-        >
-          <div
-            className="w-full sm:w-80 bg-white rounded-t-2xl sm:rounded-2xl overflow-hidden shadow-xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="px-5 pt-5 pb-2">
-              <h3 className="text-sm font-bold text-slate-900 mb-3">{t("feed.videoDetails")}</h3>
-              <div className="space-y-3">
-                <div>
-                  <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">{t("upload.category")}</p>
-                  <p className="mt-1 text-sm font-semibold text-slate-800">
-                    {(() => {
-                      const category = posts.find((p) => p.id === videoMenuFor)?.category || "For You";
-                      const key = Object.prototype.hasOwnProperty.call(UPLOAD_CATEGORY_KEYS, category)
-                        ? UPLOAD_CATEGORY_KEYS[category as keyof typeof UPLOAD_CATEGORY_KEYS] : undefined;
-                      return key ? t(key) : category;
-                    })()}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">{t("media.caption")}</p>
-                  <p className="mt-1 text-sm text-slate-700 whitespace-pre-wrap">
-                    {posts.find((p) => p.id === videoMenuFor)?.caption || t("feed.noCaption")}
-                  </p>
-                </div>
-              </div>
-            </div>
-            <button
-              onClick={() => {
-                const postId = videoMenuFor;
-                setVideoMenuFor(null);
-                openFullscreen(postId);
-              }}
-              className="w-full flex items-center gap-3 px-5 py-4 text-left text-sm font-semibold text-slate-800 border-t border-slate-100 active:bg-slate-100"
-            >
-              <Maximize2 className="h-5 w-5" />
-              {t("feed.openFullscreen")}
-            </button>
-            <button
-              onClick={() => setVideoMenuFor(null)}
-              className="w-full py-3 text-sm font-semibold text-slate-600 active:bg-slate-50 border-t border-slate-100"
-            >
-              {t("common.close")}
-            </button>
-          </div>
-        </div>
       )}
 
       {shareOpen && sharePost && (

@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { isPublishablePostMediaType } from "@/lib/post-media-policy";
 
 /**
  * HTTP moderation endpoint for the Capacitor Android shell.
@@ -59,7 +60,8 @@ export const Route = createFileRoute("/api/public/moderate")({
         try {
           if (body?.action === "publish") {
             if (typeof body.mediaPath !== "string" || !body.mediaPath) return json({ error: "Missing mediaPath" }, 400);
-            if (body.mediaType !== "image" && body.mediaType !== "video") return json({ error: "Invalid mediaType" }, 400);
+            // Posts are photos only: a video is refused before anything is checked or saved.
+            if (!isPublishablePostMediaType(body.mediaType)) return json({ error: "Invalid mediaType" }, 400);
             if (!/^https?:\/\//i.test(String(body.moderationImageUrl ?? ""))) return json({ error: "Invalid moderationImageUrl" }, 400);
             const result = await core.runPublishPost(supabase as any, userId, {
               mediaPath: String(body.mediaPath).slice(0, 500),

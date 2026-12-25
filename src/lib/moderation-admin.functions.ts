@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { isPublishablePostMediaType } from "@/lib/post-media-policy";
 
 async function assertStaff(supabase: any, userId: string) {
   const { data } = await supabase
@@ -49,6 +50,8 @@ export const approveModerationLog = createServerFn({ method: "POST" })
       .single();
     if (error || !log) throw new Error("Log not found");
     if (log.status === "approved") return { alreadyApproved: true, postId: log.published_post_id };
+    // Posts are photos only: a blocked video can no longer be approved into a post.
+    if (!isPublishablePostMediaType(log.media_type)) throw new Error("Video posts are no longer allowed");
 
     const { data: post, error: insErr } = await supabaseAdmin
       .from("posts")

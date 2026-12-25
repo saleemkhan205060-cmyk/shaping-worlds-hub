@@ -1,15 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { X, Music, Sparkles, ChevronDown, ChevronUp, Check, RotateCcw, ChevronRight, SwitchCamera } from "lucide-react";
+import { X, Sparkles, ChevronDown, ChevronUp, Check, RotateCcw, SwitchCamera } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
-
-type Mode = "10m" | "60s" | "15s" | "PHOTO";
-
-const MODE_SECONDS: Record<Mode, number> = {
-  "10m": 600,
-  "60s": 60,
-  "15s": 15,
-  PHOTO: 0,
-};
 
 type BeautyLevel = 0 | 1 | 2 | 3;
 const BEAUTY_FILTERS: Record<BeautyLevel, string> = {
@@ -59,32 +50,16 @@ export function CameraCapture({ onCapture, onClose, onPickGallery }: Props) {
   const { t } = useI18n();
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
-  const recorderRef = useRef<MediaRecorder | null>(null);
-  const chunksRef = useRef<Blob[]>([]);
-  const timerRef = useRef<number | null>(null);
   const pendingFileRef = useRef<File | null>(null);
-  const previewVideoRef = useRef<HTMLVideoElement>(null);
-  const recordCanvasRef = useRef<HTMLCanvasElement | null>(null);
-  const canvasStreamRef = useRef<MediaStream | null>(null);
-  const drawFrameRef = useRef<number | null>(null);
-  const filterRef = useRef<string>("none");
-  const activeRecordingMsRef = useRef(0);
-  const segmentStartedAtRef = useRef<number | null>(null);
-  const advanceAfterStopRef = useRef(false);
 
-  const [mode, setMode] = useState<Mode>("60s");
+  // Photos only: this camera takes pictures and never records video or sound.
   const [facing, setFacing] = useState<"user" | "environment">("user");
-  const [recording, setRecording] = useState(false);
-  const [elapsed, setElapsed] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [beauty, setBeauty] = useState<BeautyLevel>(0);
   const [filterId, setFilterId] = useState<string>("normal");
   const [showFilters, setShowFilters] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [camTick, setCamTick] = useState(0);
-  const [previewKind, setPreviewKind] = useState<"image" | "video" | null>(null);
-  const [hasClip, setHasClip] = useState(false);
-  const [progress, setProgress] = useState(0);
 
   const combinedFilter = (() => {
     const f = FILTERS.find((x) => x.id === filterId)?.css ?? "";
@@ -92,10 +67,6 @@ export function CameraCapture({ onCapture, onClose, onPickGallery }: Props) {
     const parts = [f, b].filter(Boolean).join(" ");
     return parts || "none";
   })();
-
-  useEffect(() => {
-    filterRef.current = combinedFilter;
-  }, [combinedFilter]);
 
   useEffect(() => {
     let cancelled = false;
@@ -109,7 +80,8 @@ export function CameraCapture({ onCapture, onClose, onPickGallery }: Props) {
     (async () => {
       try {
         let stream: MediaStream | null = null;
-        // Try strict facing first so flipping to back camera actually picks the rear lens
+        // Try strict facing first so flipping to back camera actually picks the rear lens.
+        // The microphone is never requested: only photos are taken here.
         try {
           stream = await navigator.mediaDevices.getUserMedia({
             video: {
@@ -118,7 +90,7 @@ export function CameraCapture({ onCapture, onClose, onPickGallery }: Props) {
               height: { ideal: 720 },
               frameRate: { ideal: 30 },
             },
-            audio: { echoCancellation: true, noiseSuppression: true },
+            audio: false,
           });
         } catch {
           try {
@@ -129,22 +101,13 @@ export function CameraCapture({ onCapture, onClose, onPickGallery }: Props) {
                 height: { ideal: 720 },
                 frameRate: { ideal: 30 },
               },
-              audio: { echoCancellation: true, noiseSuppression: true },
+              audio: false,
             });
           } catch {
-            try {
-              stream = await navigator.mediaDevices.getUserMedia({
-                video: { facingMode: { ideal: facing } },
-                audio: true,
-              });
-            } catch {
-              // Microphone can be denied separately (common on Android):
-              // still let the user record video instead of failing outright.
-              stream = await navigator.mediaDevices.getUserMedia({
-                video: { facingMode: { ideal: facing } },
-                audio: false,
-              });
-            }
+            stream = await navigator.mediaDevices.getUserMedia({
+              video: { facingMode: { ideal: facing } },
+              audio: false,
+            });
           }
         }
 
@@ -201,15 +164,12 @@ export function CameraCapture({ onCapture, onClose, onPickGallery }: Props) {
       cancelled = true;
       if (watchdog) window.clearInterval(watchdog);
       document.removeEventListener("visibilitychange", onVisible);
-      stopCanvasLoop();
-      canvasStreamRef.current?.getVideoTracks().forEach((t) => t.stop());
       streamRef.current?.getTracks().forEach((t) => {
         t.onended = null;
         t.onmute = null;
         t.stop();
       });
       streamRef.current = null;
-      if (timerRef.current) window.clearInterval(timerRef.current);
     };
   }, [facing, camTick]);
 
@@ -230,11 +190,9 @@ export function CameraCapture({ onCapture, onClose, onPickGallery }: Props) {
     };
   }, [previewUrl]);
 
-  const setPreviewFile = (f: File, kind: "image" | "video") => {
+  const setPreviewFile = (f: File) => {
     pendingFileRef.current = f;
-    const url = URL.createObjectURL(f);
-    setPreviewUrl(url);
-    setPreviewKind(kind);
+    setPreviewUrl(URL.createObjectURL(f));
   };
 
   const takePhoto = () => {
@@ -251,207 +209,17 @@ export function CameraCapture({ onCapture, onClose, onPickGallery }: Props) {
       (blob) => {
         if (!blob) return;
         const f = new File([blob], `photo-${Date.now()}.jpg`, { type: "image/jpeg" });
-        setPreviewFile(f, "image");
+        setPreviewFile(f);
       },
       "image/jpeg",
       0.92,
     );
   };
 
-  const stopCanvasLoop = () => {
-    if (drawFrameRef.current) {
-      window.cancelAnimationFrame(drawFrameRef.current);
-      drawFrameRef.current = null;
-    }
-  };
-
-  const startCanvasLoop = () => {
-    stopCanvasLoop();
-    const canvas = recordCanvasRef.current;
-    const video = videoRef.current;
-    if (!canvas || !video) return;
-    const ctx = canvas.getContext("2d", { alpha: false });
-    if (!ctx) return;
-
-    const draw = () => {
-      const vw = video.videoWidth || 720;
-      const vh = video.videoHeight || 1280;
-      ctx.save();
-      ctx.fillStyle = "#000";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.filter = filterRef.current === "none" ? "none" : filterRef.current;
-      const scale = Math.max(canvas.width / vw, canvas.height / vh);
-      const sw = canvas.width / scale;
-      const sh = canvas.height / scale;
-      const sx = Math.max(0, (vw - sw) / 2);
-      const sy = Math.max(0, (vh - sh) / 2);
-      ctx.drawImage(video, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
-      ctx.restore();
-      drawFrameRef.current = window.requestAnimationFrame(draw);
-    };
-    draw();
-  };
-
-  const getPortraitRecordingStream = () => {
-    const source = streamRef.current;
-    if (!source) return null;
-    // No filter → record the native camera stream directly (much smoother, no canvas overhead)
-    if (filterRef.current === "none") {
-      stopRecordingStream();
-      return source;
-    }
-    if (canvasStreamRef.current) return canvasStreamRef.current;
-    const canvas = document.createElement("canvas");
-    canvas.width = 720;
-    canvas.height = 1280;
-    recordCanvasRef.current = canvas;
-    const stream = canvas.captureStream(30);
-    source.getAudioTracks().forEach((track) => stream.addTrack(track.clone()));
-    canvasStreamRef.current = stream;
-    startCanvasLoop();
-    return stream;
-  };
-
-  const stopRecordingStream = () => {
-    stopCanvasLoop();
-    canvasStreamRef.current?.getTracks().forEach((t) => t.stop());
-    canvasStreamRef.current = null;
-    recordCanvasRef.current = null;
-  };
-
-  const stopTimer = () => {
-    if (segmentStartedAtRef.current !== null) {
-      activeRecordingMsRef.current += performance.now() - segmentStartedAtRef.current;
-      segmentStartedAtRef.current = null;
-    }
-    if (timerRef.current) {
-      window.clearInterval(timerRef.current);
-      timerRef.current = null;
-    }
-  };
-
-  const startTimer = () => {
-    const max = MODE_SECONDS[mode];
-    segmentStartedAtRef.current = performance.now();
-    if (timerRef.current) window.clearInterval(timerRef.current);
-    timerRef.current = window.setInterval(() => {
-      const ms = activeRecordingMsRef.current + (segmentStartedAtRef.current ? performance.now() - segmentStartedAtRef.current : 0);
-      const next = Math.floor(ms / 1000);
-      setElapsed(next);
-      setProgress(max ? Math.min(1, ms / (max * 1000)) : 0);
-      if (max && ms >= max * 1000) finalizeRecording(false);
-    }, 200);
-  };
-
-  const startRecording = () => {
-    const existing = recorderRef.current;
-    if (existing?.state === "paused") {
-      try {
-        startCanvasLoop();
-        existing.resume();
-      } catch {
-        return;
-      }
-      setRecording(true);
-      startTimer();
-      return;
-    }
-
-    const stream = getPortraitRecordingStream();
-    if (!stream) return;
-    chunksRef.current = [];
-    let mr: MediaRecorder;
-    const opts = { videoBitsPerSecond: 5_000_000, audioBitsPerSecond: 128_000 };
-    try {
-      mr = new MediaRecorder(stream, { mimeType: "video/webm;codecs=vp9,opus", ...opts });
-    } catch {
-      try {
-        mr = new MediaRecorder(stream, { mimeType: "video/webm;codecs=vp8,opus", ...opts });
-      } catch {
-        mr = new MediaRecorder(stream, opts);
-      }
-    }
-    recorderRef.current = mr;
-    mr.ondataavailable = (e) => {
-      if (e.data && e.data.size > 0) chunksRef.current.push(e.data);
-    };
-    mr.onstop = () => {
-      const type = mr.mimeType || "video/webm";
-      const blob = new Blob(chunksRef.current, { type });
-      const f = new File([blob], `video-${Date.now()}.webm`, { type });
-      pendingFileRef.current = f;
-      setHasClip(true);
-      stopRecordingStream();
-      if (advanceAfterStopRef.current) {
-        advanceAfterStopRef.current = false;
-        onCapture(f);
-      }
-    };
-    mr.start(250);
-    pendingFileRef.current = null;
-    setHasClip(false);
-    setRecording(true);
-    activeRecordingMsRef.current = 0;
-    setElapsed(0);
-    setProgress(0);
-    startTimer();
-  };
-
-  const stopRecording = () => {
-    stopTimer();
-    try {
-      const recorder = recorderRef.current;
-      if (recorder?.state === "recording") recorder.pause();
-    } catch {
-      /* noop */
-    }
-    stopCanvasLoop();
-    setHasClip(true);
-    setRecording(false);
-  };
-
-  const finalizeRecording = (advance: boolean) => {
-    stopTimer();
-    advanceAfterStopRef.current = advance;
-    try {
-      const recorder = recorderRef.current;
-      if (recorder && recorder.state !== "inactive") recorder.stop();
-      else if (advance && pendingFileRef.current) onCapture(pendingFileRef.current);
-    } catch {
-      if (advance && pendingFileRef.current) onCapture(pendingFileRef.current);
-    }
-    recorderRef.current = null;
-    setRecording(false);
-  };
-
-  const onTapRecord = () => {
-    if (mode === "PHOTO") {
-      takePhoto();
-      return;
-    }
-    if (recording) stopRecording();
-    else startRecording();
-  };
-
   const retake = () => {
     if (previewUrl) URL.revokeObjectURL(previewUrl);
-    try {
-      const recorder = recorderRef.current;
-      if (recorder && recorder.state !== "inactive") recorder.stop();
-    } catch {
-      /* noop */
-    }
-    stopRecordingStream();
-    recorderRef.current = null;
     pendingFileRef.current = null;
     setPreviewUrl(null);
-    setPreviewKind(null);
-    setHasClip(false);
-    activeRecordingMsRef.current = 0;
-    segmentStartedAtRef.current = null;
-    setElapsed(0);
-    setProgress(0);
-    setRecording(false);
   };
 
   const confirmUse = () => {
@@ -460,43 +228,17 @@ export function CameraCapture({ onCapture, onClose, onPickGallery }: Props) {
     onCapture(f);
   };
 
-  const onNext = () => {
-    const recorder = recorderRef.current;
-    if (recorder && recorder.state !== "inactive") {
-      finalizeRecording(true);
-      return;
-    }
-    confirmUse();
-  };
-
-  const fmt = (s: number) => {
-    const m = Math.floor(s / 60);
-    const r = s % 60;
-    return `${m}:${r.toString().padStart(2, "0")}`;
-  };
-
   // Preview review screen — user explicitly confirms or retakes
-  if (previewUrl && previewKind) {
+  if (previewUrl) {
     return (
       <div className="fixed inset-0 z-[100] bg-black text-white select-none overflow-hidden">
         <div className="absolute inset-0 flex items-center justify-center">
-          {previewKind === "video" ? (
-            <video
-              ref={previewVideoRef}
-              src={previewUrl}
-              controls
-              playsInline
-              style={{ filter: combinedFilter }}
-              className="max-h-full max-w-full"
-            />
-          ) : (
-            <img
-              src={previewUrl}
-              alt="preview"
-              style={{ filter: combinedFilter }}
-              className="max-h-full max-w-full object-contain"
-            />
-          )}
+          <img
+            src={previewUrl}
+            alt="preview"
+            style={{ filter: combinedFilter }}
+            className="max-h-full max-w-full object-contain"
+          />
         </div>
 
         <div className="absolute top-0 inset-x-0 flex items-center justify-between px-4 pt-4 z-10">
@@ -558,11 +300,6 @@ export function CameraCapture({ onCapture, onClose, onPickGallery }: Props) {
           <X className="h-7 w-7 text-white drop-shadow" strokeWidth={2.5} />
         </button>
 
-        <button className="flex items-center gap-1.5 bg-black/45 rounded-full px-4 py-2">
-          <Music className="h-4 w-4 text-white" fill="white" />
-          <span className="text-[15px] font-bold text-white">{t("capture.addSound")}</span>
-        </button>
-
         <div className="w-7" />
       </div>
 
@@ -598,18 +335,6 @@ export function CameraCapture({ onCapture, onClose, onPickGallery }: Props) {
             <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 h-1.5 w-1.5 rounded-full bg-rose-500" />
           )}
         </button>
-        {(hasClip || recording) && mode !== "PHOTO" && (
-          <button
-            onClick={onNext}
-            aria-label={t("capture.next")}
-            className="mt-1 flex flex-col items-center"
-          >
-            <span className="h-11 w-11 rounded-full bg-rose-500 flex items-center justify-center shadow-lg">
-              <ChevronRight className="h-6 w-6 text-white" strokeWidth={3} />
-            </span>
-            <span className="mt-1 text-[11px] font-bold text-white drop-shadow">{t("capture.next")}</span>
-          </button>
-        )}
       </div>
 
       {error && (
@@ -627,68 +352,23 @@ export function CameraCapture({ onCapture, onClose, onPickGallery }: Props) {
           <FiltersPanel filterId={filterId} setFilterId={setFilterId} onClose={() => setShowFilters(false)} />
         </div>
       )}
-
-      {/* Mode selector */}
-      <div className="absolute left-0 right-0 bottom-32 flex items-center justify-center gap-7 z-10">
-        {(Object.keys(MODE_SECONDS) as Mode[]).map((m) => (
-          <button
-            key={m}
-            onClick={() => !recording && setMode(m)}
-            className={
-              mode === m
-                ? "text-black bg-white px-4 py-1.5 rounded-full text-[18px] font-extrabold"
-                : "text-white text-[18px] font-extrabold drop-shadow"
-            }
-          >
-            {m}
-          </button>
-        ))}
-      </div>
-
-      {/* Record row */}
+      {/* Shutter row */}
       <div className="absolute left-0 right-0 bottom-4 flex items-center justify-between px-7 z-10">
         <button
-          onClick={() => !recording && setFacing((f) => (f === "user" ? "environment" : "user"))}
+          onClick={() => setFacing((f) => (f === "user" ? "environment" : "user"))}
           aria-label={t("capture.flipCamera")}
-          disabled={recording}
-          className="h-12 w-12 rounded-full border-2 border-white/90 bg-black/40 flex items-center justify-center active:scale-95 disabled:opacity-40"
+          className="h-12 w-12 rounded-full border-2 border-white/90 bg-black/40 flex items-center justify-center active:scale-95"
         >
           <SwitchCamera className="h-5 w-5 text-white" strokeWidth={2.25} />
         </button>
 
-        <div className="relative flex items-center">
-          {(recording || hasClip) && (
-            <span className="absolute right-full mr-2 top-1/2 -translate-y-1/2 text-[13px] font-bold tabular-nums text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.65)] bg-black/45 rounded-full px-2.5 py-1 inline-flex items-center gap-1.5 whitespace-nowrap">
-              <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
-              {fmt(elapsed)}
-            </span>
-          )}
-          <button
-            onClick={onTapRecord}
-            className="relative h-[84px] w-[84px] rounded-full flex items-center justify-center bg-transparent overflow-visible active:scale-[0.98]"
-            aria-label={recording ? t("capture.pauseRecording") : hasClip ? t("capture.resumeRecording") : t("capture.record")}
-          >
-            {(recording || hasClip) && (
-              <svg className="absolute inset-0 h-full w-full -rotate-90" viewBox="0 0 84 84" aria-hidden="true">
-                <circle
-                  cx="42"
-                  cy="42"
-                  r="38"
-                  fill="none"
-                  stroke="#ff2b5d"
-                  strokeWidth="5"
-                  strokeLinecap="round"
-                  strokeDasharray={`${Math.max(progress, recording ? 0.03 : 0.018) * 238.76} 238.76`}
-                />
-              </svg>
-            )}
-            <span
-              className={`relative block bg-[#ff2b5d] shadow-[0_4px_18px_rgba(0,0,0,0.18)] ${
-                recording ? "h-[34px] w-[34px] rounded-[7px]" : "h-[60px] w-[60px] rounded-full"
-              }`}
-            />
-          </button>
-        </div>
+        <button
+          onClick={takePhoto}
+          className="relative h-[84px] w-[84px] rounded-full flex items-center justify-center bg-transparent overflow-visible active:scale-[0.98]"
+          aria-label={t("capture.record")}
+        >
+          <span className="relative block h-[60px] w-[60px] rounded-full bg-[#ff2b5d] shadow-[0_4px_18px_rgba(0,0,0,0.18)]" />
+        </button>
 
 
         <button

@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { isPublishablePostMediaType } from "@/lib/post-media-policy";
 
 /**
  * The single, atomic publish path. Moderates the media, then either inserts a post
@@ -11,8 +12,8 @@ export const publishPost = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: {
     mediaPath: string;
-    mediaType: "image" | "video";
-    moderationImageUrl: string; // image URL, or captured frame URL for videos
+    mediaType: "image";
+    moderationImageUrl: string; // the photo URL
     title?: string | null;
     caption?: string | null;
     category?: string | null;
@@ -21,7 +22,8 @@ export const publishPost = createServerFn({ method: "POST" })
     thumbnailTitle?: string | null;
   }) => {
     if (!input || typeof input.mediaPath !== "string") throw new Error("Missing mediaPath");
-    if (input.mediaType !== "image" && input.mediaType !== "video") throw new Error("Invalid mediaType");
+    // Posts are photos only: a video is refused before anything is checked or saved.
+    if (!isPublishablePostMediaType(input.mediaType)) throw new Error("Invalid mediaType");
     if (!/^https?:\/\//i.test(input.moderationImageUrl)) throw new Error("Invalid moderationImageUrl");
     return {
       mediaPath: input.mediaPath.slice(0, 500),

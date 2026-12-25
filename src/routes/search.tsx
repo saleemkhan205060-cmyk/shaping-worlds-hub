@@ -1,13 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, Search as SearchIcon, X, BadgeCheck, Play, Image as ImageIcon } from "lucide-react";
+import { ArrowLeft, Search as SearchIcon, X, BadgeCheck, Image as ImageIcon } from "lucide-react";
 import { Layout } from "@/components/Layout";
 import { supabase } from "@/integrations/supabase/client";
 import { useI18n } from "@/lib/i18n";
 
-type SearchTab = "all" | "reels" | "photos" | "people";
+type SearchTab = "all" | "photos" | "people";
 
-const SEARCH_TABS = ["all", "reels", "photos", "people"] as const;
+const SEARCH_TABS = ["all", "photos", "people"] as const;
 
 function parseSearch(search: Record<string, unknown>): { q: string; tab: SearchTab } {
   const rawTab = typeof search.tab === "string" ? search.tab : "all";
@@ -24,7 +24,7 @@ export const Route = createFileRoute("/search")({
   head: () => ({
     meta: [
       { title: "Search — VIP Life" },
-      { name: "description", content: "Search VIP Life for people, reels and photos." },
+      { name: "description", content: "Search VIP Life for people and photos." },
     ],
   }),
 });
@@ -50,7 +50,6 @@ type Post = {
 
 const TABS = [
   { key: "all", label: "search.tab.all", color: "from-indigo-500 to-purple-500" },
-  { key: "reels", label: "search.tab.reels", color: "from-pink-500 to-rose-500" },
   { key: "photos", label: "search.tab.photos", color: "from-amber-500 to-orange-500" },
   { key: "people", label: "search.tab.people", color: "from-sky-500 to-cyan-500" },
 ] as const;
@@ -114,6 +113,7 @@ function SearchPage() {
         .select("id,user_id,media_url,media_type,title,caption,thumbnail_url,created_at")
         .eq("is_private", false)
         .eq("is_hidden", false)
+        .neq("media_type", "video")
         .or(`title.ilike.${orLike},caption.ilike.${orLike}`)
         .order("created_at", { ascending: false })
         .limit(60),
@@ -124,7 +124,6 @@ function SearchPage() {
     });
   }, [q]);
 
-  const reels = useMemo(() => posts.filter((p) => p.media_type === "video"), [posts]);
   const photos = useMemo(() => posts.filter((p) => p.media_type === "image"), [posts]);
 
   const setTab = (key: typeof TABS[number]["key"]) =>
@@ -199,11 +198,8 @@ function SearchPage() {
               {(tab === "all" || tab === "people") && (
                 <PeopleList items={people} />
               )}
-              {(tab === "all" || tab === "reels") && (
-                <MediaGrid items={reels} kind="video" />
-              )}
               {(tab === "all" || tab === "photos") && (
-                <MediaGrid items={photos} kind="image" />
+                <MediaGrid items={photos} />
               )}
               {people.length === 0 &&
                 posts.length === 0 && (
@@ -259,32 +255,19 @@ function PeopleList({ items }: { items: Profile[] }) {
   );
 }
 
-function MediaGrid({ items, kind }: { items: Post[]; kind: "video" | "image" }) {
+function MediaGrid({ items }: { items: Post[] }) {
   const { t } = useI18n();
   if (items.length === 0) return null;
   return (
     <div className="mt-2">
       <SectionTitle
-        icon={kind === "video" ? <Play className="h-4 w-4" /> : <ImageIcon className="h-4 w-4" />}
-        label={kind === "video" ? t("search.reels") : t("search.photos")}
+        icon={<ImageIcon className="h-4 w-4" />}
+        label={t("search.photos")}
       />
       <div className="grid grid-cols-3 gap-0.5">
         {items.map((p) => (
           <div key={p.id} className="relative aspect-square bg-slate-100 overflow-hidden">
-            {kind === "video" ? (
-              p.thumbnail_url ? (
-                <img src={p.thumbnail_url} alt="" className="h-full w-full object-cover" />
-              ) : (
-                <video src={p.media_url ?? undefined} className="h-full w-full object-cover" muted />
-              )
-            ) : (
-              <img src={p.media_url ?? ""} alt={p.title ?? ""} className="h-full w-full object-cover" />
-            )}
-            {kind === "video" && (
-              <div className="absolute top-1 right-1 bg-black/50 rounded-full p-1">
-                <Play className="h-3 w-3 text-white fill-white" />
-              </div>
-            )}
+            <img src={p.media_url ?? ""} alt={p.title ?? ""} className="h-full w-full object-cover" />
           </div>
         ))}
       </div>

@@ -12,7 +12,6 @@ interface SitemapEntry {
 // Public, indexable routes. Admin, auth, and user-specific routes are excluded.
 const ENTRIES: SitemapEntry[] = [
   { path: "/", changefreq: "daily", priority: "1.0" },
-  { path: "/videos", changefreq: "daily", priority: "0.9" },
   { path: "/marriage", changefreq: "weekly", priority: "0.9" },
   { path: "/search", changefreq: "weekly", priority: "0.6" },
   { path: "/auth", changefreq: "monthly", priority: "0.5" },
