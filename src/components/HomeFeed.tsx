@@ -1304,7 +1304,7 @@ export function HomeFeed() {
                     aria-label={isLiked ? t("feed.unlike") : t("feed.like")}
                   >
                     <span
-                className={`flex h-9 w-9 items-center justify-center rounded-full border-2 transition-all duration-200 ${
+                className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#7CFF3B] bg-transparent"
                isLiked
               ? "border-[#7CFF3B] bg-transparent scale-110"
            : "border-transparent"
@@ -1318,7 +1318,7 @@ export function HomeFeed() {
              }`}
               />
                  </span>
-                    <span className="text-[11px] font-semibold tabular-nums">{likeCounts[p.id] ?? 0}</span>
+                    <span className="text-[11px] font-semibold tabular-nums text-white">{likeCounts[p.id] ?? 0}</span>
                   </button>
                   <button
                     onClick={() => setCommentsOpenFor(p.id)}
