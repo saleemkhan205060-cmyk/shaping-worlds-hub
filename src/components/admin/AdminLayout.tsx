@@ -4,7 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useAuth, signOut } from "@/hooks/use-auth";
 import { checkIsAdmin } from "@/lib/admin.functions";
 import {
-  LayoutDashboard, Users, FileText, Video, Image as ImageIcon, MessageSquare,
+  LayoutDashboard, Users, FileText, Image as ImageIcon, MessageSquare,
   Flag, Heart, MessagesSquare, Bell, Settings, Shield, ShieldAlert, Menu, X, LogOut, Moon, Sun, Loader2,
 } from "lucide-react";
 
@@ -13,7 +13,6 @@ const NAV: NavItem[] = [
   { to: "/admin", label: "Dashboard", icon: LayoutDashboard, exact: true },
   { to: "/admin/users", label: "Users", icon: Users },
   { to: "/admin/posts", label: "Posts", icon: FileText },
-  { to: "/admin/videos", label: "Videos", icon: Video },
   { to: "/admin/photos", label: "Photos", icon: ImageIcon },
   { to: "/admin/moderation", label: "Moderation", icon: ShieldAlert },
   { to: "/admin/comments", label: "Comments", icon: MessageSquare },

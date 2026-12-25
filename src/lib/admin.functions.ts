@@ -62,13 +62,12 @@ export const getDashboardStats = createServerFn({ method: "GET" })
     const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
 
     const [
-      users, posts, photos, videos, comments, likes, reports, marriage,
+      users, posts, photos, comments, likes, reports, marriage,
       activeUsers, productReports, msgReports, hidden, suspended, banned,
     ] = await Promise.all([
       supabaseAdmin.from("profiles").select("*", { count: "exact", head: true }),
       supabaseAdmin.from("posts").select("*", { count: "exact", head: true }),
       supabaseAdmin.from("posts").select("*", { count: "exact", head: true }).eq("media_type", "image"),
-      supabaseAdmin.from("posts").select("*", { count: "exact", head: true }).eq("media_type", "video"),
       supabaseAdmin.from("post_comments").select("*", { count: "exact", head: true }),
       supabaseAdmin.from("post_likes").select("*", { count: "exact", head: true }),
       supabaseAdmin.from("post_reports").select("*", { count: "exact", head: true }),
@@ -85,7 +84,6 @@ export const getDashboardStats = createServerFn({ method: "GET" })
       activeUsers: activeUsers.count ?? 0,
       totalPosts: posts.count ?? 0,
       totalPhotos: photos.count ?? 0,
-      totalVideos: videos.count ?? 0,
       totalComments: comments.count ?? 0,
       totalLikes: likes.count ?? 0,
       totalReports: (reports.count ?? 0) + (productReports.count ?? 0) + (msgReports.count ?? 0),

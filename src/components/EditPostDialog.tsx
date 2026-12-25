@@ -1,11 +1,8 @@
-import { useEffect, useRef, useState } from "react";
-import { Upload, Film } from "lucide-react";
+import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { moderateMedia } from "@/lib/moderation-bridge";
 import type { TablesUpdate } from "@/integrations/supabase/types";
 import { useAuth } from "@/hooks/use-auth";
 import { toast } from "sonner";
-import { VideoThumbnailPicker } from "@/components/VideoThumbnailPicker";
 import { TextPostCard } from "@/components/TextPostCard";
 import { useI18n } from "@/lib/i18n";
 import {
@@ -25,7 +22,6 @@ type Props = {
   onSaved?: (updates: {
     caption?: string | null;
     title?: string | null;
-    thumbnail_url?: string | null;
     text_style?: unknown;
   }) => void;
 };
@@ -37,7 +33,6 @@ type PostRow = {
   media_url: string | null;
   caption: string | null;
   title: string | null;
-  thumbnail_url: string | null;
   text_style: unknown;
 };
 
@@ -48,14 +43,10 @@ export function EditPostDialog({ postId, open, onClose, onSaved }: Props) {
   const { t } = useI18n();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [uploading, setUploading] = useState(false);
   const [post, setPost] = useState<PostRow | null>(null);
   const [caption, setCaption] = useState("");
   const [title, setTitle] = useState("");
-  const [thumbnailUrl, setThumbnailUrl] = useState<string | null>(null);
   const [style, setStyle] = useState<TextStyle>(DEFAULT_TEXT_STYLE);
-  const [pickerOpen, setPickerOpen] = useState(false);
-  const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -63,7 +54,7 @@ export function EditPostDialog({ postId, open, onClose, onSaved }: Props) {
     setLoading(true);
     supabase
       .from("posts")
-      .select("id,user_id,media_type,media_url,caption,title,thumbnail_url,text_style")
+      .select("id,user_id,media_type,media_url,caption,title,text_style")
       .eq("id", postId)
       .maybeSingle()
       .then(({ data, error }) => {
@@ -77,7 +68,6 @@ export function EditPostDialog({ postId, open, onClose, onSaved }: Props) {
         setPost(row);
         setCaption(row.caption ?? "");
         setTitle(row.title ?? "");
-        setThumbnailUrl(row.thumbnail_url ?? null);
         setStyle(resolveStyle(row.text_style));
         setLoading(false);
       });
@@ -91,44 +81,6 @@ export function EditPostDialog({ postId, open, onClose, onSaved }: Props) {
   const isOwner = !!user && !!post && user.id === post.user_id;
   const isText = post?.media_type === "text";
 
-  const uploadThumbFile = async (file: File) => {
-    if (!user) return;
-    setUploading(true);
-    const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
-    const path = `${user.id}/thumbnails/${postId}-${Date.now()}.${ext}`;
-    const { error } = await supabase.storage
-      .from("media")
-      .upload(path, file, { upsert: true, contentType: file.type });
-    if (error) {
-      toast.error(t("media.uploadFailed"));
-      setUploading(false);
-      return;
-    }
-    const verdict = await moderateMedia({ bucket: "media", path, mediaType: "image", surface: "thumbnail" });
-    if (!verdict.safe) {
-      toast.error(
-        t("media.thumbnailRejected", { reason: verdict.reason ?? t("media.inappropriate") }),
-        { duration: 6000 },
-      );
-      setUploading(false);
-      return;
-    }
-    const { data } = supabase.storage.from("media").getPublicUrl(path);
-    setThumbnailUrl(data.publicUrl);
-    setUploading(false);
-  };
-
-  const handleThumbnailChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file) return;
-    if (!file.type.startsWith("image/")) {
-      toast.error(t("media.pickImage"));
-      return;
-    }
-    await uploadThumbFile(file);
-  };
-
   const handleSave = async () => {
     if (!isOwner || !post) return;
     setSaving(true);
@@ -136,9 +88,6 @@ export function EditPostDialog({ postId, open, onClose, onSaved }: Props) {
       caption: caption.trim() || null,
       title: title.trim() || null,
     };
-    if (post.media_type === "video") {
-      updates.thumbnail_url = thumbnailUrl;
-    }
     if (isText) {
       updates.text_style = style as never;
     }
@@ -165,7 +114,7 @@ export function EditPostDialog({ postId, open, onClose, onSaved }: Props) {
         </button>
         <button
           onClick={handleSave}
-          disabled={saving || uploading || !isOwner || loading}
+          disabled={saving || !isOwner || loading}
           className="text-xl font-semibold text-slate-900 active:opacity-60 disabled:opacity-40"
         >
           {saving ? t("common.saving") : t("common.save")}
@@ -323,76 +272,11 @@ export function EditPostDialog({ postId, open, onClose, onSaved }: Props) {
                 />
               </div>
 
-              {post?.media_type === "video" && (
-                <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1">
-                    {t("media.thumbnail")}
-                  </label>
-                  <div className="flex items-center gap-3">
-                    <div className="h-20 w-20 rounded-lg bg-slate-100 overflow-hidden flex items-center justify-center border border-slate-200">
-                      {thumbnailUrl ? (
-                        <img
-                          src={thumbnailUrl}
-                          alt=""
-                          className="h-full w-full object-cover"
-                        />
-                      ) : (
-                        <span className="text-[10px] text-slate-400">{t("media.noImage")}</span>
-                      )}
-                    </div>
-                    <div className="flex flex-col gap-2">
-                      {post?.media_url && (
-                        <button
-                          onClick={() => setPickerOpen(true)}
-                          disabled={uploading}
-                          className="inline-flex items-center gap-2 text-sm font-semibold text-white bg-emerald-600 px-3 py-1.5 rounded-lg active:scale-95 disabled:opacity-50"
-                        >
-                          <Film className="h-4 w-4" />
-                          {t("media.pickVideoFrame")}
-                        </button>
-                      )}
-                      <button
-                        onClick={() => fileRef.current?.click()}
-                        disabled={uploading}
-                        className="inline-flex items-center gap-2 text-sm font-semibold text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-lg active:scale-95 disabled:opacity-50"
-                      >
-                        <Upload className="h-4 w-4" />
-                        {uploading ? t("common.uploading") : t("media.uploadImage")}
-                      </button>
-                      {thumbnailUrl && (
-                        <button
-                          onClick={() => setThumbnailUrl(null)}
-                          className="text-xs text-rose-600 font-semibold text-left"
-                        >
-                          {t("common.remove")}
-                        </button>
-                      )}
-                    </div>
-                    <input
-                      ref={fileRef}
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      onChange={handleThumbnailChange}
-                    />
-                  </div>
-                </div>
-              )}
             </div>
           )}
         </div>
       )}
 
-      {post?.media_url && post.media_type === "video" && (
-        <VideoThumbnailPicker
-          videoSrc={post.media_url}
-          open={pickerOpen}
-          onClose={() => setPickerOpen(false)}
-          onPick={(file) => {
-            void uploadThumbFile(file);
-          }}
-        />
-      )}
     </div>
   );
 }

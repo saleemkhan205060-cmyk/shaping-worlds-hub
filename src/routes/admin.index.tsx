@@ -5,7 +5,7 @@ import { getDashboardStats } from "@/lib/admin.functions";
 import { useAuth } from "@/hooks/use-auth";
 import { Card } from "@/components/admin/AdminLayout";
 import {
-  Users, FileText, Video, Image as ImageIcon, MessageSquare, Heart,
+  Users, FileText, Image as ImageIcon, MessageSquare, Heart,
   Flag, ThumbsUp, Eye, EyeOff, Ban, ShieldOff,
 } from "lucide-react";
 
@@ -54,7 +54,6 @@ function DashboardPage() {
           <StatCard icon={Users} label="Total Users" value={data.totalUsers} accent="bg-indigo-500" />
           <StatCard icon={Eye} label="Active (7d)" value={data.activeUsers} accent="bg-emerald-500" />
           <StatCard icon={FileText} label="Total Posts" value={data.totalPosts} accent="bg-blue-500" />
-          <StatCard icon={Video} label="Videos" value={data.totalVideos} accent="bg-rose-500" />
           <StatCard icon={ImageIcon} label="Photos" value={data.totalPhotos} accent="bg-amber-500" />
           <StatCard icon={MessageSquare} label="Comments" value={data.totalComments} accent="bg-purple-500" />
           <StatCard icon={ThumbsUp} label="Likes" value={data.totalLikes} accent="bg-pink-500" />

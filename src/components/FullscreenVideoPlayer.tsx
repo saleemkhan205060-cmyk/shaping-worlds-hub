@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { FullscreenContext } from "@/components/Layout";
 import { useHistoryBackClose } from "@/hooks/use-history-back-close";
 import { useProfileDirectory } from "@/hooks/use-profile-directory";
@@ -9,20 +9,14 @@ import {
   MessageCircle,
   Plus,
   Share2,
-  Play,
-  Volume2,
-  VolumeX,
   MoreVertical,
-  Film,
   Pencil,
   Flag,
   Trash2,
 } from "lucide-react";
 import { EditPostDialog } from "@/components/EditPostDialog";
-import { VideoThumbnailPicker } from "@/components/VideoThumbnailPicker";
 import { Link } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
-import { moderateMedia } from "@/lib/moderation-bridge";
 import { useAuth } from "@/hooks/use-auth";
 import { toast } from "sonner";
 import { CommentsSheet } from "@/components/CommentsSheet";
@@ -46,7 +40,7 @@ export type FsItem = {
   id: string;
   user_id?: string | null;
   media_url: string;
-  media_type: "image" | "video";
+  media_type: "image";
   caption: string | null;
   created_at: string;
   thumbnail_url?: string | null;
@@ -98,54 +92,11 @@ export function FullscreenVideoPlayer({
   }, [setMediaFullscreen]);
   const initialActiveId = items[startIndex]?.id ?? "";
   const containerRef = useRef<HTMLDivElement>(null);
-  const videoRefs = useRef<Record<string, HTMLVideoElement | null>>({});
-  const activeIdRef = useRef(initialActiveId);
-  const userMutedRef = useRef(false);
-  const ignoreNextVideoClickRef = useRef(false);
   const [activeId, setActiveId] = useState(initialActiveId);
-  const [muted, setMuted] = useState(false);
-  const [paused, setPaused] = useState(false);
-  const [showControls, setShowControls] = useState(false);
   const [moreOpenFor, setMoreOpenFor] = useState<string | null>(null);
   const [shareItem, setShareItem] = useState<FsItem | null>(null);
-  const [thumbPickFor, setThumbPickFor] = useState<FsItem | null>(null);
   const [editFor, setEditFor] = useState<FsItem | null>(null);
   const activeIndex = Math.max(0, items.findIndex((item) => item.id === activeId));
-
-  const saveThumbnail = useCallback(
-    async (item: FsItem, file: File, previewUrl: string) => {
-      if (!user) return;
-      try {
-        const path = `${user.id}/thumbs/${Date.now()}.jpg`;
-        const { error: upErr } = await supabase.storage.from("media").upload(path, file, {
-          contentType: "image/jpeg",
-        });
-        if (upErr) throw upErr;
-        const verdict = await moderateMedia({ bucket: "media", path, mediaType: "image", surface: "thumbnail" });
-        if (!verdict.safe) {
-          toast.error(
-            t("media.thumbnailRejected", { reason: verdict.reason ?? t("media.inappropriate") }),
-            { duration: 6000 },
-          );
-          return;
-        }
-        const url = supabase.storage.from("media").getPublicUrl(path).data.publicUrl;
-        const { error: updErr } = await supabase
-          .from("posts")
-          .update({ thumbnail_url: url } as any)
-          .eq("id", item.id);
-        if (updErr) throw updErr;
-        item.thumbnail_url = url;
-        toast.success(t("player.thumbUpdated"));
-      } catch (e) {
-        console.error(e);
-        toast.error(t("player.thumbFailed"));
-      } finally {
-        URL.revokeObjectURL(previewUrl);
-      }
-    },
-    [user, t],
-  );
 
   // Social state
   const [likeCounts, setLikeCounts] = useState<Record<string, number>>({});
@@ -154,42 +105,11 @@ export function FullscreenVideoPlayer({
   const [commentsOpenFor, setCommentsOpenFor] = useState<string | null>(null);
   const { profiles, ensureProfiles } = useProfileDirectory();
 
-  const playWithCurrentSoundPreference = useCallback((id: string, reset = false) => {
-    const v = videoRefs.current[id];
-    if (!v) return;
-    if (reset) v.currentTime = 0;
-    v.volume = 1;
-    v.muted = userMutedRef.current;
-    v.play().catch(() => {
-      if (!userMutedRef.current) {
-        // Browser blocked sound autoplay. Keep the speaker preference ON,
-        // but allow muted autoplay until the next user touch unlocks sound.
-        v.muted = true;
-        v.play().catch(() => {});
-      }
-    });
-  }, []);
-
-  const setSoundMuted = useCallback(
-    (nextMuted: boolean) => {
-      userMutedRef.current = nextMuted;
-      setMuted(nextMuted);
-      Object.values(videoRefs.current).forEach((v) => {
-        if (!v) return;
-        v.muted = nextMuted;
-        v.volume = 1;
-      });
-      if (!nextMuted) playWithCurrentSoundPreference(activeIdRef.current);
-    },
-    [playWithCurrentSoundPreference],
-  );
-
   // Lock body scroll & scroll to start index
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
     const targetId = items[startIndex]?.id ?? "";
-    activeIdRef.current = targetId;
     setActiveId(targetId);
     const target = el.children[startIndex] as HTMLElement | undefined;
     if (target) el.scrollTo({ top: target.offsetTop, behavior: "instant" as ScrollBehavior });
@@ -239,53 +159,23 @@ export function FullscreenVideoPlayer({
     ensureProfiles(items.map((i) => i.user_id));
   }, [items, ensureProfiles]);
 
-  // Observe which video is in view -> autoplay it, pause the rest
+  // Track the visible photo for nearby mounting and its action menu.
   useEffect(() => {
     const root = containerRef.current;
     if (!root) return;
     const io = new IntersectionObserver(
       (entries) => {
-        entries.forEach((e) => {
-          const id = (e.target as HTMLElement).dataset.id!;
-          const v = videoRefs.current[id];
-          if (e.isIntersecting && e.intersectionRatio > 0.6) {
-          setActiveId(id);
-          activeIdRef.current = id;
-         setPaused(false);
-         playWithCurrentSoundPreference(id);
-         } else {
-         v?.pause();
-        }
+        entries.forEach((entry) => {
+          if (entry.isIntersecting && entry.intersectionRatio > 0.6) {
+            setActiveId((entry.target as HTMLElement).dataset.id ?? "");
+          }
         });
       },
       { root, threshold: [0, 0.6, 1] },
     );
-    Array.from(root.children).forEach((c) => io.observe(c));
+    Array.from(root.children).forEach((child) => io.observe(child));
     return () => io.disconnect();
-  }, [items.length, playWithCurrentSoundPreference]);
-
-  // On the first real touch/click in the player, unlock sound without changing the user's ON preference.
-  useEffect(() => {
-    const root = containerRef.current;
-    if (!root) return;
-    const removeUnlockListeners = () => {
-      root.removeEventListener("pointerdown", handler);
-    };
-    const handler = () => {
-      removeUnlockListeners();
-      if (userMutedRef.current) return;
-      ignoreNextVideoClickRef.current = true;
-      setSoundMuted(false);
-      window.setTimeout(() => {
-        ignoreNextVideoClickRef.current = false;
-      }, 350);
-    };
-    // One bubbling passive listener is enough. Capture-phase pointer/click/touch
-    // listeners ran before close and playback controls and could make the first
-    // tap in Android WebView appear frozen while audio was being resumed.
-    root.addEventListener("pointerdown", handler, { once: true, passive: true });
-    return removeUnlockListeners;
-  }, [setSoundMuted]);
+  }, [items.length]);
 
   // Esc to close
   useEffect(() => {
@@ -295,24 +185,6 @@ export function FullscreenVideoPlayer({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
-
-  const togglePlay = (id: string) => {
-    if (ignoreNextVideoClickRef.current) {
-      ignoreNextVideoClickRef.current = false;
-      return;
-    }
-    const v = videoRefs.current[id];
-    if (!v) return;
-    if (v.paused) {
-      playWithCurrentSoundPreference(id);
-      setPaused(false);
-    } else {
-      v.pause();
-      setPaused(true);
-    }
-    setShowControls(true);
-    setTimeout(() => setShowControls(false), 900);
-  };
 
   const toggleLike = async (postId: string) => {
     if (!user) {
@@ -468,20 +340,6 @@ setTimeout(() => {
               >
                 {!shouldMountMedia ? (
                   <div className="h-full w-full bg-black" aria-hidden="true" />
-                ) : it.media_type === "video" ? (
-                  <video
-                    ref={(el) => {
-                      videoRefs.current[it.id] = el;
-                    }}
-                    src={it.media_url}
-                    poster={it.thumbnail_url ?? undefined}
-                    className="h-full w-full object-cover"
-                    loop
-                    playsInline
-                    muted={muted}
-                    preload={isActive ? "metadata" : "none"}
-                    onClick={() => togglePlay(it.id)}
-                  />
                 ) : (
                   <img
                     src={it.media_url}
@@ -490,26 +348,6 @@ setTimeout(() => {
                   />
                 )}
               </MediaActions>
-
-              {isActive && paused && it.media_type === "video" && (
-                <button
-                  onClick={() => togglePlay(it.id)}
-                  className="absolute inset-0 flex items-center justify-center z-10"
-                  aria-label={t("player.play")}
-                >
-                  <span className="h-20 w-20 rounded-full bg-black/50 flex items-center justify-center">
-                    <Play className="h-10 w-10 text-white fill-white" />
-                  </span>
-                </button>
-              )}
-
-              {isActive && showControls && !paused && it.media_type === "video" && (
-                <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                  <span className="h-16 w-16 rounded-full bg-black/40 flex items-center justify-center animate-in fade-in zoom-in">
-                    <Play className="h-8 w-8 text-white fill-white" />
-                  </span>
-                </div>
-              )}
 
               <div className="absolute inset-x-0 bottom-0 p-5 pb-10 bg-gradient-to-t from-black/80 via-black/30 to-transparent text-white pointer-events-none">
                 {it.caption && (
@@ -622,22 +460,6 @@ setTimeout(() => {
                     <>
                       <div className="fixed inset-0 z-10" onClick={() => setMoreOpenFor(null)} />
                       <div className="absolute right-0 mt-1 min-w-[140px] bg-black/80 backdrop-blur-md rounded-xl py-1 z-20 shadow-xl">
-                        {it.media_type === "video" && (
-                          <button
-                            onClick={() => {
-                              setSoundMuted(!userMutedRef.current);
-                              setMoreOpenFor(null);
-                            }}
-                            className="w-full flex items-center gap-3 px-4 py-2.5 text-white text-sm font-medium hover:bg-white/10 active:bg-white/15"
-                          >
-                            {muted ? (
-                              <VolumeX className="h-5 w-5" />
-                            ) : (
-                              <Volume2 className="h-5 w-5" />
-                            )}
-                            {muted ? t("player.unmute") : t("player.mute")}
-                          </button>
-                        )}
                         {user?.id && user.id === it.user_id && (
                           <button
                             onClick={() => {
@@ -687,18 +509,6 @@ setTimeout(() => {
           title={shareItem.caption ?? t("player.shareTitle")}
           text={shareItem.caption ?? t("player.shareText")}
           url={shareItem.user_id ? buildShareUrl(`/u/${shareItem.user_id}`) : buildShareUrl("/")}
-        />
-      )}
-      {thumbPickFor && (
-        <VideoThumbnailPicker
-          videoSrc={thumbPickFor.media_url}
-          open={!!thumbPickFor}
-          onClose={() => setThumbPickFor(null)}
-          onPick={(file, previewUrl) => {
-            const item = thumbPickFor;
-            setThumbPickFor(null);
-            void saveThumbnail(item, file, previewUrl);
-          }}
         />
       )}
       {editFor && (
