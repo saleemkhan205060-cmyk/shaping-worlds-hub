@@ -1306,7 +1306,7 @@ export function HomeFeed() {
                     <span
                   className={`flex h-9 w-9 items-center justify-center rounded-full border-2 transition-all duration-200 ${
                  isLiked
-               ? "border-white bg-white/15 scale-110"
+               ? "border-white bg-white scale-110"
             : "border-transparent"
             }`}
           >
