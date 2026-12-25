@@ -1304,18 +1304,20 @@ export function HomeFeed() {
                     aria-label={isLiked ? t("feed.unlike") : t("feed.like")}
                   >
                     <span
-                  className={`flex h-9 w-9 items-center justify-center rounded-full border-2 transition-all duration-200 ${
-                 isLiked
-               ? "border-white bg-transparent scale-110"
-            : "border-transparent"
-            }`}
-          >
-           <Heart
+                className={`flex h-9 w-9 items-center justify-center rounded-full border-2 transition-all duration-200 ${
+               isLiked
+              ? "border-[#7CFF3B] bg-transparent scale-110"
+           : "border-transparent"
+              }`}
+              >
+              <Heart
             className={`h-6 w-6 transition-all duration-200 ${
-             isLiked ? "fill-rose-500 text-rose-500" : ""
-                }`}
-                />
-                  </span>
+            isLiked
+        ? "fill-rose-500 text-rose-500 [stroke:white] [stroke-width:3]"
+            : ""
+             }`}
+              />
+                 </span>
                     <span className="text-[11px] font-semibold tabular-nums">{likeCounts[p.id] ?? 0}</span>
                   </button>
                   <button
