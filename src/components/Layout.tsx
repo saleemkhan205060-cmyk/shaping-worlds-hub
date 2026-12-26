@@ -523,9 +523,14 @@ export function Layout({
                 <span className="mr-2 h-4 w-4 shrink-0" />
                 Articles & Guides
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => navigate({ to: "/about" })}>
+                  <DropdownMenuItem onClick={() => navigate({ to: "/privacy" })}>
                    <span className="mr-2 h-4 w-4 shrink-0" />
-                    About Us
+                    Privacy Policy
+                    </DropdownMenuItem>
+
+                    <DropdownMenuItem onClick={() => navigate({ to: "/about" })}>
+                    <span className="mr-2 h-4 w-4 shrink-0" />
+                     About VIP Life
                    </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => setLangOpen(true)}>
                   <Languages className="h-4 w-4 mr-2" /> {t("menu.language")}
