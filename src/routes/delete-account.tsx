@@ -67,6 +67,7 @@ function DeleteAccountPage() {
           <li>{t("deleteAccount.deleted2")}</li>
           <li>{t("deleteAccount.deleted3")}</li>
           <li>{t("deleteAccount.deleted4")}</li>
+          <li>{t("deleteAccount.deletedCoins")}</li>
         </ul>
 
         <h2 className={heading}>{t("deleteAccount.keptTitle")}</h2>

@@ -79,4 +79,6 @@
 - [x] Admin Panel "VIP Coins" page with General, Rewards, Packages, Spend, Wallets and Transactions tabs; admin-only server functions; adjustments logged with admin ID, amount and reason.
 - [ ] Member-facing earning (daily claim, referral links, post rewards) and spending (gifts, boosts, VIP features): not built; each needs the owner's approval and, for Android, a new release.
 - [ ] Coin purchases: locked until payment integration and Google Play Billing compliance are reviewed.
-- [ ] One real admin adjustment from the Admin Panel has not been made (checks intercepted every save so no member's balance changed).
+- [x] Signed-in temporary non-admin is redirected Home; actual coin configuration, wallet and transaction reads and adjustment requests refuse that member with an admin-only error.
+- [x] Account deletion page clearly explains permanent deletion of the VIP Coins balance and transaction history; verified in the running preview.
+- [x] Real Admin Panel +1 credit and -1 reversal on a temporary test account verified in the ledger and audit logs; removed only the temporary profile and two test audit records. Final counts: 0 wallets, transactions and adjustment logs; system OFF, purchases OFF, all rewards 0 and disabled.

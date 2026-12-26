@@ -75,6 +75,7 @@ export const accountEnglish = {
   "deleteAccount.deleted2": "Your posts, photos, videos, comments, likes, shares and Marketplace products.",
   "deleteAccount.deleted3": "Your private messages, sent and received, and the photos, videos, voice notes and documents you uploaded.",
   "deleteAccount.deleted4": "Your follows, blocks, notification tokens, age confirmation and email delivery records.",
+  "deleteAccount.deletedCoins": "Your VIP Coins wallet, including its entire balance and transaction history, is permanently deleted with your account. VIP Coins are virtual and non-cashable: they cannot be withdrawn as cash or transferred to another user.",
   "deleteAccount.keptTitle": "What is kept",
   "deleteAccount.kept1": "Reports you filed about posts or products are kept for safety review, with your account ID removed so they no longer identify you.",
   "deleteAccount.kept2": "If emails to your address bounced or you unsubscribed, that email address stays on a do-not-email list. It is used only to make sure VIP Life never emails that address again.",

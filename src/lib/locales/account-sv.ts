@@ -76,6 +76,7 @@ export const accountSwedish = {
   "deleteAccount.deleted2": "Dina inlägg, foton, videor, kommentarer, gilla-markeringar, delningar och Marketplace-produkter.",
   "deleteAccount.deleted3": "Dina privata meddelanden, skickade och mottagna, samt de foton, videor, röstmeddelanden och dokument du har laddat upp.",
   "deleteAccount.deleted4": "Dina följningar, blockeringar, aviseringstoken, åldersbekräftelse och uppgifter om e-postleverans.",
+  "deleteAccount.deletedCoins": "Din VIP Coins-plånbok, inklusive hela saldot och transaktionshistoriken, raderas permanent tillsammans med ditt konto. VIP Coins är virtuella och kan inte lösas in mot pengar: de kan inte tas ut som pengar eller överföras till en annan användare.",
   "deleteAccount.keptTitle": "Vad som sparas",
   "deleteAccount.kept1": "Anmälningar du har gjort om inlägg eller produkter sparas för säkerhetsgranskning, men ditt konto-ID tas bort så att de inte längre identifierar dig.",
   "deleteAccount.kept2": "Om e-post till din adress har studsat eller om du har avregistrerat dig finns adressen kvar på en lista över adresser som inte ska få e-post. Den används bara för att VIP Life aldrig ska skicka e-post till adressen igen.",
