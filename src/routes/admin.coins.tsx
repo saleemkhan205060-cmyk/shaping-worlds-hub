@@ -151,7 +151,7 @@ function CoinsPage() {
       ) : tab === "general" ? (
         <GeneralTab settings={config.data.settings} totals={config.data.totals} />
       ) : tab === "rewards" ? (
-        <RewardsTab settings={config.data.settings} rewards={config.data.rewards} />
+        <RewardsTab rewards={config.data.rewards} />
       ) : tab === "packages" ? (
         <PackagesTab packages={config.data.packages} />
       ) : (
@@ -308,6 +308,20 @@ function RewardRow({ reward }: { reward: Reward }) {
           {m.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Save
         </button>
       </div>
+    </div>
+  );
+}
+
+function RewardsTab({ rewards }: { rewards: Reward[] }) {
+  return (
+    <div className="space-y-3">
+      {rewards.length === 0 ? (
+        <p className="text-sm text-slate-500">No activity rewards found.</p>
+      ) : (
+        rewards.map((reward) => (
+          <RewardRow key={reward.key} reward={reward} />
+        ))
+      )}
     </div>
   );
 }
