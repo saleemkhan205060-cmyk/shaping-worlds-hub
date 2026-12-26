@@ -520,9 +520,11 @@ export function Layout({
                 <Settings className="h-4 w-4 mr-2" /> Account Settings
                  </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => navigate({ to: "/articles" })}>
+                <span className="mr-2 h-4 w-4 shrink-0" />
                 Articles & Guides
-                 </DropdownMenuItem>
+                  </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => navigate({ to: "/about" })}>
+                   <span className="mr-2 h-4 w-4 shrink-0" />
                     About Us
                    </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => setLangOpen(true)}>
