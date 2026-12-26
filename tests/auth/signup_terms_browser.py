@@ -35,15 +35,36 @@ async def main():
                 await expect(page.get_by_role('button', name='Sign in', exact=True)).to_be_visible()
                 await expect(page.get_by_role('button', name='Forgot password?', exact=True)).to_be_visible()
                 await expect(page.get_by_role('button', name='Next', exact=True)).to_have_count(0)
+                for label in ('Full Name', 'Age', 'Gender', 'Country'):
+                    await expect(page.get_by_label(label, exact=True)).to_have_count(0)
                 await page.get_by_role('button', name='Create an account', exact=True).click()
                 await expect(page.get_by_role('heading', name='Create your account', exact=True)).to_be_visible()
                 if native:
                     # The actual Android bundle is client-rendered, not SSR. Enable
                     # native detection only after website hydration in this simulation.
                     await page.evaluate("window.Capacitor.isNativePlatform = () => true; window.Capacitor.getPlatform = () => 'android';")
-                await page.get_by_placeholder('Display name', exact=True).fill('Signup Test')
+                full_name = page.get_by_label('Full Name', exact=True)
+                age = page.get_by_label('Age', exact=True)
+                gender = page.get_by_label('Gender', exact=True)
+                country = page.get_by_label('Country', exact=True)
+                await expect(full_name).to_be_visible()
+                field_order = await page.locator('form input, form select').evaluate_all("(elements) => elements.map((element) => element.getAttribute('aria-label') || element.getAttribute('placeholder'))")
+                assert field_order == ['Full Name', 'Age', 'Gender', 'Country', 'Email', 'Password (min 6 chars)']
+                await expect(age).to_have_attribute('min', '18')
+                await expect(age).to_have_attribute('max', '100')
+                await full_name.fill('Signup Test')
+                await age.fill('17')
+                await gender.select_option('Male')
+                await country.fill('Saudi Arabia')
                 await page.get_by_placeholder('Email', exact=True).fill('signup-test@example.com')
                 await page.get_by_placeholder('Password (min 6 chars)', exact=True).fill('Example-password-42')
+                await page.get_by_role('button', name='Next', exact=True).click()
+                await expect(page.get_by_role('heading', name='Terms & Conditions', exact=True)).to_have_count(0)
+                await age.fill('101')
+                await page.get_by_role('button', name='Next', exact=True).click()
+                await expect(page.get_by_role('heading', name='Terms & Conditions', exact=True)).to_have_count(0)
+                await age.fill('24')
+                await page.screenshot(path=str(Path(__file__).parent / ('android-signup.png' if native else 'website-signup.png')))
                 await page.get_by_role('button', name='Next', exact=True).click()
                 await expect(page.get_by_role('heading', name='Terms & Conditions', exact=True)).to_be_visible()
                 article = page.get_by_test_id('signup-terms-text')
@@ -69,7 +90,10 @@ async def main():
                 await agreement.uncheck()
                 await expect(create).to_be_disabled()
                 await page.get_by_role('button', name='Back to Sign Up', exact=True).click()
-                await expect(page.get_by_placeholder('Display name', exact=True)).to_have_value('Signup Test')
+                await expect(full_name).to_have_value('Signup Test')
+                await expect(age).to_have_value('24')
+                await expect(gender).to_have_value('Male')
+                await expect(country).to_have_value('Saudi Arabia')
                 await expect(page.get_by_placeholder('Email', exact=True)).to_have_value('signup-test@example.com')
                 await expect(page.get_by_placeholder('Password (min 6 chars)', exact=True)).to_have_value('Example-password-42')
                 await page.get_by_role('button', name='Next', exact=True).click()
@@ -83,6 +107,9 @@ async def main():
                 assert sent['email'] == 'signup-test@example.com'
                 assert sent['password'] == 'Example-password-42'
                 assert sent['data']['display_name'] == 'Signup Test'
+                assert sent['data']['age'] == 24
+                assert sent['data']['gender'] == 'Male'
+                assert sent['data']['country'] == 'Saudi Arabia'
                 assert not errors, errors
                 await page.screenshot(path=str(Path(__file__).parent / ('android.png' if native else 'website.png')))
                 print(f'PASS {"Android simulation" if native else "website"}: Sign In controls preserved; full Terms; acceptance gating; Back preserves details; only accepted signup request; no real account created; no page errors')
@@ -100,6 +127,10 @@ async def main():
             await page.get_by_role('button', name='Create an account', exact=True).click()
             await expect(page.get_by_role('heading', name='Create your account', exact=True)).to_be_visible()
             await page.evaluate("window.Capacitor.isNativePlatform = () => true; window.Capacitor.getPlatform = () => 'android';")
+            await page.get_by_label('Full Name', exact=True).fill('Signup Test')
+            await page.get_by_label('Age', exact=True).fill('24')
+            await page.get_by_label('Gender', exact=True).select_option('Female')
+            await page.get_by_label('Country', exact=True).fill('Pakistan')
             await page.get_by_placeholder('Email', exact=True).fill('signup-test@example.com')
             await page.get_by_placeholder('Password (min 6 chars)', exact=True).fill('Example-password-42')
             await page.get_by_role('button', name='Next', exact=True).click()

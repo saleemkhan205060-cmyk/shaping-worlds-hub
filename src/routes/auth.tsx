@@ -36,6 +36,9 @@ function AuthPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
+  const [age, setAge] = useState("");
+  const [gender, setGender] = useState("");
+  const [country, setCountry] = useState("");
   const [busy, setBusy] = useState(false);
   const [agreedTerms, setAgreedTerms] = useState(false);
   const [termsOpen, setTermsOpen] = useState(false);
@@ -134,7 +137,12 @@ function AuthPage() {
             password,
             options: {
               emailRedirectTo: `${getOAuthRedirectOrigin()}/`,
-              data: { display_name: displayName || email.split("@")[0] },
+              data: {
+                display_name: displayName || email.split("@")[0],
+                age: Number(age),
+                gender,
+                country: country.trim(),
+              },
             },
           });
         if (error) throw error;
@@ -296,12 +304,53 @@ function AuthPage() {
 
         <form onSubmit={onSubmit} className="space-y-3">
           {mode === "signup" && (
-            <input
-              value={displayName}
-              onChange={(e) => setDisplayName(e.target.value)}
-              placeholder={t("auth.displayName")}
-              className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-indigo-500"
-            />
+            <>
+              <input
+                required
+                maxLength={100}
+                autoComplete="name"
+                aria-label="Full Name"
+                value={displayName}
+                onChange={(e) => setDisplayName(e.target.value)}
+                placeholder="Full Name"
+                className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-indigo-500"
+              />
+              <input
+                type="number"
+                required
+                min={18}
+                max={100}
+                step={1}
+                inputMode="numeric"
+                aria-label={t("accountEdit.age")}
+                value={age}
+                onChange={(e) => setAge(e.target.value)}
+                placeholder={t("accountEdit.age")}
+                className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-indigo-500"
+              />
+              <select
+                required
+                aria-label={t("accountEdit.gender")}
+                value={gender}
+                onChange={(e) => setGender(e.target.value)}
+                className="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:border-indigo-500"
+              >
+                <option value="">{t("accountEdit.selectGender")}</option>
+                <option value="Male">{t("accountEdit.gender.male")}</option>
+                <option value="Female">{t("accountEdit.gender.female")}</option>
+              </select>
+              <input
+                type="text"
+                required
+                maxLength={100}
+                autoComplete="country-name"
+                aria-label={t("accountEdit.country")}
+                value={country}
+                onChange={(e) => setCountry(e.target.value)}
+                placeholder={t("accountEdit.country")}
+                className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-indigo-500"
+              />
+            </>
           )}
           <input
             type="email"
