@@ -169,6 +169,7 @@ type Settings = {
   referral_daily_limit: number;
 };
 type Totals = { wallets: number; totalBalance: number; totalCredited: number; totalDebited: number; transactions: number };
+type Reward = { key: string; label: string; coins: number; daily_limit: number; enabled: boolean };
 
 function useSaveSettings() {
   const qc = useQueryClient();
