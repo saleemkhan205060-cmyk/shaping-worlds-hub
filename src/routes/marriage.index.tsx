@@ -43,6 +43,7 @@ export const Route = createFileRoute("/marriage/")({
 });
 
 type MarriageRow = {
+  id: string;
   status: string;
   user_id: string;
   marriage_avatar_url: string | null;
@@ -221,7 +222,7 @@ useEffect(() => {
 
     const { data: mp } = await supabase
       .from("marriage_profiles")
-      .select("status, user_id, marriage_avatar_url, age, gender, looking_for, country, profession, marital_status, religion, about, date_of_birth, height, mother_tongue, city, living_in, nationality, education, company, income, family_type, family_values, siblings, family_location, smoking, drinking, diet, hobbies, pref_age, pref_location, pref_education, pref_profession, other_expectations, pref_income, pref_height, pref_religion, pref_city, pref_nationality, pref_marital_status")
+      .select("id, status, user_id, marriage_avatar_url, age, gender, looking_for, country, profession, marital_status, religion, about, date_of_birth, height, mother_tongue, city, living_in, nationality, education, company, income, family_type, family_values, siblings, family_location, smoking, drinking, diet, hobbies, pref_age, pref_location, pref_education, pref_profession, other_expectations, pref_income, pref_height, pref_religion, pref_city, pref_nationality, pref_marital_status")
       .order("created_at", { ascending: false })
       .limit(100);
 
@@ -231,7 +232,7 @@ useEffect(() => {
     const otherRows = rows.filter((row) => row.user_id !== user.id);
     const boosted = await fetchBoostedIds(user.id, "marriage_boost");
     const boostedRows = otherRows.filter(
-      (row) => boosted.users.has(row.user_id) || boosted.marriageProfiles.has(row.user_id),
+      (row) => boosted.users.has(row.user_id) || boosted.marriageProfiles.has(row.id),
     );
     const regularRows = otherRows.filter(
       (row) => !boosted.users.has(row.user_id) && !boosted.marriageProfiles.has(row.user_id),
