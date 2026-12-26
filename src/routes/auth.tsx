@@ -245,29 +245,6 @@ function AuthPage() {
           {mode === "signin" ? t("auth.signInHelp") : t("auth.signupHelp")}
         </p>
 
-        {mode === "signup" && (
-          <div className="mt-5">
-            <label className="flex items-start gap-2 text-sm text-slate-800 select-none cursor-pointer bg-amber-50 border-2 border-amber-300 rounded-xl p-3 shadow-sm">
-              <input
-                type="checkbox"
-                checked={agreedTerms}
-                onChange={(e) => setAgreedTerms(e.target.checked)}
-                className="mt-0.5 h-5 w-5 rounded border-slate-400 text-indigo-600 focus:ring-indigo-500 cursor-pointer shrink-0"
-              />
-              <span className="leading-snug">
-                {t("auth.consentBefore")}{" "}
-                <Link to="/terms" target="_blank" className="text-indigo-600 font-bold underline">
-                  {t("auth.terms")}
-                </Link>{" "}
-                {t("auth.consentAnd")}{" "}
-                <Link to="/privacy" target="_blank" className="text-indigo-600 font-bold underline">
-                  {t("account.privacy")}
-                </Link>
-              </span>
-            </label>
-          </div>
-        )}
-
         <div className={mode === "signup" ? "mt-3" : "mt-6"}>
          <div
   className={`flex items-center ${
