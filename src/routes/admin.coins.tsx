@@ -34,6 +34,7 @@ const TABS = [
   { id: "rewards", label: "Rewards" },
   { id: "packages", label: "Packages" },
   { id: "spend", label: "Spend" },
+  { id: "activity", label: "Activity" },
   { id: "wallets", label: "Wallets" },
   { id: "transactions", label: "Transactions" },
 ] as const;
@@ -160,7 +161,13 @@ function CoinsPage() {
   );
 }
 
-type Settings = { enabled: boolean; daily_login_coins: number; referral_coins: number };
+type Settings = {
+  enabled: boolean;
+  daily_login_coins: number;
+  referral_coins: number;
+  test_mode: boolean;
+  referral_daily_limit: number;
+};
 type Totals = { wallets: number; totalBalance: number; totalCredited: number; totalDebited: number; transactions: number };
 
 function useSaveSettings() {
