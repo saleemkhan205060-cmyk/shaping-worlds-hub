@@ -16,6 +16,8 @@ import { ChevronDown, Globe, Loader2 } from "lucide-react";
 import { getOAuthRedirectOrigin } from "@/lib/oauth-origin";
 import { useI18n } from "@/lib/i18n";
 import { SignupTermsScreen } from "@/components/SignupTermsScreen";
+import { SearchablePicker } from "@/components/SearchablePicker";
+import { COUNTRIES } from "@/lib/picker-options";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({ meta: [
@@ -116,6 +118,10 @@ function AuthPage() {
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (mode === "signup") {
+      if (!country) {
+        toast.error(t("accountEdit.selectCountry"));
+        return;
+      }
       setSignupAccepted(false);
       setTermsOpen(true);
       return;
@@ -315,19 +321,21 @@ function AuthPage() {
                 placeholder="Full Name"
                 className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-indigo-500"
               />
-              <input
-                type="number"
-                required
-                min={18}
-                max={100}
-                step={1}
-                inputMode="numeric"
-                aria-label={t("accountEdit.age")}
-                value={age}
-                onChange={(e) => setAge(e.target.value)}
-                placeholder={t("accountEdit.age")}
-                className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-indigo-500"
-              />
+              <div className="relative">
+                <select
+                  required
+                  aria-label={t("accountEdit.age")}
+                  value={age}
+                  onChange={(e) => setAge(e.target.value)}
+                  className="w-full appearance-none rounded-xl border border-slate-200 bg-white px-4 py-2.5 pr-10 text-sm focus:outline-none focus:border-indigo-500"
+                >
+                  <option value="">{t("accountEdit.age")}</option>
+                  {Array.from({ length: 83 }, (_, index) => index + 18).map((option) => (
+                    <option key={option} value={option}>{option}</option>
+                  ))}
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              </div>
               <select
                 required
                 aria-label={t("accountEdit.gender")}
@@ -339,16 +347,14 @@ function AuthPage() {
                 <option value="Male">{t("accountEdit.gender.male")}</option>
                 <option value="Female">{t("accountEdit.gender.female")}</option>
               </select>
-              <input
-                type="text"
-                required
-                maxLength={100}
-                autoComplete="country-name"
-                aria-label={t("accountEdit.country")}
+              <SearchablePicker
                 value={country}
-                onChange={(e) => setCountry(e.target.value)}
-                placeholder={t("accountEdit.country")}
-                className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-indigo-500"
+                onChange={setCountry}
+                options={COUNTRIES}
+                placeholder={t("accountEdit.selectCountry")}
+                title={t("accountEdit.country")}
+                allowCustom={false}
+                className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm flex items-center justify-between text-left focus:outline-none focus:border-indigo-500"
               />
             </>
           )}
