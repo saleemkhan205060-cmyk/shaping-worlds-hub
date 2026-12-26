@@ -997,6 +997,7 @@ export type Database = {
       }
       profile_about: {
         Row: {
+          age: number | null
           country: string
           created_at: string
           dob: string
@@ -1017,6 +1018,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          age?: number | null
           country?: string
           created_at?: string
           dob?: string
@@ -1036,6 +1038,7 @@ export type Database = {
           website?: string
         }
         Update: {
+          age?: number | null
           country?: string
           created_at?: string
           dob?: string
@@ -1215,6 +1218,7 @@ export type Database = {
     Views: {
       profile_about_public: {
         Row: {
+          age: number | null
           country: string | null
           created_at: string | null
           dob: string | null
@@ -1235,6 +1239,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          age?: number | null
           country?: string | null
           created_at?: string | null
           dob?: string | null
@@ -1254,6 +1259,7 @@ export type Database = {
           website?: string | null
         }
         Update: {
+          age?: number | null
           country?: string | null
           created_at?: string | null
           dob?: string | null
@@ -1323,6 +1329,14 @@ export type Database = {
           message: Json
           msg_id: number
           read_ct: number
+        }[]
+      }
+      signup_profile_basics: {
+        Args: { _meta: Json }
+        Returns: {
+          age: number
+          country: string
+          gender: string
         }[]
       }
     }

@@ -6,6 +6,13 @@ import { ArrowLeft, Lock, Save, Trash2, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { useI18n } from "@/lib/i18n";
+import { COUNTRIES } from "@/lib/picker-options";
+import {
+  PROFILE_AGES,
+  optionsIncluding,
+  parseProfileAge,
+  resolveProfileAge,
+} from "@/lib/profile-basics";
 
 export const Route = createFileRoute("/account-edit")({
   component: AccountEditPage,
@@ -73,7 +80,7 @@ function AccountEditPage() {
           supabase
             .from("profile_about")
             .select(
-              "dob, email, email_private, gender, languages, marital_status, education, profession, country",
+              "dob, email, email_private, gender, languages, marital_status, education, profession, country, age",
             )
             .eq("user_id", user.id)
             .maybeSingle(),
@@ -105,8 +112,15 @@ function AccountEditPage() {
         setProfession(aboutResult.data.profession ?? "");
       }
 
+      // Age lives with the profile details; an age entered earlier on the
+      // Marriage Profile is the fallback for members who have not saved since.
+      const storedAge = resolveProfileAge(
+        aboutResult.data?.age,
+        marriageResult.data?.age,
+      );
+      setAge(storedAge != null ? String(storedAge) : "");
+
       if (marriageResult.data) {
-        setAge(marriageResult.data.age?.toString() ?? "");
         setCity(marriageResult.data.city ?? "");
         setLivingIn(marriageResult.data.living_in ?? "");
         setReligion(marriageResult.data.religion ?? "");
@@ -124,16 +138,15 @@ function AccountEditPage() {
     setSaving(true);
     setSaveMessage("");
 
-    const parsedAge = age.trim() ? Number(age) : null;
+    const ageResult = parseProfileAge(age);
 
-    if (
-      parsedAge !== null &&
-      (!Number.isInteger(parsedAge) || parsedAge < 1)
-    ) {
+    if (!ageResult.ok) {
       setSaveMessage(t("accountEdit.validAge"));
       setSaving(false);
       return;
     }
+
+    const parsedAge = ageResult.age;
 
     const profileResult = await supabase
       .from("profiles")
@@ -160,6 +173,7 @@ function AccountEditPage() {
           email_private: emailVisibility === "Private",
           country: country.trim(),
           gender: gender.trim(),
+          age: parsedAge,
           languages: languages.trim(),
           marital_status: maritalStatus.trim(),
           education: education.trim(),
@@ -289,71 +303,17 @@ function AccountEditPage() {
 
                 <div className="relative">
                   <select
+                    aria-label={t("accountEdit.country")}
                     value={country}
                     onChange={(e) => setCountry(e.target.value)}
                     className="h-10 w-full appearance-none rounded-lg border border-[#19D66B]/60 bg-[#003D25] px-3 pr-9 text-sm text-white outline-none focus:border-[#7CFF3B]"
                   >
                     <option value="">{t("accountEdit.selectCountry")}</option>
-                    <option value="Afghanistan">Afghanistan</option>
-                    <option value="Albania">Albania</option>
-                    <option value="Algeria">Algeria</option>
-                    <option value="Australia">Australia</option>
-                    <option value="Austria">Austria</option>
-                    <option value="Bahrain">Bahrain</option>
-                    <option value="Bangladesh">Bangladesh</option>
-                    <option value="Belgium">Belgium</option>
-                    <option value="Brazil">Brazil</option>
-                    <option value="Canada">Canada</option>
-                    <option value="China">China</option>
-                    <option value="Denmark">Denmark</option>
-                    <option value="Egypt">Egypt</option>
-                    <option value="France">France</option>
-                    <option value="Germany">Germany</option>
-                    <option value="India">India</option>
-                    <option value="Indonesia">Indonesia</option>
-                    <option value="Iran">Iran</option>
-                    <option value="Iraq">Iraq</option>
-                    <option value="Ireland">Ireland</option>
-                    <option value="Italy">Italy</option>
-                    <option value="Japan">Japan</option>
-                    <option value="Jordan">Jordan</option>
-                    <option value="Kuwait">Kuwait</option>
-                    <option value="Lebanon">Lebanon</option>
-                    <option value="Malaysia">Malaysia</option>
-                    <option value="Morocco">Morocco</option>
-                    <option value="Nepal">Nepal</option>
-                    <option value="Netherlands">Netherlands</option>
-                    <option value="New Zealand">New Zealand</option>
-                    <option value="Nigeria">Nigeria</option>
-                    <option value="Norway">Norway</option>
-                    <option value="Oman">Oman</option>
-                    <option value="Pakistan">Pakistan</option>
-                    <option value="Palestine">Palestine</option>
-                    <option value="Philippines">Philippines</option>
-                    <option value="Poland">Poland</option>
-                    <option value="Portugal">Portugal</option>
-                    <option value="Qatar">Qatar</option>
-                    <option value="Russia">Russia</option>
-                    <option value="Saudi Arabia">Saudi Arabia</option>
-                    <option value="Singapore">Singapore</option>
-                    <option value="South Africa">South Africa</option>
-                    <option value="South Korea">South Korea</option>
-                    <option value="Spain">Spain</option>
-                    <option value="Sri Lanka">Sri Lanka</option>
-                    <option value="Sudan">Sudan</option>
-                    <option value="Sweden">Sweden</option>
-                    <option value="Switzerland">Switzerland</option>
-                    <option value="Syria">Syria</option>
-                    <option value="Thailand">Thailand</option>
-                    <option value="Tunisia">Tunisia</option>
-                    <option value="Turkey">Turkey</option>
-                    <option value="Ukraine">Ukraine</option>
-                    <option value="United Arab Emirates">
-                      United Arab Emirates
-                    </option>
-                    <option value="United Kingdom">United Kingdom</option>
-                    <option value="United States">United States</option>
-                    <option value="Yemen">Yemen</option>
+                    {optionsIncluding(COUNTRIES, country).map((name) => (
+                      <option key={name} value={name}>
+                        {name}
+                      </option>
+                    ))}
                   </select>
 
                   <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-white">
@@ -407,6 +367,7 @@ function AccountEditPage() {
 
                 <div className="relative">
                   <select
+                    aria-label={t("accountEdit.gender")}
                     value={gender}
                     onChange={(e) => setGender(e.target.value)}
                     className="h-10 w-full appearance-none rounded-lg border border-[#19D66B]/60 bg-[#003D25] px-3 pr-9 text-sm text-white outline-none focus:border-[#7CFF3B]"
@@ -428,14 +389,25 @@ function AccountEditPage() {
                   {t("accountEdit.age")}
                 </label>
 
-                <input
-                  type="number"
-                  min="1"
-                  value={age}
-                  onChange={(e) => setAge(e.target.value)}
-                  placeholder={t("accountEdit.enterAge")}
-                  className="h-10 w-full rounded-lg border border-[#19D66B]/60 bg-[#003D25] px-3 text-sm text-white outline-none placeholder:text-white/40 focus:border-[#7CFF3B]"
-                />
+                <div className="relative">
+                  <select
+                    aria-label={t("accountEdit.age")}
+                    value={age}
+                    onChange={(e) => setAge(e.target.value)}
+                    className="h-10 w-full appearance-none rounded-lg border border-[#19D66B]/60 bg-[#003D25] px-3 pr-9 text-sm text-white outline-none focus:border-[#7CFF3B]"
+                  >
+                    <option value="">{t("accountEdit.enterAge")}</option>
+                    {PROFILE_AGES.map((n) => (
+                      <option key={n} value={String(n)}>
+                        {n}
+                      </option>
+                    ))}
+                  </select>
+
+                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-white">
+                    ▼
+                  </span>
+                </div>
               </div>
 
               {/* LANGUAGE */}

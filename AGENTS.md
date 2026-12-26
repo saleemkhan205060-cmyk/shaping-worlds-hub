@@ -32,3 +32,6 @@
 - A post's files (photo or video, captured still frame, custom thumbnail) are removed only by the server through the rules in `src/lib/post-upload-cleanup.ts`: own-folder upload paths only, and only after confirming nothing uses them (`USES` in `post-upload-cleanup.server.ts` lists every table that can show a public file); any failed lookup removes nothing. A check request that got no answer is left to the per-user sweep after the grace period, because the check may still be running and about to publish.
 - `runPublishPost` checks a custom thumbnail as well as the photo or still frame, and publishes only when every picture passed; an unchecked or rejected thumbnail blocks the post.
 
+# Profile basics
+
+- Keep the Age, Gender and Country rules (age range, age fallback, dropdown lists that keep a stored value, Marriage Profile starting values) in the tested browser-safe `src/lib/profile-basics.ts`; Sign Up details reach `profile_about` only through the `handle_new_user` trigger, which must never fail account creation and never creates a Marriage Profile.

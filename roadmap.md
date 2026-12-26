@@ -60,3 +60,7 @@
 - [x] Investigate existing signup, Terms loading and Android legal requests; explain the minimal implementation.
 - [x] Add an email-signup-only full-page Terms step without changing Sign In or Google Sign-In.
 - [x] Verify acceptance gating, entered-detail preservation, legal loading and existing tests without creating a real account; website and simulated Android passed, 146 existing tests passed.
+
+## Sign Up details in Profile
+- [x] Age, Gender and Country saved to profile details at account creation, shown on Profile, editable in Edit Profile, and used as Marriage Profile starting values; 155 tests and preview checks passed.
+- [ ] Confirm with one real new email sign-up that the three values appear on the new profile (needs a real new account).

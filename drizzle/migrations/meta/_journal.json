@@ -71,6 +71,13 @@
       "when": 1797617461799,
       "tag": "0009_chat_reports_participants_only_and_attachment_pass_kinds",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798266167749,
+      "tag": "0010_profile_about_age_and_signup_sync",
+      "breakpoints": true
     }
   ]
 }

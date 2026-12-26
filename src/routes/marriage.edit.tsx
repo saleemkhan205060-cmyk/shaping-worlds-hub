@@ -4,6 +4,7 @@ import { format } from "date-fns";
 import { Layout } from "../components/Layout";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
+import { marriageBasicsFromProfile } from "@/lib/profile-basics";
 import { ArrowLeft, Calendar, Users, MapPin, Briefcase, Heart, Moon, FileText, Save, Loader2, Search, ChevronDown, Globe, GraduationCap, Wallet, CircleDollarSign } from "lucide-react";
 import { toast } from "sonner";
 import { Command, CommandInput, CommandList, CommandEmpty, CommandItem } from "@/components/ui/command";
@@ -145,17 +146,22 @@ const [prefMaritalStatus, setPrefMaritalStatus] = useState<string>("");
   useEffect(() => {
     if (!user) return;
     (async () => {
-      const [{ data: prof }, { data: mp }] = await Promise.all([
+      const [{ data: prof }, { data: mp }, { data: basics }] = await Promise.all([
         supabase.from("profiles").select("avatar_url, display_name, username").eq("id", user.id).maybeSingle(),
         supabase.from("marriage_profiles").select("*").eq("user_id", user.id).maybeSingle(),
+        supabase.from("profile_about").select("age, gender, country").eq("user_id", user.id).maybeSingle(),
       ]);
+      // Age, Gender and Country given at Sign Up or in Edit Profile fill only
+      // what this Marriage Profile does not hold yet; nothing is saved until
+      // the member saves this form.
+      const start = marriageBasicsFromProfile(mp, basics, 99);
+      setAge(start.age);
+      setGender(start.gender);
+      setCountry(start.country);
       setAvatarUrl(prof?.avatar_url ?? null);
       setDisplayName(prof?.display_name ?? prof?.username ?? "");
       if (mp) {
-        setAge(mp.age?.toString() ?? "");
-        setGender(mp.gender ?? "");
         setLookingFor(mp.looking_for ?? "");
-        setCountry(mp.country ?? "");
         setProfession(mp.profession ?? "");
         setMaritalStatus(mp.marital_status ?? "");
         setReligion(mp.religion ?? "");
