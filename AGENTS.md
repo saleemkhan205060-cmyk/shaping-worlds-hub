@@ -16,6 +16,7 @@
 
 - AdMob native ads render only in the Android shell via `src/lib/native-ad.ts`, guarded by `hasNativePlugin("AdMobNextGen")`; web/SSR never loads the plugin or renders ad spaces.
 - The ad plugin cannot move an ad (each `showNativeAd` is a new request), so request rules live in the tested `src/lib/native-ad-policy.ts`: UMP consent before `initialize`, then one request per settled, fully visible, uncovered space with a minimum interval; scroll handlers must never call `showNativeAd` directly, because that floods ad requests.
+- The AdSense web script is website-only: `__root.tsx` skips it when `VITE_NATIVE_SHELL` is set and `capacitor/index.html` never carries it, because web ads in an unregistered WebView break Google's policy. Ad failures are logged through `logAdIssue` (tag `[VIP Ads]`), never swallowed, and a failed consent check or start-up is retried on the schedule in `native-ad-policy.ts` without ever requesting an ad before consent answers.
 
 # Private chat media
 

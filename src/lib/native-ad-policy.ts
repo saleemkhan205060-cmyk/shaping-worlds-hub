@@ -54,3 +54,25 @@ export function mayRequestAd(state: {
     msUntilAdRequestAllowed(state.lastRequestAt, state.now) === 0
   );
 }
+
+/**
+ * Waits between attempts when the consent check or the ad system start-up
+ * fails: 30 seconds, 2 minutes, then every 5 minutes. A temporary failure
+ * (no connection at launch) must not switch ads off until the app is closed.
+ */
+export const AD_SETUP_RETRY_DELAYS_MS = [30_000, 120_000, 300_000] as const;
+
+/** Delay before the next attempt after `failures` failed attempts in a row. */
+export function adSetupRetryDelayMs(failures: number): number {
+  const last = AD_SETUP_RETRY_DELAYS_MS.length - 1;
+  const index = Math.min(Math.max(Math.floor(failures) - 1, 0), last);
+  return AD_SETUP_RETRY_DELAYS_MS[index] ?? 300_000;
+}
+
+/**
+ * Whether an early retry (app back in the foreground, connection back) may run
+ * now: never more often than the shortest retry delay.
+ */
+export function mayRetryAdSetupEarly(lastAttemptAt: number | null, now: number): boolean {
+  return lastAttemptAt === null || now - lastAttemptAt >= AD_SETUP_RETRY_DELAYS_MS[0];
+}

@@ -18,8 +18,10 @@ import { hasNativePlugin, isNativeShell } from "@/lib/native-plugins";
 import {
   MAX_AD_CONTENT_RATING,
   SCROLL_SETTLE_MS,
+  adSetupRetryDelayMs,
   isFullyVisible,
   mayRequestAd,
+  mayRetryAdSetupEarly,
   msUntilAdRequestAllowed,
   sameAdRect,
   type AdRect,
@@ -48,13 +50,26 @@ type AdMobNextGenApi = {
     height?: number;
   }): Promise<{ width: number; height: number }>;
   hideNativeAd(): Promise<void>;
+  addListener(eventName: string, listener: (info: unknown) => void): Promise<unknown>;
 };
+
+export type AdIssue = { at: number; stage: string; message: string };
 
 type Slot = { id: string; element: HTMLElement };
 
 const slots = new Map<string, Slot>();
+// Set only once the consent check has answered AND the ad system has started.
 let plugin: AdMobNextGenApi | null = null;
-let initPromise: Promise<boolean> | null = null;
+let api: AdMobNextGenApi | null = null;
+let setupPromise: Promise<boolean> | null = null;
+let listenersAdded = false;
+let consentAnswered = false;
+let sdkStarted = false;
+let setupFailures = 0;
+let lastSetupAttemptAt: number | null = null;
+let setupRetryTimer: ReturnType<typeof setTimeout> | undefined;
+let setupTriggersInstalled = false;
+const recentIssues: AdIssue[] = [];
 // Ads stay off until Google's consent check says they may be requested.
 let consent = { canRequestAds: false, privacyOptionsRequired: false };
 let listenerInstalled = false;
@@ -78,43 +93,180 @@ function applyConsent(result: ConsentResult | null | undefined): void {
   };
 }
 
-// Resolves to whether the plugin is ready. It must never resolve to the plugin
-// itself: a Capacitor plugin is a proxy that answers every property, so a
-// promise would call its non-existent `then()` method and fail.
-async function loadPlugin(): Promise<boolean> {
-  if (plugin) return true;
-  if (initPromise) return initPromise;
-  initPromise = (async () => {
+function describeError(error: unknown): string {
+  if (error instanceof Error) return error.message;
+  if (typeof error === "string") return error;
+  if (error && typeof error === "object") {
+    const info = error as { code?: unknown; message?: unknown };
+    const message = typeof info.message === "string" ? info.message : "";
+    const code =
+      typeof info.code === "number" || typeof info.code === "string" ? ` (code ${info.code})` : "";
+    if (message || code) return `${message || "no message"}${code}`;
+  }
+  return "unknown error";
+}
+
+/**
+ * Records a failure so it is never lost: written to the device log with a
+ * fixed tag and kept in memory. Only Google's own error text is recorded,
+ * nothing about the member.
+ */
+function logAdIssue(stage: string, error: unknown): void {
+  const issue: AdIssue = { at: Date.now(), stage, message: describeError(error) };
+  recentIssues.push(issue);
+  if (recentIssues.length > 20) recentIssues.shift();
+  console.warn(`[VIP Ads] ${stage} failed: ${issue.message}`);
+}
+
+function logAdInfo(message: string): void {
+  console.info(`[VIP Ads] ${message}`);
+}
+
+/** The most recent ad failures of this session, oldest first. */
+export function recentAdIssues(): AdIssue[] {
+  return [...recentIssues];
+}
+
+async function addAdListeners(target: AdMobNextGenApi): Promise<void> {
+  if (listenersAdded) return;
+  listenersAdded = true;
+  const listen = async (eventName: string, listener: (info: unknown) => void) => {
+    try {
+      await target.addListener(eventName, listener);
+    } catch (error) {
+      logAdIssue(`listener ${eventName}`, error);
+    }
+  };
+  await Promise.all([
+    listen("onNativeAdFailedToLoad", (info) => logAdIssue("ad load (onNativeAdFailedToLoad)", info)),
+    listen("onNativeAdFailedToShow", (info) => logAdIssue("ad show (onNativeAdFailedToShow)", info)),
+    listen("onConsentError", (info) => logAdIssue("consent (onConsentError)", info)),
+    listen("onNativeAdLoaded", () => logAdInfo("ad loaded")),
+    listen("onNativeAdImpression", () => logAdInfo("ad impression recorded")),
+  ]);
+}
+
+// One attempt: load the plugin, ask for consent, start the ad system. Each
+// step that already succeeded is kept, so a retry repeats only what failed.
+async function runSetup(): Promise<boolean> {
+  lastSetupAttemptAt = Date.now();
+  if (!api) {
     try {
       const mod = (await import("capacitor-admob-nextgen")) as unknown as {
         AdMobNextGen: AdMobNextGenApi;
       };
-      const api = mod.AdMobNextGen;
-      // 1. Consent first. Shows Google's form when one is required. If the
-      //    check fails, ads stay off for this session.
-      try {
-        applyConsent(await api.requestConsentInfo({ tagForUnderAgeOfConsent: false }));
-      } catch {
-        applyConsent(null);
-      }
-      // 2. Start the ad system with the consent gathered above.
-      await api.initialize({
+      api = mod.AdMobNextGen;
+    } catch (error) {
+      logAdIssue("plugin load", error);
+      return false;
+    }
+  }
+  const target = api;
+  await addAdListeners(target);
+
+  // 1. Consent first. Shows Google's form when one is required. No ad is ever
+  //    requested until this check has answered.
+  if (!consentAnswered) {
+    try {
+      applyConsent(await target.requestConsentInfo({ tagForUnderAgeOfConsent: false }));
+      consentAnswered = true;
+      logAdInfo(
+        `consent check answered: canRequestAds=${consent.canRequestAds}, privacyOptionsRequired=${consent.privacyOptionsRequired}`,
+      );
+    } catch (error) {
+      applyConsent(null);
+      logAdIssue("consent check (requestConsentInfo)", error);
+      return false;
+    }
+  }
+
+  // 2. Start the ad system with the consent gathered above.
+  if (!sdkStarted) {
+    try {
+      await target.initialize({
         maxAdContentRating: MAX_AD_CONTENT_RATING,
         tagForChildDirectedTreatment: false,
         tagForUnderAgeOfConsent: false,
       });
-      plugin = api;
-      return true;
-    } catch {
+      sdkStarted = true;
+      logAdInfo("ad system started");
+    } catch (error) {
+      logAdIssue("ad system start (initialize)", error);
       return false;
     }
-  })();
-  return initPromise;
+  }
+
+  plugin = target;
+  return true;
+}
+
+function scheduleSetupRetry(): void {
+  clearTimeout(setupRetryTimer);
+  const delay = adSetupRetryDelayMs(setupFailures);
+  logAdInfo(`ad setup will be retried in ${Math.round(delay / 1000)} seconds (attempt ${setupFailures} failed)`);
+  setupRetryTimer = setTimeout(() => void attemptSetup(), delay);
+}
+
+// Resolves to whether the plugin is ready. It must never resolve to the plugin
+// itself: a Capacitor plugin is a proxy that answers every property, so a
+// promise would call its non-existent `then()` method and fail.
+function attemptSetup(): Promise<boolean> {
+  if (plugin) return Promise.resolve(true);
+  if (setupPromise) return setupPromise;
+  clearTimeout(setupRetryTimer);
+  setupRetryTimer = undefined;
+  setupPromise = runSetup()
+    .catch((error: unknown) => {
+      logAdIssue("ad setup", error);
+      return false;
+    })
+    .then((ready) => {
+      setupPromise = null;
+      if (ready) {
+        setupFailures = 0;
+        // An ad space may have been waiting for setup to finish.
+        if (slots.size > 0) void onSettled();
+      } else {
+        // A temporary failure must not switch ads off for the whole session.
+        setupFailures += 1;
+        scheduleSetupRetry();
+      }
+      return ready;
+    });
+  return setupPromise;
+}
+
+/**
+ * Whether the ad system is ready. Starts the first attempt; after a failure it
+ * waits for the scheduled retry instead of hammering Google on every scroll.
+ */
+async function loadPlugin(): Promise<boolean> {
+  if (plugin) return true;
+  if (setupPromise) return setupPromise;
+  if (setupFailures > 0) return false;
+  return attemptSetup();
+}
+
+/** Coming back to the app or regaining a connection retries a failed setup early. */
+function retrySetupEarly(): void {
+  if (plugin || setupPromise || setupFailures === 0) return;
+  if (!mayRetryAdSetupEarly(lastSetupAttemptAt, Date.now())) return;
+  void attemptSetup();
+}
+
+function installSetupTriggers(): void {
+  if (setupTriggersInstalled || typeof window === "undefined") return;
+  setupTriggersInstalled = true;
+  window.addEventListener("online", retrySetupEarly);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") retrySetupEarly();
+  });
 }
 
 /** Runs the consent check at app launch. Does nothing outside the Android app. */
 export function prepareNativeAds(): void {
   if (!nativeAdsAvailable()) return;
+  installSetupTriggers();
   void loadPlugin();
 }
 
@@ -127,7 +279,13 @@ export async function adPrivacyOptionsRequired(): Promise<boolean> {
 /** Reopens Google's consent form so the user can change their choices. */
 export async function showAdPrivacyOptions(): Promise<void> {
   if (!(await loadPlugin()) || !plugin) return;
-  applyConsent(await plugin.showPrivacyOptionsForm());
+  try {
+    applyConsent(await plugin.showPrivacyOptionsForm());
+  } catch (error) {
+    // The earlier consent answer stays in force; the caller is told it failed.
+    logAdIssue("privacy choices form (showPrivacyOptionsForm)", error);
+    throw error;
+  }
   if (!consent.canRequestAds) hideAd();
 }
 
@@ -178,7 +336,7 @@ function hideAd(): void {
   }
   if (!shown) return;
   shown = null;
-  void plugin?.hideNativeAd().catch(() => {});
+  void plugin?.hideNativeAd().catch((error: unknown) => logAdIssue("ad hide (hideNativeAd)", error));
 }
 
 async function onSettled(): Promise<void> {
@@ -229,8 +387,9 @@ async function onSettled(): Promise<void> {
         if (!shownStillInPlace()) hideAd();
       }, WATCH_MS);
     }
-  } catch {
-    /* ad load failed (offline, no fill): leave the space empty */
+  } catch (error) {
+    // Offline, no fill, wrong ad unit type: the space stays empty, the reason is kept.
+    logAdIssue("ad request (showNativeAd)", error);
   } finally {
     requesting = false;
   }
