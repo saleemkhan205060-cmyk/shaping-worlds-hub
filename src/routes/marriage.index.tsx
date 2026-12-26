@@ -25,6 +25,7 @@ import { photoRejectedMessage } from "@/lib/moderation-reasons";
 import { toast } from "sonner";
 import { MarriageAlbum } from "@/components/MarriageAlbum";
 import { nativeAdsAvailable, registerNativeAdSlot } from "@/lib/native-ad";
+import { fetchBoostedIds } from "@/lib/coins-member";
 export const Route = createFileRoute("/marriage/")({
   component: MarriagePage,
   validateSearch: (s: Record<string, unknown>) =>
@@ -226,10 +227,16 @@ useEffect(() => {
 
     const rows = (mp ?? []) as MarriageRow[];
 
-    const sortedRows = [
-      ...rows.filter((row) => row.user_id === user.id),
-      ...rows.filter((row) => row.user_id !== user.id),
-    ];
+    const ownRows = rows.filter((row) => row.user_id === user.id);
+    const otherRows = rows.filter((row) => row.user_id !== user.id);
+    const boosted = await fetchBoostedIds(user.id, "marriage_boost");
+    const boostedRows = otherRows.filter(
+      (row) => boosted.users.has(row.user_id) || boosted.marriageProfiles.has(row.user_id),
+    );
+    const regularRows = otherRows.filter(
+      (row) => !boosted.users.has(row.user_id) && !boosted.marriageProfiles.has(row.user_id),
+    );
+    const sortedRows = [...ownRows, ...boostedRows, ...regularRows];
 
     const ids = sortedRows.map((row) => row.user_id);
     const profileMap: Record<string, Profile> = {};
