@@ -422,6 +422,7 @@ export type Database = {
           age: number | null
           city: string | null
           company: string | null
+          consented_at: string | null
           country: string | null
           created_at: string
           date_of_birth: string | null
@@ -469,6 +470,7 @@ export type Database = {
           age?: number | null
           city?: string | null
           company?: string | null
+          consented_at?: string | null
           country?: string | null
           created_at?: string
           date_of_birth?: string | null
@@ -515,6 +517,7 @@ export type Database = {
           age?: number | null
           city?: string | null
           company?: string | null
+          consented_at?: string | null
           country?: string | null
           created_at?: string
           date_of_birth?: string | null
@@ -998,6 +1001,7 @@ export type Database = {
       profile_about: {
         Row: {
           age: number | null
+          city: string | null
           country: string
           created_at: string
           dob: string
@@ -1007,10 +1011,12 @@ export type Database = {
           gender: string
           is_public: boolean
           languages: string
+          living_in: string | null
           marital_status: string
           mobile: string
           mobile_private: boolean
           profession: string
+          religion: string | null
           updated_at: string
           user_id: string
           user_name: string
@@ -1019,6 +1025,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           age?: number | null
+          city?: string | null
           country?: string
           created_at?: string
           dob?: string
@@ -1028,10 +1035,12 @@ export type Database = {
           gender?: string
           is_public?: boolean
           languages?: string
+          living_in?: string | null
           marital_status?: string
           mobile?: string
           mobile_private?: boolean
           profession?: string
+          religion?: string | null
           updated_at?: string
           user_id: string
           user_name?: string
@@ -1039,6 +1048,7 @@ export type Database = {
         }
         Update: {
           age?: number | null
+          city?: string | null
           country?: string
           created_at?: string
           dob?: string
@@ -1048,10 +1058,12 @@ export type Database = {
           gender?: string
           is_public?: boolean
           languages?: string
+          living_in?: string | null
           marital_status?: string
           mobile?: string
           mobile_private?: boolean
           profession?: string
+          religion?: string | null
           updated_at?: string
           user_id?: string
           user_name?: string
@@ -1219,6 +1231,7 @@ export type Database = {
       profile_about_public: {
         Row: {
           age: number | null
+          city: string | null
           country: string | null
           created_at: string | null
           dob: string | null
@@ -1228,10 +1241,12 @@ export type Database = {
           gender: string | null
           is_public: boolean | null
           languages: string | null
+          living_in: string | null
           marital_status: string | null
           mobile: string | null
           mobile_private: boolean | null
           profession: string | null
+          religion: string | null
           updated_at: string | null
           user_id: string | null
           user_name: string | null
@@ -1240,6 +1255,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           age?: number | null
+          city?: string | null
           country?: string | null
           created_at?: string | null
           dob?: string | null
@@ -1249,10 +1265,12 @@ export type Database = {
           gender?: string | null
           is_public?: boolean | null
           languages?: string | null
+          living_in?: string | null
           marital_status?: string | null
           mobile?: never
           mobile_private?: boolean | null
           profession?: string | null
+          religion?: string | null
           updated_at?: string | null
           user_id?: string | null
           user_name?: string | null
@@ -1260,6 +1278,7 @@ export type Database = {
         }
         Update: {
           age?: number | null
+          city?: string | null
           country?: string | null
           created_at?: string | null
           dob?: string | null
@@ -1269,10 +1288,12 @@ export type Database = {
           gender?: string | null
           is_public?: boolean | null
           languages?: string | null
+          living_in?: string | null
           marital_status?: string | null
           mobile?: never
           mobile_private?: boolean | null
           profession?: string | null
+          religion?: string | null
           updated_at?: string | null
           user_id?: string | null
           user_name?: string | null

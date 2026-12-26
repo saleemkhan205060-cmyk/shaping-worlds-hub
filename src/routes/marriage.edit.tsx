@@ -5,6 +5,14 @@ import { Layout } from "../components/Layout";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { marriageBasicsFromProfile } from "@/lib/profile-basics";
+import {
+  canSubmitMarriageProfile,
+  marriageConsentFields,
+  marriageListing,
+  needsMarriageConsent,
+  type MarriageProfileState,
+} from "@/lib/marriage-consent";
+import { Checkbox } from "@/components/ui/checkbox";
 import { ArrowLeft, Calendar, Users, MapPin, Briefcase, Heart, Moon, FileText, Save, Loader2, Search, ChevronDown, Globe, GraduationCap, Wallet, CircleDollarSign } from "lucide-react";
 import { toast } from "sonner";
 import { Command, CommandInput, CommandList, CommandEmpty, CommandItem } from "@/components/ui/command";
@@ -139,6 +147,10 @@ const [prefIncome, setPrefIncome] = useState<string>("");
 const [prefCity, setPrefCity] = useState<string>("");
 const [prefMaritalStatus, setPrefMaritalStatus] = useState<string>("");
   const [prefReligion, setPrefReligion] = useState<string>("");
+  // The member's saved Marriage Profile, if any. Without one, saving this
+  // form is a first submission and needs the member's explicit agreement.
+  const [existing, setExisting] = useState<MarriageProfileState>(null);
+  const [agreed, setAgreed] = useState(false);
   useEffect(() => {
     if (!authLoading && !user) navigate({ to: "/auth" });
   }, [authLoading, user, navigate]);
@@ -154,6 +166,7 @@ const [prefMaritalStatus, setPrefMaritalStatus] = useState<string>("");
       // Age, Gender and Country given at Sign Up or in Edit Profile fill only
       // what this Marriage Profile does not hold yet; nothing is saved until
       // the member saves this form.
+      setExisting(mp ? { status: mp.status, consented_at: mp.consented_at } : null);
       const start = marriageBasicsFromProfile(mp, basics, 99);
       setAge(start.age);
       setGender(start.gender);
@@ -208,12 +221,13 @@ setPrefMaritalStatus(mp.pref_marital_status ?? "");
       toast.error("Please enter a valid age (18–99).");
       return;
     }
+    const firstSubmission = needsMarriageConsent(existing);
+    if (!canSubmitMarriageProfile(existing, agreed)) {
+      toast.error("Please tick the box to agree before submitting your Marriage Profile.");
+      return;
+    }
     setSaving(true);
-    const { error } = await supabase
-      .from("marriage_profiles")
-      .upsert(
-        {
-          user_id: user.id,
+    const values = {
           age: ageNum,
           gender: gender || null,
           looking_for: lookingFor || null,
@@ -251,16 +265,33 @@ pref_income: prefIncome.trim() || null,
 pref_city: prefCity.trim() || null,
 pref_marital_status: prefMaritalStatus.trim() || null,
           pref_religion: prefReligion.trim() || null,
-        },
-        { onConflict: "user_id" }
-      );
+    };
+    // A first submission records the member's consent and always starts as
+    // pending; the approval status is never sent from here. Later saves only
+    // change the member's own details.
+    let error: unknown = null;
+    if (firstSubmission) {
+      const created = await supabase
+        .from("marriage_profiles")
+        .insert({ user_id: user.id, ...values, ...marriageConsentFields(new Date()) })
+        .select("id")
+        .maybeSingle();
+      error = created.error ?? (created.data ? null : new Error("Marriage Profile was not created"));
+    } else {
+      const updated = await supabase.from("marriage_profiles").update(values).eq("user_id", user.id);
+      error = updated.error;
+    }
     setSaving(false);
     if (error) {
       console.error(error);
       toast.error("Couldn't save your profile. Please try again.");
       return;
     }
-    toast.success("Marriage profile saved");
+    toast.success(
+      firstSubmission
+        ? "Marriage Profile submitted. It will be shown to other members after approval."
+        : "Marriage profile saved",
+    );
     navigate({ to: "/marriage" });
   };
 
@@ -307,6 +338,20 @@ pref_marital_status: prefMaritalStatus.trim() || null,
           </Link>
           <h1 className="text-xl font-extrabold flex-1 text-center text-white">Marriage Profile</h1>
         </div>
+
+        {marriageListing(existing) !== "approved" && (
+          <p
+            role="status"
+            data-testid="marriage-listing-status"
+            className="mb-4 rounded-2xl border border-[#19D66B]/60 bg-[#003D25] px-4 py-3 text-sm leading-relaxed text-white"
+          >
+            {marriageListing(existing) === "none"
+              ? "You do not have a Marriage Profile yet. Nothing is created or shown to other members until you agree and submit this form."
+              : marriageListing(existing) === "pending"
+                ? "Waiting for approval. Your Marriage Profile is not shown to other members yet."
+                : "Your Marriage Profile is not shown to other members."}
+          </p>
+        )}
 
         <div className="flex flex-col items-center mb-6">
           {avatarUrl ? (
@@ -882,10 +927,29 @@ placeholder="Any other expectations"
             ))}
           </FieldSelect>
 
+          {needsMarriageConsent(existing) && (
+            <label
+              data-testid="marriage-consent"
+              className="mt-4 flex items-start gap-3 rounded-2xl border border-[#19D66B] bg-[#005A35] p-4 text-sm leading-relaxed text-white"
+            >
+              <Checkbox
+                checked={agreed}
+                onCheckedChange={(checked) => setAgreed(checked === true)}
+                aria-label="I agree to create a Marriage Profile and submit it for approval"
+                className="mt-0.5 h-5 w-5 border-[#7CFF3B] data-[state=checked]:bg-[#19D66B] data-[state=checked]:text-[#003D25]"
+              />
+              <span>
+                I want to create a Marriage Profile and submit it for approval. I understand
+                that, once approved by VIP Life, it will be shown to other members in the
+                Marriage section.
+              </span>
+            </label>
+          )}
+
           <div className="mt-4 flex gap-3">
   <button
     onClick={save}
-    disabled={saving}
+    disabled={saving || !canSubmitMarriageProfile(existing, agreed)}
     className="flex-1 h-11 rounded-xl bg-[#19D66B] text-[#003D25] font-bold inline-flex items-center justify-center gap-2 disabled:opacity-60 hover:bg-[#7CFF3B]"
   >
       {saving ? (
@@ -893,9 +957,10 @@ placeholder="Any other expectations"
         ) : (
       <Save className="h-5 w-5" />
       )}
-      Save Profile
+      {needsMarriageConsent(existing) ? "Submit for Approval" : "Save Profile"}
   </button>
 
+  {!needsMarriageConsent(existing) && (
   <button
       type="button"
        onClick={deleteProfile}
@@ -903,6 +968,7 @@ placeholder="Any other expectations"
       >
         Delete Profile
        </button>
+  )}
        </div>
       </div>
       </div>

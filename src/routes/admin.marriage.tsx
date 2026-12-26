@@ -58,6 +58,11 @@ function MarriagePage() {
               <div>Religion: {m.religion ?? "—"}</div>
             </div>
             {m.about && <p className="text-sm line-clamp-2">{m.about}</p>}
+            <div className="text-xs text-slate-500">
+              {m.consented_at
+                ? `Member agreed: ${new Date(m.consented_at).toLocaleDateString()}`
+                : "Created before consent was recorded"}
+            </div>
             <span className={`inline-block rounded-full px-2 py-0.5 text-xs ${
               m.status === "approved" ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300" :
               m.status === "pending" ? "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300" :

@@ -11,6 +11,7 @@ import { uploadToStorage } from "@/lib/resumable-upload";
 import { moderateMedia } from "@/lib/moderation-bridge";
 import { useI18n } from "@/lib/i18n";
 import { resolveProfileAge } from "@/lib/profile-basics";
+import { profileDetailOrFallback } from "@/lib/marriage-consent";
 import { isAndroidNativeShell } from "@/lib/native-plugins";
 import { fallbackToOriginalImage, getOptimizedImageUrl } from "@/lib/image-url";
 export const Route = createFileRoute("/u/$id")({
@@ -339,7 +340,7 @@ function UserProfile() {
 
   supabase
     .from("profile_about_public")
-    .select("dob, email, email_private, gender, languages, marital_status, education, profession, country, age")
+    .select("dob, email, email_private, gender, languages, marital_status, education, profession, country, age, city, living_in, religion")
     .eq("user_id", id)
     .maybeSingle(),
 
@@ -364,9 +365,9 @@ function UserProfile() {
         education: about?.education ?? null,
         profession: about?.profession ?? null,
         age: resolveProfileAge(about?.age, marriage?.age),
-        city: marriage?.city ?? null,
-        living_in: marriage?.living_in ?? null,
-        religion: marriage?.religion ?? null,
+        city: profileDetailOrFallback(about?.city, marriage?.city),
+        living_in: profileDetailOrFallback(about?.living_in, marriage?.living_in),
+        religion: profileDetailOrFallback(about?.religion, marriage?.religion),
       } as ProfileRow)
     : null;
 

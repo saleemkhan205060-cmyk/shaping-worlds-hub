@@ -78,6 +78,13 @@
       "when": 1798266167749,
       "tag": "0010_profile_about_age_and_signup_sync",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798266762540,
+      "tag": "0011_marriage_profile_consent_and_profile_location",
+      "breakpoints": true
     }
   ]
 }

@@ -64,3 +64,7 @@
 ## Sign Up details in Profile
 - [x] Age, Gender and Country saved to profile details at account creation, shown on Profile, editable in Edit Profile, and used as Marriage Profile starting values; 155 tests and preview checks passed.
 - [ ] Confirm with one real new email sign-up that the three values appear on the new profile (needs a real new account).
+
+## Marriage Profile consent
+- [x] Edit Profile no longer creates or changes a Marriage Profile; creation only from the Marriage section with explicit agreement, always pending; database rule tested in a trial run that was undone; 161 tests and preview checks passed.
+- [ ] Publish the website and release a new Android build so members get the consent step; until then, creating a new Marriage Profile from the live site or installed app says "saved" but creates nothing.

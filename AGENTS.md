@@ -35,3 +35,8 @@
 # Profile basics
 
 - Keep the Age, Gender and Country rules (age range, age fallback, dropdown lists that keep a stored value, Marriage Profile starting values) in the tested browser-safe `src/lib/profile-basics.ts`; Sign Up details reach `profile_about` only through the `handle_new_user` trigger, which must never fail account creation and never creates a Marriage Profile.
+
+# Marriage Profile consent
+
+- The database trigger `marriage_profiles_consent_guard` is the authority: a first row needs `consented_at`, always starts `pending`, and only staff change `status`; a consent-less insert is skipped silently (not an error) because released app versions still send one with every Edit Profile save. Screens follow it through the tested `src/lib/marriage-consent.ts`; `docs/marriage/consent-rollback.sql` reverses it.
+- Only `src/routes/marriage.edit.tsx` may insert into `marriage_profiles`; profile screens read it as a fallback and store their own fields in `profile_about`, so a normal profile save can never create a Marriage Profile.

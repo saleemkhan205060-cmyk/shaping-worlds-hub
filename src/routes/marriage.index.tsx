@@ -42,6 +42,7 @@ export const Route = createFileRoute("/marriage/")({
 });
 
 type MarriageRow = {
+  status: string;
   user_id: string;
   marriage_avatar_url: string | null;
   age: number | null;
@@ -219,7 +220,7 @@ useEffect(() => {
 
     const { data: mp } = await supabase
       .from("marriage_profiles")
-      .select("user_id, marriage_avatar_url, age, gender, looking_for, country, profession, marital_status, religion, about, date_of_birth, height, mother_tongue, city, living_in, nationality, education, company, income, family_type, family_values, siblings, family_location, smoking, drinking, diet, hobbies, pref_age, pref_location, pref_education, pref_profession, other_expectations, pref_income, pref_height, pref_religion, pref_city, pref_nationality, pref_marital_status")
+      .select("status, user_id, marriage_avatar_url, age, gender, looking_for, country, profession, marital_status, religion, about, date_of_birth, height, mother_tongue, city, living_in, nationality, education, company, income, family_type, family_values, siblings, family_location, smoking, drinking, diet, hobbies, pref_age, pref_location, pref_education, pref_profession, other_expectations, pref_income, pref_height, pref_religion, pref_city, pref_nationality, pref_marital_status")
       .order("created_at", { ascending: false })
       .limit(100);
 
@@ -864,6 +865,13 @@ function DetailCard({ card, isSelf, onMessage }: { card: Card; isSelf: boolean; 
     <Pencil className="h-4 w-4" />
     </Link>
    )}
+      {isSelf && card.status !== "approved" && (
+        <p role="status" className="mx-5 mt-5 mr-16 rounded-xl border border-[#19D66B]/60 bg-[#003D25] px-3 py-2 text-xs text-white">
+          {card.status === "pending"
+            ? "Waiting for approval. Only you can see this profile for now."
+            : "Not shown to other members. Only you can see this profile."}
+        </p>
+      )}
       <div className="flex gap-4 p-5">
         <div className="relative h-32 w-28 shrink-0">
          <AvatarImg

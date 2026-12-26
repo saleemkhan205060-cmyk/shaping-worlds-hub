@@ -13,6 +13,7 @@ import {
   parseProfileAge,
   resolveProfileAge,
 } from "@/lib/profile-basics";
+import { profileDetailOrFallback } from "@/lib/marriage-consent";
 
 export const Route = createFileRoute("/account-edit")({
   component: AccountEditPage,
@@ -80,7 +81,7 @@ function AccountEditPage() {
           supabase
             .from("profile_about")
             .select(
-              "dob, email, email_private, gender, languages, marital_status, education, profession, country, age",
+              "dob, email, email_private, gender, languages, marital_status, education, profession, country, age, city, living_in, religion",
             )
             .eq("user_id", user.id)
             .maybeSingle(),
@@ -120,11 +121,15 @@ function AccountEditPage() {
       );
       setAge(storedAge != null ? String(storedAge) : "");
 
-      if (marriageResult.data) {
-        setCity(marriageResult.data.city ?? "");
-        setLivingIn(marriageResult.data.living_in ?? "");
-        setReligion(marriageResult.data.religion ?? "");
-      }
+      // City, Living In and Religion live with the profile details; values
+      // entered earlier on a Marriage Profile are only read as a fallback.
+      setCity(profileDetailOrFallback(aboutResult.data?.city, marriageResult.data?.city) ?? "");
+      setLivingIn(
+        profileDetailOrFallback(aboutResult.data?.living_in, marriageResult.data?.living_in) ?? "",
+      );
+      setReligion(
+        profileDetailOrFallback(aboutResult.data?.religion, marriageResult.data?.religion) ?? "",
+      );
 
       setLoading(false);
     };
@@ -178,6 +183,9 @@ function AccountEditPage() {
           marital_status: maritalStatus.trim(),
           education: education.trim(),
           profession: profession.trim(),
+          city: city.trim(),
+          living_in: livingIn.trim(),
+          religion: religion.trim(),
         },
         { onConflict: "user_id" },
       );
@@ -188,24 +196,8 @@ function AccountEditPage() {
       return;
     }
 
-    const marriageResult = await supabase
-      .from("marriage_profiles")
-      .upsert(
-        {
-          user_id: user.id,
-          age: parsedAge,
-          city: city.trim(),
-          living_in: livingIn.trim(),
-          religion: religion.trim(),
-        },
-        { onConflict: "user_id" },
-      );
-
-    if (marriageResult.error) {
-      setSaveMessage(marriageResult.error.message);
-      setSaving(false);
-      return;
-    }
+    // Saving the normal profile never creates or changes a Marriage Profile:
+    // that happens only in the Marriage section, with the member's consent.
 
     setSaveMessage(t("accountEdit.updated"));
     setSaving(false);
