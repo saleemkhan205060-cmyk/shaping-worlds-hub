@@ -248,59 +248,101 @@ function GeneralTab({ settings, totals }: { settings: Settings; totals: Totals }
   );
 }
 
-// ---------------- Rewards ----------------
-type Reward = { key: string; label: string; coins: number; daily_limit: number; enabled: boolean };
+// ---------------- General ----------------
+function GeneralTab({ settings, totals }: { settings: Settings; totals: Totals }) {
+  const [enabled, setEnabled] = useState(settings.enabled);
+  const [testMode, setTestMode] = useState(settings.test_mode);
+  const [referralLimit, setReferralLimit] = useState(String(settings.referral_daily_limit));
 
-function RewardsTab({ settings, rewards }: { settings: Settings; rewards: Reward[] }) {
-  const [daily, setDaily] = useState(String(settings.daily_login_coins));
-  const [referral, setReferral] = useState(String(settings.referral_coins));
   useEffect(() => {
-    setDaily(String(settings.daily_login_coins));
-    setReferral(String(settings.referral_coins));
-  }, [settings.daily_login_coins, settings.referral_coins]);
+    setEnabled(settings.enabled);
+    setTestMode(settings.test_mode);
+    setReferralLimit(String(settings.referral_daily_limit));
+  }, [settings.enabled, settings.test_mode, settings.referral_daily_limit]);
+
   const save = useSaveSettings();
+
+  const stats: [string, number][] = [
+    ["Members with a wallet", totals.wallets],
+    ["Coins held by members", totals.totalBalance],
+    ["Coins credited (all time)", totals.totalCredited],
+    ["Coins debited (all time)", totals.totalDebited],
+    ["Transactions", totals.transactions],
+  ];
+
   return (
     <div className="space-y-4">
       <Card className="space-y-3">
-        <h2 className="font-semibold">Daily Login &amp; Referral Rewards</h2>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Daily login coins" hint="Given once per day (UTC). 0 turns it off.">
-            <input type="number" min={0} max={100000} step={1} value={daily} onChange={(e) => setDaily(e.target.value)} className={inp} />
-          </Field>
-          <Field label="Referral coins" hint="Only for a successful referral. 0 turns it off.">
-            <input type="number" min={0} max={100000} step={1} value={referral} onChange={(e) => setReferral(e.target.value)} className={inp} />
-          </Field>
-        </div>
+        <h2 className="font-semibold">General Settings</h2>
+
+        <Toggle checked={enabled} onChange={setEnabled} label="Enable VIP Coins system" />
+
+        <Toggle checked={testMode} onChange={setTestMode} label="Test mode (admins only)" />
+
+        <Field label="Referral daily limit" hint="Maximum successful referral rewards per day.">
+          <input
+            type="number"
+            min={0}
+            max={100000}
+            step={1}
+            value={referralLimit}
+            onChange={(e) => setReferralLimit(e.target.value)}
+            className={inp}
+          />
+        </Field>
+
         <p className="text-xs text-slate-500">
-          These amounts are saved for later. Members cannot earn them yet: the daily claim and referral links are not
-          built.
+          When the system is off, no rewards are given and nothing can be spent.
+          Test mode restricts coin features to admins.
         </p>
+
         <button
           className={btn}
           disabled={save.isPending}
           onClick={() =>
-            save.mutate({ enabled: settings.enabled, daily_login_coins: toInt(daily), referral_coins: toInt(referral) })
+            save.mutate({
+              enabled,
+              daily_login_coins: settings.daily_login_coins,
+              referral_coins: settings.referral_coins,
+              test_mode: testMode,
+              referral_daily_limit: toInt(referralLimit),
+            })
           }
         >
           {save.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-          Save rewards
+          Save
         </button>
       </Card>
-      <Card className="space-y-3">
-        <h2 className="font-semibold">Activity Rewards</h2>
-        <p className="text-xs text-slate-500">
-          Saved for later; nothing is rewarded yet. There is no reward for ads.
+
+      <Card className="space-y-2">
+        <h2 className="flex items-center gap-2 font-semibold">
+          <Lock className="h-4 w-4" /> Coin purchases: disabled
+        </h2>
+        <p className="text-sm text-slate-600 dark:text-slate-400">
+          Purchases are locked until payment integration and Google Play Billing compliance are reviewed.
         </p>
-        <div className="space-y-3">
-          {rewards.map((r) => (
-            <RewardRow key={r.key} reward={r} />
-          ))}
-        </div>
       </Card>
+
+      <Card className="space-y-2">
+        <h2 className="font-semibold">Rules</h2>
+        <ul className="list-disc space-y-1 pl-5 text-sm text-slate-600 dark:text-slate-400">
+          <li>Coins are virtual and cannot be exchanged for cash.</li>
+          <li>No cash withdrawal and no member-to-member transfers.</li>
+          <li>No coins for clicking or viewing ads.</li>
+        </ul>
+      </Card>
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+        {stats.map(([label, value]) => (
+          <Card key={label} className="p-4">
+            <div className="text-xs text-slate-500">{label}</div>
+            <div className="mt-1 text-xl font-bold">{formatCoins(value)}</div>
+          </Card>
+        ))}
+      </div>
     </div>
   );
 }
-
 function RewardRow({ reward }: { reward: Reward }) {
   const qc = useQueryClient();
   const save = useServerFn(updateActivityReward);
