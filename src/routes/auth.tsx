@@ -15,6 +15,7 @@ import { toast } from "sonner";
 import { ChevronDown, Globe, Loader2 } from "lucide-react";
 import { getOAuthRedirectOrigin } from "@/lib/oauth-origin";
 import { useI18n } from "@/lib/i18n";
+import { SignupTermsScreen } from "@/components/SignupTermsScreen";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({ meta: [
@@ -37,6 +38,8 @@ function AuthPage() {
   const [displayName, setDisplayName] = useState("");
   const [busy, setBusy] = useState(false);
   const [agreedTerms, setAgreedTerms] = useState(false);
+  const [termsOpen, setTermsOpen] = useState(false);
+  const [signupAccepted, setSignupAccepted] = useState(false);
   const leavingAuthRef = useRef(false);
   const googleButtonRef = useRef<HTMLDivElement>(null);
   const [googleButtonReady, setGoogleButtonReady] = useState(false);
@@ -109,7 +112,17 @@ function AuthPage() {
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (mode === "signup" && !agreedTerms) {
+    if (mode === "signup") {
+      setSignupAccepted(false);
+      setTermsOpen(true);
+      return;
+    }
+    await submitAccount();
+  };
+
+  const submitAccount = async () => {
+    if (busy) return;
+    if (mode === "signup" && !signupAccepted) {
       toast.error(t("auth.acceptTerms"));
       return;
     }
@@ -197,7 +210,17 @@ function AuthPage() {
 
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 flex items-center justify-center p-4">
+    <>
+    {termsOpen && mode === "signup" && (
+      <SignupTermsScreen
+        accepted={signupAccepted}
+        busy={busy}
+        onAcceptedChange={setSignupAccepted}
+        onBack={() => { setTermsOpen(false); setSignupAccepted(false); }}
+        onCreate={() => void submitAccount()}
+      />
+    )}
+    <div hidden={termsOpen} className={`${termsOpen ? "hidden" : "flex"} min-h-screen bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 items-center justify-center p-4`}>
       <div className="w-full max-w-md bg-white rounded-3xl shadow-2xl p-8">
         <Link to="/" className="flex items-center gap-2 justify-center mb-6">
        <div className="h-10 w-10 rounded-xl overflow-hidden">
@@ -334,11 +357,11 @@ function AuthPage() {
           )}
           <button
             type="submit"
-            disabled={busy || (mode === "signup" && !agreedTerms)}
+            disabled={busy}
             className="w-full py-2.5 rounded-full bg-[#117d43] text-white font-semibold disabled:opacity-50 flex items-center justify-center gap-2"
           >
             {busy && <Loader2 className="h-4 w-4 animate-spin" />}
-            {mode === "signin" ? t("common.signIn") : t("auth.create")}
+            {mode === "signin" ? t("common.signIn") : "Next"}
           </button>
         </form>
 
@@ -354,6 +377,7 @@ function AuthPage() {
         </p>
       </div>
     </div>
+    </>
   );
 }
 

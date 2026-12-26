@@ -55,3 +55,8 @@
 ## Build 62 artifact verification (read-only)
 - [x] Traced both permissions to `facebook-core:18.1.3`, pulled in by `@capgo/capacitor-social-login` through `facebook-login:18.1.3`; they support Meta's optional Privacy Sandbox features, are unused by VIP Life code, and are not required for AdMob serving or UMP consent. No code or permissions changed.
 - [x] Inspected uploaded Build 62 `app-release-2.aab`: versionCode 62/versionName 1.0.57; AD_ID, ACCESS_ADSERVICES_AD_ID and ACCESS_ADSERVICES_ATTRIBUTION absent; only the two reported AdServices permissions remain. A fresh workflow-equivalent build of application commit `6b7dbef4` matched all 29 AAB web files byte-for-byte; current main `01dd6b92` changes only this roadmap. Native AdMob, UMP and KeyboardInsets classes are present. No upload, publication or database rule applied.
+
+## New-user signup Terms step
+- [x] Investigate existing signup, Terms loading and Android legal requests; explain the minimal implementation.
+- [x] Add an email-signup-only full-page Terms step without changing Sign In or Google Sign-In.
+- [x] Verify acceptance gating, entered-detail preservation, legal loading and existing tests without creating a real account; website and simulated Android passed, 146 existing tests passed.
