@@ -1,0 +1,43 @@
+name: Rewards Branch Website Test
+
+on:
+  push:
+    branches:
+      - fix/vip-coins-rewards-tab
+    paths:
+      - "src/**"
+      - "public/**"
+      - "package.json"
+      - "bun.lock"
+      - "bunfig.toml"
+      - "vite.config.ts"
+      - "tsconfig.json"
+      - ".github/workflows/rewards-website-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rewards-website-test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  website-test:
+    name: Website build and TypeScript check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Install dependencies from bun.lock
+        run: bun install --frozen-lockfile
+
+      - name: TypeScript check
+        run: bunx tsc --noEmit
+
+      - name: Website build
+        run: bun run build
