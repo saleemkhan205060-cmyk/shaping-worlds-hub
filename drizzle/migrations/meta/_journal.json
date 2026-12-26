@@ -85,6 +85,13 @@
       "when": 1798266762540,
       "tag": "0011_marriage_profile_consent_and_profile_location",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798272245001,
+      "tag": "0012_vip_coins_engine",
+      "breakpoints": true
     }
   ]
 }

@@ -205,6 +205,229 @@ export type Database = {
         }
         Relationships: []
       }
+      coin_activity_rewards: {
+        Row: {
+          coins: number
+          daily_limit: number
+          enabled: boolean
+          key: string
+          label: string
+          sort_order: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          coins?: number
+          daily_limit?: number
+          enabled?: boolean
+          key: string
+          label: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          coins?: number
+          daily_limit?: number
+          enabled?: boolean
+          key?: string
+          label?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      coin_packages: {
+        Row: {
+          bonus_coins: number
+          coins: number
+          created_at: string
+          currency: string
+          enabled: boolean
+          id: string
+          name: string
+          play_product_id: string | null
+          price: number
+          sort_order: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          bonus_coins?: number
+          coins: number
+          created_at?: string
+          currency?: string
+          enabled?: boolean
+          id?: string
+          name: string
+          play_product_id?: string | null
+          price: number
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          bonus_coins?: number
+          coins?: number
+          created_at?: string
+          currency?: string
+          enabled?: boolean
+          id?: string
+          name?: string
+          play_product_id?: string | null
+          price?: number
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      coin_settings: {
+        Row: {
+          daily_login_coins: number
+          enabled: boolean
+          id: number
+          purchases_enabled: boolean
+          referral_coins: number
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          daily_login_coins?: number
+          enabled?: boolean
+          id?: number
+          purchases_enabled?: boolean
+          referral_coins?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          daily_login_coins?: number
+          enabled?: boolean
+          id?: number
+          purchases_enabled?: boolean
+          referral_coins?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      coin_spend_items: {
+        Row: {
+          category: string
+          cost: number
+          created_at: string
+          duration_hours: number | null
+          enabled: boolean
+          id: string
+          name: string
+          sort_order: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          category: string
+          cost: number
+          created_at?: string
+          duration_hours?: number | null
+          enabled?: boolean
+          id?: string
+          name: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          cost?: number
+          created_at?: string
+          duration_hours?: number | null
+          enabled?: boolean
+          id?: string
+          name?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      coin_transactions: {
+        Row: {
+          amount: number
+          balance_after: number
+          created_at: string
+          created_by: string | null
+          id: string
+          kind: string
+          reason: string
+          reference: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          balance_after: number
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind: string
+          reason: string
+          reference?: string | null
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          balance_after?: number
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind?: string
+          reason?: string
+          reference?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "coin_transactions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      coin_wallets: {
+        Row: {
+          balance: number
+          created_at: string
+          lifetime_earned: number
+          lifetime_spent: number
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          balance?: number
+          created_at?: string
+          lifetime_earned?: number
+          lifetime_spent?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          balance?: number
+          created_at?: string
+          lifetime_earned?: number
+          lifetime_spent?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "coin_wallets_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       email_send_log: {
         Row: {
           created_at: string
@@ -1305,6 +1528,41 @@ export type Database = {
     Functions: {
       actor_is_staff: { Args: { _uid: string }; Returns: boolean }
       classify_risky_text: { Args: { _t: string }; Returns: string }
+      coin_admin_adjust: {
+        Args: {
+          _admin_id: string
+          _amount: number
+          _reason: string
+          _user_id: string
+        }
+        Returns: {
+          amount: number
+          balance_after: number
+          created_at: string
+          created_by: string | null
+          id: string
+          kind: string
+          reason: string
+          reference: string | null
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "coin_transactions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      coin_admin_totals: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          total_balance: number
+          total_credited: number
+          total_debited: number
+          transactions: number
+          wallets: number
+        }[]
+      }
       delete_email: {
         Args: { message_id: number; queue_name: string }
         Returns: boolean
