@@ -1,0 +1,763 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState, type ReactNode } from "react";
+import { toast } from "sonner";
+import { Coins, Loader2, Lock, Pencil, Plus, Save, Trash2, X } from "lucide-react";
+import { Card, ConfirmDialog } from "@/components/admin/AdminLayout";
+import {
+  adjustMemberCoins,
+  deleteCoinPackage,
+  deleteSpendItem,
+  getCoinConfig,
+  listCoinTransactions,
+  listCoinWallets,
+  updateActivityReward,
+  updateCoinSettings,
+  upsertCoinPackage,
+  upsertSpendItem,
+} from "@/lib/coins-admin.functions";
+import {
+  adjustmentProblem,
+  COIN_KINDS,
+  COIN_KIND_LABELS,
+  formatCoins,
+  signedCoins,
+  SPEND_CATEGORIES,
+  SPEND_CATEGORY_LABELS,
+  type CoinKind,
+  type SpendCategory,
+} from "@/lib/coin-rules";
+
+const TABS = [
+  { id: "general", label: "General" },
+  { id: "rewards", label: "Rewards" },
+  { id: "packages", label: "Packages" },
+  { id: "spend", label: "Spend" },
+  { id: "wallets", label: "Wallets" },
+  { id: "transactions", label: "Transactions" },
+] as const;
+type Tab = (typeof TABS)[number]["id"];
+
+export const Route = createFileRoute("/admin/coins")({
+  validateSearch: (s: Record<string, unknown>): { tab?: Tab; user?: string } => {
+    const tab = s["tab"];
+    const user = s["user"];
+    return {
+      ...(typeof tab === "string" && TABS.some((t) => t.id === tab) ? { tab: tab as Tab } : {}),
+      ...(typeof user === "string" && /^[0-9a-f-]{36}$/i.test(user) ? { user } : {}),
+    };
+  },
+  head: () => ({
+    meta: [
+      { title: "VIP Coins — VIP Life Admin" },
+      { name: "description", content: "Manage VIP Coins settings, rewards, wallets and transactions." },
+      { name: "robots", content: "noindex, nofollow" },
+    ],
+  }),
+  component: CoinsPage,
+});
+
+const CONFIG_KEY = ["admin", "coins", "config"] as const;
+const inp =
+  "w-full rounded-xl border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800";
+const btn =
+  "inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50";
+const btnGhost =
+  "inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-slate-100 px-3 py-2 text-sm font-semibold hover:bg-slate-200 disabled:opacity-50 dark:bg-slate-800 dark:hover:bg-slate-700";
+
+function errorText(e: unknown) {
+  return e instanceof Error ? e.message : "Something went wrong";
+}
+function toInt(v: string) {
+  return v.trim() === "" ? Number.NaN : Number(v);
+}
+
+function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+  return (
+    <label className="block">
+      <span className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">{label}</span>
+      {children}
+      {hint ? <span className="mt-1 block text-xs text-slate-500">{hint}</span> : null}
+    </label>
+  );
+}
+
+function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
+  return (
+    <label className="flex items-center gap-2 text-sm">
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="h-5 w-5" />
+      {label}
+    </label>
+  );
+}
+
+function CoinsPage() {
+  const { tab = "general", user } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const getConfig = useServerFn(getCoinConfig);
+  const config = useQuery({ queryKey: CONFIG_KEY, queryFn: () => getConfig() });
+  const go = (next: Tab, nextUser?: string) =>
+    navigate({ to: ".", search: { tab: next, ...(nextUser ? { user: nextUser } : {}) } });
+
+  return (
+    <div className="space-y-4 pb-16">
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="flex items-center gap-2 text-2xl font-bold">
+          <Coins className="h-6 w-6 text-amber-500" /> VIP Coins
+        </h1>
+        {config.data ? (
+          <span
+            data-testid="coins-status"
+            className={`rounded-full px-3 py-1 text-xs font-semibold ${
+              config.data.settings.enabled
+                ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
+                : "bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+            }`}
+          >
+            {config.data.settings.enabled ? "System ON" : "System OFF"}
+          </span>
+        ) : null}
+      </div>
+
+      <div role="tablist" className="flex gap-1 overflow-x-auto border-b border-slate-200 dark:border-slate-800">
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            role="tab"
+            aria-selected={tab === t.id}
+            onClick={() => go(t.id)}
+            className={`-mb-px shrink-0 border-b-2 px-4 py-2 text-sm font-medium ${
+              tab === t.id ? "border-indigo-600 text-indigo-600" : "border-transparent text-slate-500"
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {tab === "wallets" ? (
+        <WalletsTab onHistory={(id) => go("transactions", id)} />
+      ) : tab === "transactions" ? (
+        <TransactionsTab userId={user} onClearUser={() => go("transactions")} />
+      ) : config.isLoading ? (
+        <div className="p-8 text-center text-slate-500">Loading...</div>
+      ) : config.error || !config.data ? (
+        <Card>
+          <p className="text-sm text-red-600">Could not load VIP Coins settings: {errorText(config.error)}</p>
+          <button className={`${btnGhost} mt-3`} onClick={() => config.refetch()}>Try again</button>
+        </Card>
+      ) : tab === "general" ? (
+        <GeneralTab settings={config.data.settings} totals={config.data.totals} />
+      ) : tab === "rewards" ? (
+        <RewardsTab settings={config.data.settings} rewards={config.data.rewards} />
+      ) : tab === "packages" ? (
+        <PackagesTab packages={config.data.packages} />
+      ) : (
+        <SpendTab items={config.data.spendItems} />
+      )}
+    </div>
+  );
+}
+
+type Settings = { enabled: boolean; daily_login_coins: number; referral_coins: number };
+type Totals = { wallets: number; totalBalance: number; totalCredited: number; totalDebited: number; transactions: number };
+
+function useSaveSettings() {
+  const qc = useQueryClient();
+  const save = useServerFn(updateCoinSettings);
+  return useMutation({
+    mutationFn: (data: Settings) => save({ data }),
+    onSuccess: () => {
+      toast.success("VIP Coins settings saved.");
+      return qc.invalidateQueries({ queryKey: CONFIG_KEY });
+    },
+    onError: (e) => toast.error(errorText(e)),
+  });
+}
+
+// ---------------- General ----------------
+function GeneralTab({ settings, totals }: { settings: Settings; totals: Totals }) {
+  const [enabled, setEnabled] = useState(settings.enabled);
+  useEffect(() => setEnabled(settings.enabled), [settings.enabled]);
+  const save = useSaveSettings();
+  const stats: [string, number][] = [
+    ["Members with a wallet", totals.wallets],
+    ["Coins held by members", totals.totalBalance],
+    ["Coins credited (all time)", totals.totalCredited],
+    ["Coins debited (all time)", totals.totalDebited],
+    ["Transactions", totals.transactions],
+  ];
+  return (
+    <div className="space-y-4">
+      <Card className="space-y-3">
+        <h2 className="font-semibold">General Settings</h2>
+        <Toggle checked={enabled} onChange={setEnabled} label="Enable VIP Coins system" />
+        <p className="text-xs text-slate-500">
+          While this is off, no rewards are given and nothing can be spent. Admin adjustments in Wallets still work.
+          Members do not see coins in the app yet.
+        </p>
+        <button
+          className={btn}
+          disabled={save.isPending || enabled === settings.enabled}
+          onClick={() =>
+            save.mutate({
+              enabled,
+              daily_login_coins: settings.daily_login_coins,
+              referral_coins: settings.referral_coins,
+            })
+          }
+        >
+          {save.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+          Save
+        </button>
+      </Card>
+      <Card className="space-y-2">
+        <h2 className="flex items-center gap-2 font-semibold">
+          <Lock className="h-4 w-4" /> Coin purchases: disabled
+        </h2>
+        <p className="text-sm text-slate-600 dark:text-slate-400">
+          Purchases are locked and cannot be switched on here. They stay locked until payment integration and Google
+          Play Billing compliance are reviewed.
+        </p>
+      </Card>
+      <Card className="space-y-2">
+        <h2 className="font-semibold">Rules</h2>
+        <ul className="list-disc space-y-1 pl-5 text-sm text-slate-600 dark:text-slate-400">
+          <li>Coins are virtual and cannot be exchanged for cash.</li>
+          <li>No cash withdrawal and no member-to-member transfers.</li>
+          <li>No coins for clicking or viewing ads.</li>
+        </ul>
+      </Card>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+        {stats.map(([label, value]) => (
+          <Card key={label} className="p-4">
+            <div className="text-xs text-slate-500">{label}</div>
+            <div className="mt-1 text-xl font-bold">{formatCoins(value)}</div>
+          </Card>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ---------------- Rewards ----------------
+type Reward = { key: string; label: string; coins: number; daily_limit: number; enabled: boolean };
+
+function RewardsTab({ settings, rewards }: { settings: Settings; rewards: Reward[] }) {
+  const [daily, setDaily] = useState(String(settings.daily_login_coins));
+  const [referral, setReferral] = useState(String(settings.referral_coins));
+  useEffect(() => {
+    setDaily(String(settings.daily_login_coins));
+    setReferral(String(settings.referral_coins));
+  }, [settings.daily_login_coins, settings.referral_coins]);
+  const save = useSaveSettings();
+  return (
+    <div className="space-y-4">
+      <Card className="space-y-3">
+        <h2 className="font-semibold">Daily Login &amp; Referral Rewards</h2>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Daily login coins" hint="Given once per day (UTC). 0 turns it off.">
+            <input type="number" min={0} max={100000} step={1} value={daily} onChange={(e) => setDaily(e.target.value)} className={inp} />
+          </Field>
+          <Field label="Referral coins" hint="Only for a successful referral. 0 turns it off.">
+            <input type="number" min={0} max={100000} step={1} value={referral} onChange={(e) => setReferral(e.target.value)} className={inp} />
+          </Field>
+        </div>
+        <p className="text-xs text-slate-500">
+          These amounts are saved for later. Members cannot earn them yet: the daily claim and referral links are not
+          built.
+        </p>
+        <button
+          className={btn}
+          disabled={save.isPending}
+          onClick={() =>
+            save.mutate({ enabled: settings.enabled, daily_login_coins: toInt(daily), referral_coins: toInt(referral) })
+          }
+        >
+          {save.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+          Save rewards
+        </button>
+      </Card>
+      <Card className="space-y-3">
+        <h2 className="font-semibold">Activity Rewards</h2>
+        <p className="text-xs text-slate-500">
+          Saved for later; nothing is rewarded yet. There is no reward for ads.
+        </p>
+        <div className="space-y-3">
+          {rewards.map((r) => (
+            <RewardRow key={r.key} reward={r} />
+          ))}
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+function RewardRow({ reward }: { reward: Reward }) {
+  const qc = useQueryClient();
+  const save = useServerFn(updateActivityReward);
+  const [coins, setCoins] = useState(String(reward.coins));
+  const [limit, setLimit] = useState(String(reward.daily_limit));
+  const [enabled, setEnabled] = useState(reward.enabled);
+  const m = useMutation({
+    mutationFn: () =>
+      save({ data: { key: reward.key, coins: toInt(coins), daily_limit: toInt(limit), enabled } }),
+    onSuccess: () => {
+      toast.success(`${reward.label} saved.`);
+      return qc.invalidateQueries({ queryKey: CONFIG_KEY });
+    },
+    onError: (e) => toast.error(errorText(e)),
+  });
+  return (
+    <div className="rounded-xl border border-slate-200 p-3 dark:border-slate-800">
+      <div className="mb-2 text-sm font-semibold">{reward.label}</div>
+      <div className="grid grid-cols-2 items-end gap-3 sm:grid-cols-4">
+        <Field label="Coins">
+          <input type="number" min={0} max={100000} value={coins} onChange={(e) => setCoins(e.target.value)} className={inp} />
+        </Field>
+        <Field label="Max per day">
+          <input type="number" min={1} max={1000} value={limit} onChange={(e) => setLimit(e.target.value)} className={inp} />
+        </Field>
+        <div className="pb-2"><Toggle checked={enabled} onChange={setEnabled} label="Enabled" /></div>
+        <button className={btnGhost} disabled={m.isPending} onClick={() => m.mutate()}>
+          {m.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Save
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ---------------- Packages ----------------
+type Pkg = {
+  id: string; name: string; coins: number; bonus_coins: number; price: number; currency: string;
+  play_product_id: string | null; enabled: boolean; sort_order: number;
+};
+type PkgForm = { id?: string; name: string; coins: string; bonus: string; price: string; currency: string; productId: string; enabled: boolean; sort: string };
+const NEW_PKG: PkgForm = { name: "", coins: "", bonus: "0", price: "", currency: "USD", productId: "", enabled: false, sort: "0" };
+
+function PackagesTab({ packages }: { packages: Pkg[] }) {
+  const qc = useQueryClient();
+  const upsert = useServerFn(upsertCoinPackage);
+  const del = useServerFn(deleteCoinPackage);
+  const [form, setForm] = useState<PkgForm | null>(null);
+  const [removing, setRemoving] = useState<Pkg | null>(null);
+  const done = () => qc.invalidateQueries({ queryKey: CONFIG_KEY });
+  const save = useMutation({
+    mutationFn: (f: PkgForm) =>
+      upsert({
+        data: {
+          ...(f.id ? { id: f.id } : {}),
+          name: f.name,
+          coins: toInt(f.coins),
+          bonus_coins: toInt(f.bonus),
+          price: Number(f.price === "" ? Number.NaN : f.price),
+          currency: f.currency.trim().toUpperCase(),
+          play_product_id: f.productId.trim() || null,
+          enabled: f.enabled,
+          sort_order: toInt(f.sort),
+        },
+      }),
+    onSuccess: () => { toast.success("Package saved."); setForm(null); return done(); },
+    onError: (e) => toast.error(errorText(e)),
+  });
+  const remove = useMutation({
+    mutationFn: (id: string) => del({ data: { id } }),
+    onSuccess: () => { toast.success("Package deleted."); return done(); },
+    onError: (e) => toast.error(errorText(e)),
+  });
+  const set = (k: keyof PkgForm) => (e: { target: { value: string } }) => form && setForm({ ...form, [k]: e.target.value });
+
+  return (
+    <div className="space-y-4">
+      <Card className="flex items-start gap-2 text-sm text-slate-600 dark:text-slate-400">
+        <Lock className="mt-0.5 h-4 w-4 shrink-0" />
+        <span>Packages are a price list only. Purchases are disabled, so members cannot buy them.</span>
+      </Card>
+      <div className="flex justify-end">
+        <button className={btn} onClick={() => setForm(NEW_PKG)}><Plus className="h-4 w-4" /> Add package</button>
+      </div>
+      <Card className="overflow-x-auto p-0">
+        <table className="w-full text-sm">
+          <thead className="bg-slate-50 dark:bg-slate-800/50">
+            <tr className="text-left">
+              <th className="px-4 py-3">Name</th><th className="px-4 py-3">Coins</th><th className="px-4 py-3">Bonus</th>
+              <th className="px-4 py-3">Price</th><th className="px-4 py-3">Play product ID</th><th className="px-4 py-3">Status</th><th className="px-4 py-3" />
+            </tr>
+          </thead>
+          <tbody>
+            {packages.map((p) => (
+              <tr key={p.id} className="border-b border-slate-100 dark:border-slate-800">
+                <td className="px-4 py-2 font-medium">{p.name}</td>
+                <td className="px-4 py-2">{formatCoins(p.coins)}</td>
+                <td className="px-4 py-2">{formatCoins(p.bonus_coins)}</td>
+                <td className="whitespace-nowrap px-4 py-2">{Number(p.price).toFixed(2)} {p.currency}</td>
+                <td className="px-4 py-2 font-mono text-xs">{p.play_product_id ?? "—"}</td>
+                <td className="px-4 py-2 text-xs">{p.enabled ? "Listed" : "Hidden"}</td>
+                <td className="whitespace-nowrap px-4 py-2 text-right">
+                  <button aria-label={`Edit ${p.name}`} className="p-2" onClick={() => setForm({
+                    id: p.id, name: p.name, coins: String(p.coins), bonus: String(p.bonus_coins), price: String(p.price),
+                    currency: p.currency, productId: p.play_product_id ?? "", enabled: p.enabled, sort: String(p.sort_order),
+                  })}><Pencil className="h-4 w-4" /></button>
+                  <button aria-label={`Delete ${p.name}`} className="p-2 text-red-600" onClick={() => setRemoving(p)}><Trash2 className="h-4 w-4" /></button>
+                </td>
+              </tr>
+            ))}
+            {packages.length === 0 && <tr><td colSpan={7} className="p-6 text-center text-slate-500">No packages yet</td></tr>}
+          </tbody>
+        </table>
+      </Card>
+
+      {form && (
+        <Modal title={form.id ? "Edit package" : "Add package"} onClose={() => setForm(null)}>
+          <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); save.mutate(form); }}>
+            <Field label="Name"><input required maxLength={80} value={form.name} onChange={set("name")} className={inp} /></Field>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Coins"><input required type="number" min={1} value={form.coins} onChange={set("coins")} className={inp} /></Field>
+              <Field label="Bonus coins"><input required type="number" min={0} value={form.bonus} onChange={set("bonus")} className={inp} /></Field>
+              <Field label="Price"><input required type="number" min={0} step="0.01" value={form.price} onChange={set("price")} className={inp} /></Field>
+              <Field label="Currency"><input required maxLength={3} value={form.currency} onChange={set("currency")} className={inp} /></Field>
+            </div>
+            <Field label="Google Play product ID (optional)"><input maxLength={120} value={form.productId} onChange={set("productId")} className={inp} /></Field>
+            <Field label="Display order"><input required type="number" min={0} value={form.sort} onChange={set("sort")} className={inp} /></Field>
+            <Toggle checked={form.enabled} onChange={(v) => setForm({ ...form, enabled: v })} label="Listed (still not purchasable)" />
+            <button type="submit" className={`${btn} w-full`} disabled={save.isPending}>
+              {save.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Save package
+            </button>
+          </form>
+        </Modal>
+      )}
+      <ConfirmDialog
+        open={!!removing} danger title="Delete package"
+        message={`Delete "${removing?.name ?? ""}"? This cannot be undone.`}
+        onCancel={() => setRemoving(null)}
+        onConfirm={() => { if (removing) remove.mutate(removing.id); setRemoving(null); }}
+      />
+    </div>
+  );
+}
+
+// ---------------- Spend ----------------
+type Item = { id: string; category: string; name: string; cost: number; duration_hours: number | null; enabled: boolean; sort_order: number };
+type ItemForm = { id?: string; category: SpendCategory; name: string; cost: string; hours: string; enabled: boolean; sort: string };
+const NEW_ITEM: ItemForm = { category: "gift", name: "", cost: "", hours: "", enabled: false, sort: "0" };
+const categoryLabel = (c: string) => SPEND_CATEGORY_LABELS[c as SpendCategory] ?? c;
+
+function SpendTab({ items }: { items: Item[] }) {
+  const qc = useQueryClient();
+  const upsert = useServerFn(upsertSpendItem);
+  const del = useServerFn(deleteSpendItem);
+  const [form, setForm] = useState<ItemForm | null>(null);
+  const [removing, setRemoving] = useState<Item | null>(null);
+  const done = () => qc.invalidateQueries({ queryKey: CONFIG_KEY });
+  const save = useMutation({
+    mutationFn: (f: ItemForm) =>
+      upsert({
+        data: {
+          ...(f.id ? { id: f.id } : {}),
+          category: f.category,
+          name: f.name,
+          cost: toInt(f.cost),
+          duration_hours: f.hours.trim() === "" ? null : toInt(f.hours),
+          enabled: f.enabled,
+          sort_order: toInt(f.sort),
+        },
+      }),
+    onSuccess: () => { toast.success("Item saved."); setForm(null); return done(); },
+    onError: (e) => toast.error(errorText(e)),
+  });
+  const remove = useMutation({
+    mutationFn: (id: string) => del({ data: { id } }),
+    onSuccess: () => { toast.success("Item deleted."); return done(); },
+    onError: (e) => toast.error(errorText(e)),
+  });
+
+  return (
+    <div className="space-y-4">
+      <Card className="text-sm text-slate-600 dark:text-slate-400">
+        Coin costs for virtual gifts, profile boosts and VIP features. These are saved for later: members cannot spend
+        coins yet.
+      </Card>
+      <div className="flex justify-end">
+        <button className={btn} onClick={() => setForm(NEW_ITEM)}><Plus className="h-4 w-4" /> Add item</button>
+      </div>
+      <Card className="overflow-x-auto p-0">
+        <table className="w-full text-sm">
+          <thead className="bg-slate-50 dark:bg-slate-800/50">
+            <tr className="text-left">
+              <th className="px-4 py-3">Type</th><th className="px-4 py-3">Name</th><th className="px-4 py-3">Cost</th>
+              <th className="px-4 py-3">Lasts</th><th className="px-4 py-3">Status</th><th className="px-4 py-3" />
+            </tr>
+          </thead>
+          <tbody>
+            {items.map((i) => (
+              <tr key={i.id} className="border-b border-slate-100 dark:border-slate-800">
+                <td className="whitespace-nowrap px-4 py-2 text-xs">{categoryLabel(i.category)}</td>
+                <td className="px-4 py-2 font-medium">{i.name}</td>
+                <td className="px-4 py-2">{formatCoins(i.cost)}</td>
+                <td className="whitespace-nowrap px-4 py-2 text-xs">{i.duration_hours ? `${i.duration_hours} h` : "—"}</td>
+                <td className="px-4 py-2 text-xs">{i.enabled ? "Enabled" : "Disabled"}</td>
+                <td className="whitespace-nowrap px-4 py-2 text-right">
+                  <button aria-label={`Edit ${i.name}`} className="p-2" onClick={() => setForm({
+                    id: i.id, category: (SPEND_CATEGORIES as readonly string[]).includes(i.category) ? (i.category as SpendCategory) : "gift",
+                    name: i.name, cost: String(i.cost), hours: i.duration_hours ? String(i.duration_hours) : "", enabled: i.enabled, sort: String(i.sort_order),
+                  })}><Pencil className="h-4 w-4" /></button>
+                  <button aria-label={`Delete ${i.name}`} className="p-2 text-red-600" onClick={() => setRemoving(i)}><Trash2 className="h-4 w-4" /></button>
+                </td>
+              </tr>
+            ))}
+            {items.length === 0 && <tr><td colSpan={6} className="p-6 text-center text-slate-500">No spend items yet</td></tr>}
+          </tbody>
+        </table>
+      </Card>
+
+      {form && (
+        <Modal title={form.id ? "Edit item" : "Add item"} onClose={() => setForm(null)}>
+          <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); save.mutate(form); }}>
+            <Field label="Type">
+              <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value as SpendCategory })} className={inp}>
+                {SPEND_CATEGORIES.map((c) => <option key={c} value={c}>{SPEND_CATEGORY_LABELS[c]}</option>)}
+              </select>
+            </Field>
+            <Field label="Name"><input required maxLength={80} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className={inp} /></Field>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Cost (coins)"><input required type="number" min={1} value={form.cost} onChange={(e) => setForm({ ...form, cost: e.target.value })} className={inp} /></Field>
+              <Field label="Lasts (hours, optional)"><input type="number" min={1} max={8760} value={form.hours} onChange={(e) => setForm({ ...form, hours: e.target.value })} className={inp} /></Field>
+            </div>
+            <Field label="Display order"><input required type="number" min={0} value={form.sort} onChange={(e) => setForm({ ...form, sort: e.target.value })} className={inp} /></Field>
+            <Toggle checked={form.enabled} onChange={(v) => setForm({ ...form, enabled: v })} label="Enabled" />
+            <button type="submit" className={`${btn} w-full`} disabled={save.isPending}>
+              {save.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Save item
+            </button>
+          </form>
+        </Modal>
+      )}
+      <ConfirmDialog
+        open={!!removing} danger title="Delete item"
+        message={`Delete "${removing?.name ?? ""}"? This cannot be undone.`}
+        onCancel={() => setRemoving(null)}
+        onConfirm={() => { if (removing) remove.mutate(removing.id); setRemoving(null); }}
+      />
+    </div>
+  );
+}
+
+// ---------------- Wallets ----------------
+type WalletRow = {
+  id: string; display_name: string | null; username: string | null; is_banned: boolean; is_suspended: boolean;
+  balance: number; lifetime_earned: number; lifetime_spent: number;
+};
+const memberName = (r: { display_name: string | null; username: string | null; id: string }) =>
+  r.display_name || r.username || r.id.slice(0, 8);
+
+function WalletsTab({ onHistory }: { onHistory: (userId: string) => void }) {
+  const list = useServerFn(listCoinWallets);
+  const [draft, setDraft] = useState("");
+  const [search, setSearch] = useState("");
+  const [holdersOnly, setHoldersOnly] = useState(false);
+  const [page, setPage] = useState(0);
+  const [adjusting, setAdjusting] = useState<WalletRow | null>(null);
+  const q = useQuery({
+    queryKey: ["admin", "coins", "wallets", search, holdersOnly, page],
+    queryFn: () => list({ data: { search, holdersOnly, page } }),
+  });
+  const pages = q.data ? Math.max(1, Math.ceil(q.data.count / q.data.pageSize)) : 1;
+
+  return (
+    <div className="space-y-4">
+      <Card>
+        <form
+          className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center"
+          onSubmit={(e) => { e.preventDefault(); setPage(0); setSearch(draft.trim()); }}
+        >
+          <input
+            aria-label="Search members" placeholder="Search by name or username" value={draft} disabled={holdersOnly}
+            onChange={(e) => setDraft(e.target.value)} className={inp}
+          />
+          <button type="submit" className={btnGhost} disabled={holdersOnly}>Search</button>
+          <Toggle checked={holdersOnly} onChange={(v) => { setPage(0); setHoldersOnly(v); }} label="Only members with coins" />
+        </form>
+      </Card>
+      <Card className="overflow-x-auto p-0">
+        <table className="w-full text-sm">
+          <thead className="bg-slate-50 dark:bg-slate-800/50">
+            <tr className="text-left">
+              <th className="px-4 py-3">Member</th><th className="px-4 py-3">Balance</th><th className="px-4 py-3">Earned</th>
+              <th className="px-4 py-3">Spent</th><th className="px-4 py-3" />
+            </tr>
+          </thead>
+          <tbody>
+            {(q.data?.rows ?? []).map((r) => (
+              <tr key={r.id} className="border-b border-slate-100 dark:border-slate-800">
+                <td className="px-4 py-2">
+                  <div className="font-medium">{memberName(r)}</div>
+                  <div className="font-mono text-[11px] text-slate-500">{r.id}</div>
+                  {(r.is_banned || r.is_suspended) && (
+                    <div className="text-[11px] text-red-600">{r.is_banned ? "Banned" : "Suspended"}</div>
+                  )}
+                </td>
+                <td className="px-4 py-2 font-semibold">{formatCoins(r.balance)}</td>
+                <td className="px-4 py-2">{formatCoins(r.lifetime_earned)}</td>
+                <td className="px-4 py-2">{formatCoins(r.lifetime_spent)}</td>
+                <td className="whitespace-nowrap px-4 py-2 text-right">
+                  <button className={`${btnGhost} mr-2`} onClick={() => onHistory(r.id)}>History</button>
+                  <button className={btn} onClick={() => setAdjusting(r)}>Adjust</button>
+                </td>
+              </tr>
+            ))}
+            {q.isLoading && <tr><td colSpan={5} className="p-6 text-center text-slate-500">Loading...</td></tr>}
+            {q.error && <tr><td colSpan={5} className="p-6 text-center text-red-600">{errorText(q.error)}</td></tr>}
+            {q.data && q.data.rows.length === 0 && <tr><td colSpan={5} className="p-6 text-center text-slate-500">No members found</td></tr>}
+          </tbody>
+        </table>
+      </Card>
+      <Pager page={page} pages={pages} count={q.data?.count ?? 0} onPage={setPage} />
+      {adjusting && <AdjustDialog member={adjusting} onClose={() => setAdjusting(null)} />}
+    </div>
+  );
+}
+
+function AdjustDialog({ member, onClose }: { member: WalletRow; onClose: () => void }) {
+  const qc = useQueryClient();
+  const adjust = useServerFn(adjustMemberCoins);
+  const [mode, setMode] = useState<"credit" | "debit">("credit");
+  const [amount, setAmount] = useState("");
+  const [reason, setReason] = useState("");
+  const signed = (mode === "credit" ? 1 : -1) * toInt(amount);
+  const problem = amount.trim() === "" ? "Enter an amount" : adjustmentProblem(signed, reason, member.balance);
+  const m = useMutation({
+    mutationFn: () => adjust({ data: { userId: member.id, amount: signed, reason: reason.trim() } }),
+    onSuccess: (r) => {
+      toast.success(`Done. New balance: ${formatCoins(r.balanceAfter)} coins.`);
+      onClose();
+      return qc.invalidateQueries({ queryKey: ["admin", "coins"] });
+    },
+    onError: (e) => toast.error(errorText(e)),
+  });
+  return (
+    <Modal title={`Adjust coins — ${memberName(member)}`} onClose={onClose}>
+      <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); if (!problem) m.mutate(); }}>
+        <p className="text-sm text-slate-600 dark:text-slate-400">Current balance: <b>{formatCoins(member.balance)}</b> coins</p>
+        <div className="grid grid-cols-2 gap-2">
+          {(["credit", "debit"] as const).map((k) => (
+            <button
+              key={k} type="button" aria-pressed={mode === k} onClick={() => setMode(k)}
+              className={`rounded-xl border px-3 py-2 text-sm font-semibold ${
+                mode === k ? "border-indigo-600 bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300" : "border-slate-200 dark:border-slate-700"
+              }`}
+            >
+              {k === "credit" ? "Add coins" : "Remove coins"}
+            </button>
+          ))}
+        </div>
+        <Field label="Amount"><input type="number" min={1} step={1} value={amount} onChange={(e) => setAmount(e.target.value)} className={inp} /></Field>
+        <Field label="Reason (required, saved in the audit log)">
+          <textarea rows={3} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} className={inp} />
+        </Field>
+        {problem && (amount !== "" || reason !== "") ? <p role="alert" className="text-xs text-red-600">{problem}</p> : null}
+        <button type="submit" className={`${btn} w-full`} disabled={!!problem || m.isPending}>
+          {m.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+          {problem ? "Confirm adjustment" : `Confirm ${signedCoins(signed)} coins`}
+        </button>
+      </form>
+    </Modal>
+  );
+}
+
+// ---------------- Transactions ----------------
+function TransactionsTab({ userId, onClearUser }: { userId: string | undefined; onClearUser: () => void }) {
+  const list = useServerFn(listCoinTransactions);
+  const [kind, setKind] = useState<CoinKind | "">("");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const [page, setPage] = useState(0);
+  useEffect(() => setPage(0), [userId, kind, from, to]);
+  const q = useQuery({
+    queryKey: ["admin", "coins", "transactions", userId ?? "", kind, from, to, page],
+    queryFn: () =>
+      list({
+        data: { page, ...(userId ? { userId } : {}), ...(kind ? { kind } : {}), ...(from ? { from } : {}), ...(to ? { to } : {}) },
+      }),
+  });
+  const pages = q.data ? Math.max(1, Math.ceil(q.data.count / q.data.pageSize)) : 1;
+
+  return (
+    <div className="space-y-4">
+      <Card className="space-y-3">
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Field label="Type">
+            <select value={kind} onChange={(e) => setKind(e.target.value as CoinKind | "")} className={inp}>
+              <option value="">All types</option>
+              {COIN_KINDS.map((k) => <option key={k} value={k}>{COIN_KIND_LABELS[k]}</option>)}
+            </select>
+          </Field>
+          <Field label="From"><input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className={inp} /></Field>
+          <Field label="To"><input type="date" value={to} onChange={(e) => setTo(e.target.value)} className={inp} /></Field>
+        </div>
+        {userId ? (
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <span>Member: <b>{q.data?.filteredMember ?? userId.slice(0, 8)}</b></span>
+            <button className={btnGhost} onClick={onClearUser}><X className="h-4 w-4" /> Show all members</button>
+          </div>
+        ) : null}
+      </Card>
+      <Card className="overflow-x-auto p-0">
+        <table className="w-full text-sm">
+          <thead className="bg-slate-50 dark:bg-slate-800/50">
+            <tr className="text-left">
+              <th className="px-4 py-3">Date</th><th className="px-4 py-3">Member</th><th className="px-4 py-3">Amount</th>
+              <th className="px-4 py-3">Balance after</th><th className="px-4 py-3">Type</th><th className="px-4 py-3">Reason</th>
+              <th className="px-4 py-3">Admin</th><th className="px-4 py-3">Transaction ID</th>
+            </tr>
+          </thead>
+          <tbody>
+            {(q.data?.rows ?? []).map((r) => (
+              <tr key={r.id} className="border-b border-slate-100 dark:border-slate-800">
+                <td className="whitespace-nowrap px-4 py-2 text-xs">{new Date(r.created_at).toLocaleString()}</td>
+                <td className="px-4 py-2">{r.member ?? r.user_id.slice(0, 8)}</td>
+                <td className={`whitespace-nowrap px-4 py-2 font-semibold ${r.amount > 0 ? "text-emerald-600" : "text-red-600"}`}>{signedCoins(r.amount)}</td>
+                <td className="px-4 py-2">{formatCoins(r.balance_after)}</td>
+                <td className="whitespace-nowrap px-4 py-2 text-xs">{COIN_KIND_LABELS[r.kind as CoinKind] ?? r.kind}</td>
+                <td className="min-w-40 px-4 py-2 text-xs">{r.reason}</td>
+                <td className="px-4 py-2 text-xs">{r.created_by ? (r.admin ?? r.created_by.slice(0, 8)) : "—"}</td>
+                <td className="px-4 py-2 font-mono text-[11px] text-slate-500">{r.id}</td>
+              </tr>
+            ))}
+            {q.isLoading && <tr><td colSpan={8} className="p-6 text-center text-slate-500">Loading...</td></tr>}
+            {q.error && <tr><td colSpan={8} className="p-6 text-center text-red-600">{errorText(q.error)}</td></tr>}
+            {q.data && q.data.rows.length === 0 && <tr><td colSpan={8} className="p-6 text-center text-slate-500">No transactions</td></tr>}
+          </tbody>
+        </table>
+      </Card>
+      <Pager page={page} pages={pages} count={q.data?.count ?? 0} onPage={setPage} />
+    </div>
+  );
+}
+
+// ---------------- Shared ----------------
+function Pager({ page, pages, count, onPage }: { page: number; pages: number; count: number; onPage: (p: number) => void }) {
+  return (
+    <div className="flex items-center justify-between text-sm text-slate-500">
+      <span>{formatCoins(count)} total</span>
+      <div className="flex items-center gap-2">
+        <button className={btnGhost} disabled={page <= 0} onClick={() => onPage(page - 1)}>Previous</button>
+        <span>Page {page + 1} of {pages}</span>
+        <button className={btnGhost} disabled={page + 1 >= pages} onClick={() => onPage(page + 1)}>Next</button>
+      </div>
+    </div>
+  );
+}
+
+function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  return (
+    <div role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+      <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl dark:bg-slate-900">
+        <div className="mb-4 flex items-start justify-between gap-3">
+          <h3 className="min-w-0 text-lg font-bold">{title}</h3>
+          <button aria-label="Close" onClick={onClose} className="shrink-0 p-1"><X className="h-5 w-5" /></button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}

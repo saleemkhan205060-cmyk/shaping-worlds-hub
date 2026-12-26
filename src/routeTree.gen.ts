@@ -33,6 +33,7 @@ import { Route as VideosRouteImport } from './routes/videos'
 import { Route as DotwellKnownAssetlinksDotjsonRouteImport } from './routes/[.]well-known.assetlinks[.]json'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminChatRouteImport } from './routes/admin.chat'
+import { Route as AdminCoinsRouteImport } from './routes/admin.coins'
 import { Route as AdminCommentsRouteImport } from './routes/admin.comments'
 import { Route as AdminLoginRouteImport } from './routes/admin.login'
 import { Route as AdminMarriageRouteImport } from './routes/admin.marriage'
@@ -177,6 +178,11 @@ const AdminChatRoute = AdminChatRouteImport.update({
   path: '/chat',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminCoinsRoute = AdminCoinsRouteImport.update({
+  id: '/coins',
+  path: '/coins',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminCommentsRoute = AdminCommentsRouteImport.update({
   id: '/comments',
   path: '/comments',
@@ -313,6 +319,7 @@ export interface FileRoutesByFullPath {
   '/videos': typeof VideosRoute
   '/.well-known/assetlinks.json': typeof DotwellKnownAssetlinksDotjsonRoute
   '/admin/chat': typeof AdminChatRoute
+  '/admin/coins': typeof AdminCoinsRoute
   '/admin/comments': typeof AdminCommentsRoute
   '/admin/login': typeof AdminLoginRoute
   '/admin/marriage': typeof AdminMarriageRoute
@@ -359,6 +366,7 @@ export interface FileRoutesByTo {
   '/videos': typeof VideosRoute
   '/.well-known/assetlinks.json': typeof DotwellKnownAssetlinksDotjsonRoute
   '/admin/chat': typeof AdminChatRoute
+  '/admin/coins': typeof AdminCoinsRoute
   '/admin/comments': typeof AdminCommentsRoute
   '/admin/login': typeof AdminLoginRoute
   '/admin/marriage': typeof AdminMarriageRoute
@@ -408,6 +416,7 @@ export interface FileRoutesById {
   '/videos': typeof VideosRoute
   '/.well-known/assetlinks.json': typeof DotwellKnownAssetlinksDotjsonRoute
   '/admin/chat': typeof AdminChatRoute
+  '/admin/coins': typeof AdminCoinsRoute
   '/admin/comments': typeof AdminCommentsRoute
   '/admin/login': typeof AdminLoginRoute
   '/admin/marriage': typeof AdminMarriageRoute
@@ -458,6 +467,7 @@ export interface FileRouteTypes {
     | '/videos'
     | '/.well-known/assetlinks.json'
     | '/admin/chat'
+    | '/admin/coins'
     | '/admin/comments'
     | '/admin/login'
     | '/admin/marriage'
@@ -504,6 +514,7 @@ export interface FileRouteTypes {
     | '/videos'
     | '/.well-known/assetlinks.json'
     | '/admin/chat'
+    | '/admin/coins'
     | '/admin/comments'
     | '/admin/login'
     | '/admin/marriage'
@@ -552,6 +563,7 @@ export interface FileRouteTypes {
     | '/videos'
     | '/.well-known/assetlinks.json'
     | '/admin/chat'
+    | '/admin/coins'
     | '/admin/comments'
     | '/admin/login'
     | '/admin/marriage'
@@ -780,6 +792,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminChatRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/coins': {
+      id: '/admin/coins'
+      path: '/coins'
+      fullPath: '/admin/coins'
+      preLoaderRoute: typeof AdminCoinsRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/comments': {
       id: '/admin/comments'
       path: '/comments'
@@ -939,6 +958,7 @@ declare module '@tanstack/react-router' {
 
 interface AdminRouteChildren {
   AdminChatRoute: typeof AdminChatRoute
+  AdminCoinsRoute: typeof AdminCoinsRoute
   AdminCommentsRoute: typeof AdminCommentsRoute
   AdminLoginRoute: typeof AdminLoginRoute
   AdminMarriageRoute: typeof AdminMarriageRoute
@@ -956,6 +976,7 @@ interface AdminRouteChildren {
 
 const AdminRouteChildren: AdminRouteChildren = {
   AdminChatRoute: AdminChatRoute,
+  AdminCoinsRoute: AdminCoinsRoute,
   AdminCommentsRoute: AdminCommentsRoute,
   AdminLoginRoute: AdminLoginRoute,
   AdminMarriageRoute: AdminMarriageRoute,

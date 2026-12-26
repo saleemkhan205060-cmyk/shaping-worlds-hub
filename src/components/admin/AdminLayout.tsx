@@ -5,7 +5,7 @@ import { useAuth, signOut } from "@/hooks/use-auth";
 import { checkIsAdmin } from "@/lib/admin.functions";
 import {
   LayoutDashboard, Users, FileText, Image as ImageIcon, MessageSquare,
-  Flag, Heart, MessagesSquare, Bell, Settings, Shield, ShieldAlert, Menu, X, LogOut, Moon, Sun, Loader2,
+  Flag, Heart, MessagesSquare, Bell, Settings, Shield, ShieldAlert, Coins, Menu, X, LogOut, Moon, Sun, Loader2,
 } from "lucide-react";
 
 type NavItem = { to: string; label: string; icon: any; exact?: boolean };
@@ -20,6 +20,7 @@ const NAV: NavItem[] = [
   { to: "/admin/marriage", label: "Marriage", icon: Heart },
   { to: "/admin/chat", label: "Chat Mod", icon: MessagesSquare },
   { to: "/admin/notifications", label: "Notifications", icon: Bell },
+  { to: "/admin/coins", label: "VIP Coins", icon: Coins },
   { to: "/admin/settings", label: "Settings", icon: Settings },
   { to: "/admin/security", label: "Security", icon: Shield },
 ];
