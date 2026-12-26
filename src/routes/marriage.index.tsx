@@ -235,7 +235,7 @@ useEffect(() => {
       (row) => boosted.users.has(row.user_id) || boosted.marriageProfiles.has(row.id),
     );
     const regularRows = otherRows.filter(
-      (row) => !boosted.users.has(row.user_id) && !boosted.marriageProfiles.has(row.user_id),
+      (row) => !boosted.users.has(row.user_id) && !boosted.marriageProfiles.has(row.id),
     );
     const sortedRows = [...ownRows, ...boostedRows, ...regularRows];
 
