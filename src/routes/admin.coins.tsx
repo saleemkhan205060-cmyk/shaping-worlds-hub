@@ -101,7 +101,7 @@ function CoinsPage() {
     navigate({ to: ".", search: { tab: next, ...(nextUser ? { user: nextUser } : {}) } });
 
   return (
-    <div className="space-y-4 pb-16">
+    <div className="max-w-[calc(100vw-2rem)] space-y-4 pb-16 sm:max-w-[calc(100vw-3rem)] lg:max-w-[calc(100vw-21rem)]">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="flex items-center gap-2 text-2xl font-bold">
           <Coins className="h-6 w-6 text-amber-500" /> VIP Coins

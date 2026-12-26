@@ -73,3 +73,10 @@
 ## Marriage Profile consent
 - [x] Edit Profile no longer creates or changes a Marriage Profile; creation only from the Marriage section with explicit agreement, always pending; database rule tested in a trial run that was undone; 161 tests and preview checks passed.
 - [ ] Publish the website and release a new Android build so members get the consent step; until then, creating a new Marriage Profile from the live site or installed app says "saved" but creates nothing.
+
+## VIP Coins (approved 2026-12-26)
+- [x] Coin engine in the database (settings, rewards, packages, spend items, wallets, append-only transactions), switched off and empty; balances change only through the adjustment routine; extra default table permissions removed (migrations `0012`, `0013`).
+- [x] Admin Panel "VIP Coins" page with General, Rewards, Packages, Spend, Wallets and Transactions tabs; admin-only server functions; adjustments logged with admin ID, amount and reason.
+- [ ] Member-facing earning (daily claim, referral links, post rewards) and spending (gifts, boosts, VIP features): not built; each needs the owner's approval and, for Android, a new release.
+- [ ] Coin purchases: locked until payment integration and Google Play Billing compliance are reviewed.
+- [ ] One real admin adjustment from the Admin Panel has not been made (checks intercepted every save so no member's balance changed).

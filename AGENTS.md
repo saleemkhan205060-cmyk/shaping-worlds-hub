@@ -40,3 +40,9 @@
 
 - The database trigger `marriage_profiles_consent_guard` is the authority: a first row needs `consented_at`, always starts `pending`, and only staff change `status`; a consent-less insert is skipped silently (not an error) because released app versions still send one with every Edit Profile save. Screens follow it through the tested `src/lib/marriage-consent.ts`; `docs/marriage/consent-rollback.sql` reverses it.
 - Only `src/routes/marriage.edit.tsx` may insert into `marriage_profiles`; profile screens read it as a fallback and store their own fields in `profile_about`, so a normal profile save can never create a Marriage Profile.
+
+# VIP Coins
+
+- A coin balance changes only through the database routine `private.coin_apply` (admin adjustments via `public.coin_admin_adjust`, which also writes `admin_activity_logs`); app and server code never write `coin_wallets` or `coin_transactions`, whose table permissions are read-only, because amounts must never be trusted from a client. Admin screens go through `src/lib/coins-admin.functions.ts` / `coins.server.ts`, with shared checks in the tested `src/lib/coin-rules.ts`; `docs/coins/rollback.sql` switches the system off.
+- New public tables get ALL privileges for `anon`, `authenticated` and `service_role` by default in this database; a migration that must restrict a table revokes first, then grants.
+
