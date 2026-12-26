@@ -16,7 +16,7 @@ export const accountEnglish = {
   "auth.googleLoading": "Google sign-in is still loading. Please try again.",
   "auth.shortPassword": "Password must be at least 6 characters.",
   "auth.confirmEmail": "Please confirm your email, then sign in.",
-  "auth.existingAccount": "An account with this email already exists. Please sign in.",
+  "auth.existingAccount": "This email is already registered. Please Sign In.",
   "auth.tooMany": "Too many attempts. Please wait a moment and try again.",
   "auth.timeout": "Authentication timed out. Check your connection and try again.",
   "auth.invalidCredentials": "Invalid email or password",

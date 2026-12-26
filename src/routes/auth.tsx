@@ -19,6 +19,7 @@ import { useI18n } from "@/lib/i18n";
 import { SignupTermsScreen } from "@/components/SignupTermsScreen";
 import { SearchablePicker } from "@/components/SearchablePicker";
 import { COUNTRIES } from "@/lib/picker-options";
+import { isDuplicateSignup } from "@/lib/signup-duplicate";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({ meta: [
@@ -156,6 +157,13 @@ function AuthPage() {
               },
             },
           });
+        if (isDuplicateSignup(data, error)) {
+          // One account per email: the account service created nothing.
+          toast.error(t("auth.existingAccount"));
+          setTermsOpen(false);
+          setSignupAccepted(false);
+          return;
+        }
         if (error) throw error;
         if (data.session) {
           // signUp has already created and returned a server-issued session.
