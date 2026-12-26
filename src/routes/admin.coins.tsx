@@ -11,6 +11,9 @@ import {
   getCoinConfig,
   listCoinTransactions,
   listCoinWallets,
+  listCoinActivity,
+  rejectCoinReferral,
+  cancelCoinEntitlement,
   updateActivityReward,
   updateCoinSettings,
   upsertCoinPackage,
@@ -157,6 +160,8 @@ function CoinsPage() {
         <RewardsTab rewards={config.data.rewards} />
       ) : tab === "packages" ? (
         <PackagesTab packages={config.data.packages} />
+      ) : tab === "activity" ? (
+        <ActivityTab />
       ) : (
         <SpendTab items={config.data.spendItems} />
       )}
@@ -634,6 +639,171 @@ function SpendTab({ items }: { items: Item[] }) {
           </form>
         </Modal>
       )}
+    </div>
+  );
+}
+
+// ---------------- Activity ----------------
+type ActivityList = "referrals" | "gifts" | "boosts";
+type ActivityDecision = { id: string; kind: "referral" | "boost" };
+
+function ActivityTab() {
+  const qc = useQueryClient();
+  const listActivity = useServerFn(listCoinActivity);
+  const reject = useServerFn(rejectCoinReferral);
+  const cancel = useServerFn(cancelCoinEntitlement);
+  const [list, setList] = useState<ActivityList>("referrals");
+  const [page, setPage] = useState(0);
+  const [decision, setDecision] = useState<ActivityDecision | null>(null);
+  const [reason, setReason] = useState("");
+
+  const q = useQuery({
+    queryKey: ["admin", "coins", "activity", list, page],
+    queryFn: () => listActivity({ data: { list, page } }),
+  });
+  const pages = q.data ? Math.max(1, Math.ceil(q.data.count / q.data.pageSize)) : 1;
+  const mutation = useMutation({
+    mutationFn: () => {
+      if (!decision) throw new Error("Choose an activity first.");
+      const data = { id: decision.id, reason: reason.trim() };
+      return decision.kind === "referral"
+        ? reject({ data })
+        : cancel({ data });
+    },
+    onSuccess: () => {
+      toast.success(decision?.kind === "referral" ? "Referral rejected." : "Coin feature cancelled.");
+      setDecision(null);
+      setReason("");
+      return Promise.all([
+        qc.invalidateQueries({ queryKey: ["admin", "coins", "activity"] }),
+        qc.invalidateQueries({ queryKey: CONFIG_KEY }),
+      ]);
+    },
+    onError: (e) => toast.error(errorText(e)),
+  });
+
+  useEffect(() => setPage(0), [list]);
+
+  return (
+    <div className="space-y-4">
+      <Card className="space-y-3">
+        <Field label="Activity type">
+          <select value={list} onChange={(e) => setList(e.target.value as ActivityList)} className={inp}>
+            <option value="referrals">Referrals</option>
+            <option value="gifts">Gifts</option>
+            <option value="boosts">Boosts & VIP badges</option>
+          </select>
+        </Field>
+        <p className="text-xs text-slate-500">
+          Review referral status, gifts sent between members, and active or expired coin features.
+          Actions are recorded in the admin activity log.
+        </p>
+      </Card>
+
+      <Card className="overflow-x-auto p-0">
+        {list === "referrals" ? (
+          <table className="w-full text-sm">
+            <thead className="bg-slate-50 dark:bg-slate-800/50">
+              <tr className="text-left">
+                <th className="px-4 py-3">Date</th><th className="px-4 py-3">Inviter</th>
+                <th className="px-4 py-3">New member</th><th className="px-4 py-3">Status</th>
+                <th className="px-4 py-3">Note</th><th className="px-4 py-3" />
+              </tr>
+            </thead>
+            <tbody>
+              {q.data?.list === "referrals" && q.data.rows.map((r) => (
+                <tr key={r.id} className="border-b border-slate-100 dark:border-slate-800">
+                  <td className="whitespace-nowrap px-4 py-2 text-xs">{new Date(r.created_at).toLocaleString()}</td>
+                  <td className="px-4 py-2">{r.referrer ?? "Unknown member"}</td>
+                  <td className="px-4 py-2">{r.referred ?? "Unknown member"}</td>
+                  <td className="px-4 py-2 text-xs capitalize">{r.status}</td>
+                  <td className="px-4 py-2 text-xs">{r.note ?? "—"}</td>
+                  <td className="px-4 py-2 text-right">
+                    {r.status === "pending" ? (
+                      <button className={btnGhost} onClick={() => { setReason(""); setDecision({ id: r.id, kind: "referral" }); }}>Reject</button>
+                    ) : "—"}
+                  </td>
+                </tr>
+              ))}
+              {q.data?.list === "referrals" && q.data.rows.length === 0 && <tr><td colSpan={6} className="p-6 text-center text-slate-500">No referrals</td></tr>}
+            </tbody>
+          </table>
+        ) : list === "gifts" ? (
+          <table className="w-full text-sm">
+            <thead className="bg-slate-50 dark:bg-slate-800/50">
+              <tr className="text-left">
+                <th className="px-4 py-3">Date</th><th className="px-4 py-3">Sender</th>
+                <th className="px-4 py-3">Recipient</th><th className="px-4 py-3">Gift</th><th className="px-4 py-3">Cost</th>
+              </tr>
+            </thead>
+            <tbody>
+              {q.data?.list === "gifts" && q.data.rows.map((r) => (
+                <tr key={r.id} className="border-b border-slate-100 dark:border-slate-800">
+                  <td className="whitespace-nowrap px-4 py-2 text-xs">{new Date(r.created_at).toLocaleString()}</td>
+                  <td className="px-4 py-2">{r.sender ?? "Unknown member"}</td>
+                  <td className="px-4 py-2">{r.recipient ?? "Unknown member"}</td>
+                  <td className="px-4 py-2">{r.item}</td>
+                  <td className="px-4 py-2">{formatCoins(r.cost)}</td>
+                </tr>
+              ))}
+              {q.data?.list === "gifts" && q.data.rows.length === 0 && <tr><td colSpan={5} className="p-6 text-center text-slate-500">No gifts sent</td></tr>}
+            </tbody>
+          </table>
+        ) : (
+          <table className="w-full text-sm">
+            <thead className="bg-slate-50 dark:bg-slate-800/50">
+              <tr className="text-left">
+                <th className="px-4 py-3">Member</th><th className="px-4 py-3">Feature</th>
+                <th className="px-4 py-3">Effect</th><th className="px-4 py-3">Cost</th>
+                <th className="px-4 py-3">Starts</th><th className="px-4 py-3">Ends</th>
+                <th className="px-4 py-3">Status</th><th className="px-4 py-3" />
+              </tr>
+            </thead>
+            <tbody>
+              {q.data?.list === "boosts" && q.data.rows.map((r) => (
+                <tr key={r.id} className="border-b border-slate-100 dark:border-slate-800">
+                  <td className="px-4 py-2">{r.member ?? "Unknown member"}</td>
+                  <td className="px-4 py-2">{r.item}</td>
+                  <td className="px-4 py-2 text-xs">{effectLabel(r.effect)}</td>
+                  <td className="px-4 py-2">{formatCoins(r.cost)}</td>
+                  <td className="whitespace-nowrap px-4 py-2 text-xs">{new Date(r.starts_at).toLocaleString()}</td>
+                  <td className="whitespace-nowrap px-4 py-2 text-xs">{new Date(r.ends_at).toLocaleString()}</td>
+                  <td className="px-4 py-2 text-xs capitalize">{r.state}</td>
+                  <td className="px-4 py-2 text-right">
+                    {r.state === "active" || r.state === "upcoming" ? (
+                      <button className={btnGhost} onClick={() => { setReason(""); setDecision({ id: r.id, kind: "boost" }); }}>Cancel</button>
+                    ) : "—"}
+                  </td>
+                </tr>
+              ))}
+              {q.data?.list === "boosts" && q.data.rows.length === 0 && <tr><td colSpan={8} className="p-6 text-center text-slate-500">No boosts or badges</td></tr>}
+            </tbody>
+          </table>
+        )}
+        {q.isLoading && <div className="p-6 text-center text-slate-500">Loading activity...</div>}
+        {q.error && <div role="alert" className="p-6 text-center text-red-600">{errorText(q.error)}</div>}
+      </Card>
+      <Pager page={page} pages={pages} count={q.data?.count ?? 0} onPage={setPage} />
+
+      {decision ? (
+        <Modal title={decision.kind === "referral" ? "Reject referral" : "Cancel coin feature"} onClose={() => setDecision(null)}>
+          <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); mutation.mutate(); }}>
+            <p className="text-sm text-slate-600 dark:text-slate-400">
+              {decision.kind === "referral"
+                ? "Reject this pending referral. The reason will be saved in the admin activity log."
+                : "End this boost or VIP badge early. Coins are not automatically refunded. The reason will be saved in the admin activity log."}
+            </p>
+            <Field label="Reason (required)">
+              <textarea rows={3} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} className={inp} />
+            </Field>
+            {reason.trim().length < 3 ? <p className="text-xs text-red-600">Enter at least 3 characters.</p> : null}
+            <button type="submit" className={`${btn} w-full`} disabled={reason.trim().length < 3 || mutation.isPending}>
+              {mutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+              Confirm {decision.kind === "referral" ? "rejection" : "cancellation"}
+            </button>
+          </form>
+        </Modal>
+      ) : null}
     </div>
   );
 }
