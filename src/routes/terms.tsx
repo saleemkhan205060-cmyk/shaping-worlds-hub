@@ -3,6 +3,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
 import { getPublicLegal } from "@/lib/admin.functions";
+import { isAndroidNativeShell } from "@/lib/native-plugins";
+import { PUBLISHED_ORIGIN } from "@/lib/oauth-origin";
 
 export const Route = createFileRoute("/terms")({
   component: TermsPage,
@@ -16,7 +18,15 @@ export const Route = createFileRoute("/terms")({
 
 function TermsPage() {
   const fn = useServerFn(getPublicLegal);
-  const { data, isLoading } = useQuery({ queryKey: ["public-legal"], queryFn: () => fn() });
+  const { data, isLoading } = useQuery({
+    queryKey: ["public-legal"],
+    queryFn: async () => {
+      if (!isAndroidNativeShell()) return fn();
+      const response = await fetch(`${PUBLISHED_ORIGIN}/api/public/legal`);
+      if (!response.ok) throw new Error("Legal content could not be loaded.");
+      return await response.json() as Awaited<ReturnType<typeof getPublicLegal>>;
+    },
+  });
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 px-4 py-8">

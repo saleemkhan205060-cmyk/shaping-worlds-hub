@@ -50,6 +50,7 @@ import { Route as AuthNativeCallbackRouteImport } from './routes/auth_.native-ca
 import { Route as MarriageIndexRouteImport } from './routes/marriage.index'
 import { Route as MarriageEditRouteImport } from './routes/marriage.edit'
 import { Route as UIdRouteImport } from './routes/u.$id'
+import { Route as ApiPublicLegalRouteImport } from './routes/api/public/legal'
 import { Route as ApiPublicModerateRouteImport } from './routes/api/public/moderate'
 import { Route as LovableEmailAuthPreviewRouteImport } from './routes/lovable/email/auth/preview'
 import { Route as LovableEmailAuthWebhookRouteImport } from './routes/lovable/email/auth/webhook'
@@ -261,6 +262,11 @@ const UIdRoute = UIdRouteImport.update({
   path: '/u/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicLegalRoute = ApiPublicLegalRouteImport.update({
+  id: '/api/public/legal',
+  path: '/api/public/legal',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicModerateRoute = ApiPublicModerateRouteImport.update({
   id: '/api/public/moderate',
   path: '/api/public/moderate',
@@ -325,6 +331,7 @@ export interface FileRoutesByFullPath {
   '/u/$id': typeof UIdRoute
   '/admin/': typeof AdminIndexRoute
   '/marriage/': typeof MarriageIndexRoute
+  '/api/public/legal': typeof ApiPublicLegalRoute
   '/api/public/moderate': typeof ApiPublicModerateRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
@@ -370,6 +377,7 @@ export interface FileRoutesByTo {
   '/u/$id': typeof UIdRoute
   '/admin': typeof AdminIndexRoute
   '/marriage': typeof MarriageIndexRoute
+  '/api/public/legal': typeof ApiPublicLegalRoute
   '/api/public/moderate': typeof ApiPublicModerateRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
@@ -418,6 +426,7 @@ export interface FileRoutesById {
   '/u/$id': typeof UIdRoute
   '/admin/': typeof AdminIndexRoute
   '/marriage/': typeof MarriageIndexRoute
+  '/api/public/legal': typeof ApiPublicLegalRoute
   '/api/public/moderate': typeof ApiPublicModerateRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
@@ -467,6 +476,7 @@ export interface FileRouteTypes {
     | '/u/$id'
     | '/admin/'
     | '/marriage/'
+    | '/api/public/legal'
     | '/api/public/moderate'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
@@ -512,6 +522,7 @@ export interface FileRouteTypes {
     | '/u/$id'
     | '/admin'
     | '/marriage'
+    | '/api/public/legal'
     | '/api/public/moderate'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
@@ -559,6 +570,7 @@ export interface FileRouteTypes {
     | '/u/$id'
     | '/admin/'
     | '/marriage/'
+    | '/api/public/legal'
     | '/api/public/moderate'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
@@ -591,6 +603,7 @@ export interface RootRouteChildren {
   AuthCallbackRoute: typeof AuthCallbackRoute
   AuthNativeCallbackRoute: typeof AuthNativeCallbackRoute
   UIdRoute: typeof UIdRoute
+  ApiPublicLegalRoute: typeof ApiPublicLegalRoute
   ApiPublicModerateRoute: typeof ApiPublicModerateRoute
   LovableEmailAuthPreviewRoute: typeof LovableEmailAuthPreviewRoute
   LovableEmailAuthWebhookRoute: typeof LovableEmailAuthWebhookRoute
@@ -886,6 +899,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/legal': {
+      id: '/api/public/legal'
+      path: '/api/public/legal'
+      fullPath: '/api/public/legal'
+      preLoaderRoute: typeof ApiPublicLegalRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/moderate': {
       id: '/api/public/moderate'
       path: '/api/public/moderate'
@@ -993,6 +1013,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthCallbackRoute: AuthCallbackRoute,
   AuthNativeCallbackRoute: AuthNativeCallbackRoute,
   UIdRoute: UIdRoute,
+  ApiPublicLegalRoute: ApiPublicLegalRoute,
   ApiPublicModerateRoute: ApiPublicModerateRoute,
   LovableEmailAuthPreviewRoute: LovableEmailAuthPreviewRoute,
   LovableEmailAuthWebhookRoute: LovableEmailAuthWebhookRoute,
