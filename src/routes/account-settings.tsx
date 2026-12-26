@@ -70,44 +70,8 @@ function AccountSettingsPage() {
       {t("account.editHelp")}
     </span>
   </span>
-
    <ChevronRight className="h-5 w-5 text-white/70" />
       </Link>
-
-         <div className="border-t border-[#19D66B]/40" />
-          <Link
-            to="/privacy"
-            className="flex items-center gap-3 px-5 py-4 text-white hover:bg-[#006B3F] transition"
-          >
-            <FileText className="h-5 w-5 text-[#7CFF3B]" />
-
-            <span className="flex-1">
-              <span className="block font-semibold">{t("account.privacy")}</span>
-              <span className="block text-sm text-white/70">
-                {t("account.privacyHelp")}
-              </span>
-            </span>
-
-            <ChevronRight className="h-5 w-5 text-white/70" />
-          </Link>
-
-          <div className="border-t border-[#19D66B]/40" />
-
-          <Link
-            to="/about"
-            className="flex items-center gap-3 px-5 py-4 text-white hover:bg-[#006B3F] transition"
-          >
-            <Info className="h-5 w-5 text-[#7CFF3B]" />
-
-            <span className="flex-1">
-              <span className="block font-semibold">{t("account.about")}</span>
-              <span className="block text-sm text-white/70">
-                {t("account.aboutHelp")}
-              </span>
-            </span>
-
-            <ChevronRight className="h-5 w-5 text-white/70" />
-          </Link>
 
           {privacyChoices && (
             <>
