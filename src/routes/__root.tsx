@@ -179,7 +179,9 @@ function RootShell({ children }: { children: React.ReactNode }) {
         <HeadContent />
       </head>
       <body>
-        {children}
+        <div id="app-root" style={{ display: "contents" }}>
+          {children}
+        </div>
         <Scripts />
       </body>
     </html>
