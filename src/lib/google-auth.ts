@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { publishAuthenticatedSession } from "@/hooks/use-auth";
 import { isNativeCapacitorApp } from "./native-share";
 import { persistSession } from "./session-persistence";
+import { googleSignupEmail } from "./google-signup-email";
 
 import { hasNativePlugin } from "./native-plugins";
 import { ANDROID_OAUTH_BROKER_URL, getOAuthCallbackUrl, PUBLISHED_ORIGIN } from "./oauth-origin";
@@ -87,7 +88,7 @@ async function sha256Hex(value: string) {
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
- export async function signInWithNativeGoogle() {
+async function chooseNativeGoogleCredential() {
   const { SocialLogin } = await import("@capgo/capacitor-social-login");
 
   nativeGoogleInitialization ??= SocialLogin.initialize({
@@ -141,6 +142,17 @@ async function sha256Hex(value: string) {
   }
 
   const idToken = login.result.idToken;
+  return { idToken, rawNonce };
+}
+
+/** Selecting an email for signup never exchanges the token for an app session. */
+export async function selectEmailWithNativeGoogle() {
+  const { idToken } = await chooseNativeGoogleCredential();
+  return googleSignupEmail(idToken);
+}
+
+export async function signInWithNativeGoogle() {
+  const { idToken, rawNonce } = await chooseNativeGoogleCredential();
   let { data, error } = await supabase.auth.signInWithIdToken({
     provider: "google",
     token: idToken,

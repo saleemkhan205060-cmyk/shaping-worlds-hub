@@ -9,6 +9,7 @@ import {
 import {
   describeGoogleAuthError,
   isInstalledNativeRuntime,
+  selectEmailWithNativeGoogle,
   signInWithNativeGoogle,
 } from "@/lib/google-auth";
 import { toast } from "sonner";
@@ -42,7 +43,6 @@ function AuthPage() {
   const [gender, setGender] = useState("");
   const [country, setCountry] = useState("");
   const [busy, setBusy] = useState(false);
-  const [agreedTerms, setAgreedTerms] = useState(false);
   const [termsOpen, setTermsOpen] = useState(false);
   const [signupAccepted, setSignupAccepted] = useState(false);
   const leavingAuthRef = useRef(false);
@@ -88,12 +88,17 @@ function AuthPage() {
   }, [user, authLoading, leaveAuth]);
 
   useEffect(() => {
-    if (isInstalledNativeRuntime()) return;
+    if (isInstalledNativeRuntime() || termsOpen) return;
     const container = googleButtonRef.current;
     if (!container) return;
 
     let active = true;
+    setGoogleButtonReady(false);
     void mountGoogleSignInButton(container, {
+      isActive: () => active,
+      ...(mode === "signup" ? { onEmailSelected: (selectedEmail: string) => {
+        if (active) setEmail(selectedEmail);
+      } } : {}),
       width: Math.max(240, Math.floor(container.getBoundingClientRect().width)),
       onSignedIn: () => {
         if (!active) return;
@@ -113,7 +118,7 @@ function AuthPage() {
       active = false;
       container.replaceChildren();
     };
-  }, [leaveAuth]);
+  }, [leaveAuth, mode, termsOpen]);
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -191,16 +196,16 @@ function AuthPage() {
   };
 
   const onGoogle = async () => {
-    if (mode === "signup" && !agreedTerms) {
-      toast.error(t("auth.acceptTerms"));
-      return;
-    }
     setBusy(true);
     try {
       // The installed Android app must use Credential Manager. Running the web
       // GSI library inside its WebView opens a second Google page instead of
       // showing the device account list over this screen.
       if (isInstalledNativeRuntime()) {
+        if (mode === "signup") {
+          setEmail(await selectEmailWithNativeGoogle());
+          return;
+        }
         const nativeResult = await signInWithNativeGoogle();
         if (nativeResult.error) throw nativeResult.error;
         toast.success(t("auth.welcomeToast"));
@@ -260,11 +265,7 @@ function AuthPage() {
         </p>
 
         <div className={mode === "signup" ? "mt-3" : "mt-6"}>
-         <div
-  className={`flex items-center ${
-    mode === "signup" && !agreedTerms ? "pointer-events-none opacity-50" : ""
-  }`}
->
+         <div className="flex items-center">
   <div className="relative flex-1">
     <button
       type="button"
@@ -280,7 +281,7 @@ function AuthPage() {
         ref={googleButtonRef}
         aria-hidden="true"
         className={`absolute inset-0 z-30 overflow-hidden rounded-full opacity-[0.01] ${
-          busy || (mode === "signup" && !agreedTerms) ? "pointer-events-none" : ""
+          busy ? "pointer-events-none" : ""
         }`}
       />
     )}

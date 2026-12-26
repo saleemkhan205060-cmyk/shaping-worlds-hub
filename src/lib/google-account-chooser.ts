@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { publishAuthenticatedSession } from "@/hooks/use-auth";
+import { googleSignupEmail } from "./google-signup-email";
 
 // Same Web OAuth client used for the native ID-token flow. Google Identity
 // Services renders its account chooser as an overlay on the CURRENT page, so
@@ -140,14 +141,17 @@ export async function openGoogleAccountChooser(): Promise<{
 /**
  * Renders Google's official sign-in button inside `container`. Clicking it
  * opens Google's account chooser as a POPUP on top of the current screen —
- * the user is never navigated to another page. On success the returned ID
- * token is exchanged for an app session.
+ * the user is never navigated to another page. Sign In exchanges the returned
+ * ID token for an app session. Sign Up's onEmailSelected only extracts an
+ * editable email hint; it never exchanges the token or authenticates the user.
  */
 export async function mountGoogleSignInButton(
   container: HTMLElement,
   handlers: {
     onSignedIn: () => void;
     onError: (error: unknown) => void;
+    onEmailSelected?: (email: string) => void;
+    isActive?: () => boolean;
     width?: number;
   },
 ): Promise<boolean> {
@@ -157,6 +161,7 @@ export async function mountGoogleSignInButton(
   const rawNonce = crypto.randomUUID();
   const hashedNonce = await sha256Hex(rawNonce);
 
+  if (handlers.isActive && !handlers.isActive()) return false;
   google.accounts.id.initialize({
     client_id: GOOGLE_WEB_CLIENT_ID,
     nonce: hashedNonce,
@@ -165,6 +170,15 @@ export async function mountGoogleSignInButton(
     itp_support: true,
     callback: (response: GsiCredentialResponse) => {
       if (!response.credential) return;
+      if (handlers.isActive && !handlers.isActive()) return;
+      if (handlers.onEmailSelected) {
+        try {
+          handlers.onEmailSelected(googleSignupEmail(response.credential));
+        } catch (error) {
+          handlers.onError(error);
+        }
+        return;
+      }
       void supabase.auth
         .signInWithIdToken({
           provider: "google",

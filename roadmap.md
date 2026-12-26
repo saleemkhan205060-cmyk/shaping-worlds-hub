@@ -1,5 +1,10 @@
 # VIP Life implementation roadmap
 
+## Google Sign Up email selection
+- [x] Separate Google account selection from Sign Up authentication on web and Android; fill only Email and preserve existing Sign In.
+- [x] Controlled web/native browser checks verify no account/session is created by selection, manual fields and Terms acceptance remain required, and Sign In still exchanges the token; 165 tests pass, preview build OK.
+- [ ] Verify the real Google account chooser and physical Android behavior (requires a Google account/device; no real authentication performed during controlled checks).
+
 ## Approved global translation implementation
 - [x] Capture and verify the unchanged 195-country baseline and all 92 approved targets; keep revised defaults staged, not active.
 - [x] Generate a repeatable full-app candidate inventory (3,389 records across 117 files); classify and approve records before key completion.
