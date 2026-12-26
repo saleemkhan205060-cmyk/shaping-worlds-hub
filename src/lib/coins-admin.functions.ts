@@ -12,9 +12,12 @@ import {
 import {
   adjustCoins,
   assertCoinAdmin,
+  cancelEntitlement,
+  readCoinActivity,
   readCoinConfig,
   readTransactions,
   readWallets,
+  rejectReferral,
   removeCoinPackage,
   removeSpendItem,
   saveActivityReward,
@@ -127,4 +130,39 @@ export const adjustMemberCoins = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     await assertCoinAdmin(context.supabase, context.userId);
     return adjustCoins(context.userId, data);
+  });
+
+const decision = z.object({ id: z.string().uuid(), reason: z.string().trim().min(3, "Enter a reason").max(500) });
+
+export const listCoinActivity = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) =>
+    z
+      .object({
+        list: z.enum(["referrals", "gifts", "boosts"]),
+        page: z.number().int().min(0).max(100000).default(0),
+      })
+      .parse(d),
+  )
+  .handler(async ({ context, data }) => {
+    await assertCoinAdmin(context.supabase, context.userId);
+    return readCoinActivity(data);
+  });
+
+export const rejectCoinReferral = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => decision.parse(d))
+  .handler(async ({ context, data }) => {
+    await assertCoinAdmin(context.supabase, context.userId);
+    await rejectReferral(context.userId, data);
+    return { ok: true };
+  });
+
+export const cancelCoinEntitlement = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => decision.parse(d))
+  .handler(async ({ context, data }) => {
+    await assertCoinAdmin(context.supabase, context.userId);
+    await cancelEntitlement(context.userId, data);
+    return { ok: true };
   });

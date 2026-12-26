@@ -1,0 +1,157 @@
+// Member-side VIP Coins. Browser-safe on purpose: the Android app has no
+// website server, so every action is a database routine that identifies the
+// member from their sign-in and reads the amounts from the admin settings.
+// Nothing here ever sends an amount.
+import { supabase } from "@/integrations/supabase/client";
+import type { SpendCategory, SpendEffect } from "@/lib/coin-rules";
+
+export type CoinItem = {
+  id: string;
+  category: SpendCategory;
+  name: string;
+  cost: number;
+  duration_hours: number | null;
+  icon: string | null;
+  effect: SpendEffect | null;
+};
+
+export type CoinOverview =
+  | { active: false }
+  | {
+      active: true;
+      test_mode: boolean;
+      balance: number;
+      lifetime_earned: number;
+      lifetime_spent: number;
+      daily_coins: number;
+      daily_available: boolean;
+      referral_coins: number;
+      referral_code: string;
+      referrals_pending: number;
+      referrals_rewarded: number;
+      profile_reward_coins: number;
+      profile_reward_available: boolean;
+      profile_complete: boolean;
+      has_approved_marriage_profile: boolean;
+      items: CoinItem[];
+      entitlements: { effect: SpendEffect; ends_at: string }[];
+    };
+
+export type CoinPerk = { user_id: string; effect: SpendEffect; marriage_profile_id: string | null };
+export type CoinHistoryRow = {
+  id: string;
+  amount: number;
+  balance_after: number;
+  kind: string;
+  reason: string;
+  created_at: string;
+};
+export type ProfileGift = { item_name: string; icon: string | null; total: number };
+
+/** The database's own message, without its error code prefix. */
+function fail(error: { message?: string } | null): never {
+  throw new Error(error?.message || "Something went wrong. Please try again.");
+}
+
+export async function fetchCoinOverview(): Promise<CoinOverview> {
+  const { data, error } = await supabase.rpc("coin_member_overview");
+  if (error) fail(error);
+  const overview = data as unknown as CoinOverview | null;
+  return overview && overview.active ? overview : { active: false };
+}
+
+export async function claimDailyCoins(): Promise<{ amount: number; balance: number }> {
+  const { data, error } = await supabase.rpc("coin_claim_daily_login");
+  if (error) fail(error);
+  return data as unknown as { amount: number; balance: number };
+}
+
+export async function claimProfileReward(): Promise<void> {
+  const { error } = await supabase.rpc("coin_claim_profile_completed");
+  if (error) fail(error);
+}
+
+export async function sendCoinGift(recipientId: string, itemId: string): Promise<{ balance: number }> {
+  const { data, error } = await supabase.rpc("coin_send_gift", { _recipient: recipientId, _item: itemId });
+  if (error) fail(error);
+  return data as unknown as { balance: number };
+}
+
+export async function buyCoinItem(itemId: string): Promise<{ effect: SpendEffect; ends_at: string; balance: number }> {
+  const { data, error } = await supabase.rpc("coin_buy_item", { _item: itemId });
+  if (error) fail(error);
+  return data as unknown as { effect: SpendEffect; ends_at: string; balance: number };
+}
+
+/** Links a new member to an invite code. Returns the database's status word. */
+export async function attachReferral(code: string): Promise<string> {
+  const { data, error } = await supabase.rpc("coin_referral_attach", { _code: code });
+  if (error) fail(error);
+  return (data as { status?: string } | null)?.status ?? "unknown";
+}
+
+const HISTORY_PAGE = 30;
+
+/** The member's own history: the access rules return only their rows. */
+export async function fetchCoinHistory(userId: string, page: number): Promise<{ rows: CoinHistoryRow[]; more: boolean }> {
+  const from = page * HISTORY_PAGE;
+  const { data, error } = await supabase
+    .from("coin_transactions")
+    .select("id, amount, balance_after, kind, reason, created_at")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
+    .range(from, from + HISTORY_PAGE);
+  if (error) fail(error);
+  const rows = (data ?? []).map((row) => ({
+    ...row,
+    amount: Number(row.amount),
+    balance_after: Number(row.balance_after),
+  }));
+  return { rows: rows.slice(0, HISTORY_PAGE), more: rows.length > HISTORY_PAGE };
+}
+
+export async function fetchProfileGifts(userId: string): Promise<ProfileGift[]> {
+  const { data, error } = await supabase.rpc("coin_profile_gifts", { _user_id: userId });
+  if (error) return [];
+  return (data ?? []).map((gift) => ({ item_name: gift.item_name, icon: gift.icon, total: Number(gift.total) }));
+}
+
+// Boosts and badges are the same for every screen, so one answer is shared for
+// a few minutes instead of asking again on Home, Marriage and each profile.
+const PERKS_TTL_MS = 5 * 60_000;
+let perksCache: { at: number; viewer: string; promise: Promise<CoinPerk[]> } | null = null;
+
+/** Who currently has a boost or the VIP badge. Empty while coins are off; never throws. */
+export function fetchCoinPerks(viewerId: string | null | undefined): Promise<CoinPerk[]> {
+  const viewer = viewerId ?? "guest";
+  const now = Date.now();
+  if (perksCache && perksCache.viewer === viewer && now - perksCache.at < PERKS_TTL_MS) return perksCache.promise;
+  const promise = (async () => {
+    try {
+      const { data, error } = await supabase.rpc("coin_public_perks");
+      if (error) return [];
+      return (data ?? []) as CoinPerk[];
+    } catch {
+      return [];
+    }
+  })();
+  perksCache = { at: now, viewer, promise };
+  return promise;
+}
+
+export function clearCoinPerksCache(): void {
+  perksCache = null;
+}
+
+/** Ids to list first for one effect, by member id and by Marriage Profile id. */
+export async function fetchBoostedIds(
+  viewerId: string | null | undefined,
+  effect: SpendEffect,
+): Promise<{ users: Set<string>; marriageProfiles: Set<string> }> {
+  const perks = (await fetchCoinPerks(viewerId)).filter((perk) => perk.effect === effect);
+  return {
+    users: new Set(perks.map((perk) => perk.user_id)),
+    marriageProfiles: new Set(perks.flatMap((perk) => (perk.marriage_profile_id ? [perk.marriage_profile_id] : []))),
+  };
+}

@@ -99,6 +99,13 @@
       "when": 1798273037979,
       "tag": "0013_vip_coins_tighten_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798276675312,
+      "tag": "0014_vip_coins_member_features",
+      "breakpoints": true
     }
   ]
 }

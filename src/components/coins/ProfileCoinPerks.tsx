@@ -1,0 +1,171 @@
+import { useEffect, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import { Crown, Gift, Loader2 } from "lucide-react";
+import { toast } from "sonner";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useAuth } from "@/hooks/use-auth";
+import { canAfford, formatCoins } from "@/lib/coin-rules";
+import { fetchCoinOverview, fetchCoinPerks, fetchProfileGifts, sendCoinGift, type CoinItem } from "@/lib/coins-member";
+
+/** Small VIP mark shown next to a member's name while their badge is active. */
+export function VipBadge({ userId }: { userId: string }) {
+  const { user } = useAuth();
+  const [vip, setVip] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    void fetchCoinPerks(user?.id).then((perks) => {
+      if (alive) setVip(perks.some((perk) => perk.user_id === userId && perk.effect === "vip_badge"));
+    });
+    return () => {
+      alive = false;
+    };
+  }, [userId, user?.id]);
+  if (!vip) return null;
+  return (
+    <span
+      data-testid="vip-badge"
+      title="VIP member"
+      className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-400 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-amber-950"
+    >
+      <Crown className="h-3 w-3" aria-hidden /> VIP
+    </span>
+  );
+}
+
+/**
+ * Gifts a member has received and, on someone else's profile, the button to
+ * send one. Renders nothing while VIP Coins are off for the viewer, so the
+ * profile looks exactly as before.
+ */
+export function ProfileCoinPerks({ userId, displayName }: { userId: string; displayName: string }) {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const isSelf = user?.id === userId;
+  const [open, setOpen] = useState(false);
+  const [chosen, setChosen] = useState<CoinItem | null>(null);
+
+  const overview = useQuery({
+    queryKey: ["coins", "overview", user?.id ?? null],
+    queryFn: fetchCoinOverview,
+    enabled: !!user?.id,
+    staleTime: 60_000,
+  });
+  const active = overview.data?.active === true;
+  const gifts = useQuery({
+    queryKey: ["coins", "profile-gifts", userId, user?.id ?? null],
+    queryFn: () => fetchProfileGifts(userId),
+    enabled: active,
+    staleTime: 60_000,
+  });
+
+  const send = useMutation({
+    mutationFn: (item: CoinItem) => sendCoinGift(userId, item.id),
+    onSuccess: (_result, item) => {
+      toast.success(`${item.icon ? `${item.icon} ` : ""}${item.name} sent to ${displayName}.`);
+      setChosen(null);
+      setOpen(false);
+      void queryClient.invalidateQueries({ queryKey: ["coins"] });
+    },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "The gift was not sent."),
+  });
+
+  if (!active || overview.data?.active !== true) return null;
+  const balance = overview.data.balance;
+  const giftItems = overview.data.items.filter((item) => item.category === "gift");
+  const received = gifts.data ?? [];
+  if (received.length === 0 && (isSelf || giftItems.length === 0)) return null;
+
+  return (
+    <div data-testid="profile-coin-perks" className="mt-4 rounded-2xl border border-amber-300/40 bg-amber-50 p-3">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+        <div className="min-w-0">
+          <p className="text-xs font-semibold uppercase tracking-wide text-amber-900">Gifts received</p>
+          {received.length === 0 ? (
+            <p className="mt-1 text-sm text-amber-900/70">No gifts yet.</p>
+          ) : (
+            <ul className="mt-1 flex flex-wrap gap-1.5">
+              {received.map((gift) => (
+                <li
+                  key={gift.item_name}
+                  className="rounded-full bg-white px-2.5 py-1 text-sm text-amber-950 shadow-xs"
+                >
+                  {gift.icon ? `${gift.icon} ` : ""}
+                  {gift.item_name} × {formatCoins(gift.total)}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+        {!isSelf && giftItems.length > 0 ? (
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-amber-500 px-3 py-2 text-sm font-semibold text-amber-950 hover:bg-amber-400"
+          >
+            <Gift className="h-4 w-4" aria-hidden /> Send gift
+          </button>
+        ) : null}
+      </div>
+
+      <Dialog
+        open={open}
+        onOpenChange={(next) => {
+          setOpen(next);
+          if (!next) setChosen(null);
+        }}
+      >
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Send a gift to {displayName}</DialogTitle>
+            <DialogDescription>
+              You have {formatCoins(balance)} coins. A gift is shown on their profile; it cannot be turned into coins or
+              cash.
+            </DialogDescription>
+          </DialogHeader>
+          <ul className="grid grid-cols-2 gap-2">
+            {giftItems.map((item) => {
+              const affordable = canAfford(balance, item.cost);
+              return (
+                <li key={item.id}>
+                  <button
+                    type="button"
+                    disabled={!affordable || send.isPending}
+                    aria-pressed={chosen?.id === item.id}
+                    onClick={() => setChosen(item)}
+                    className={`w-full rounded-xl border p-3 text-left text-sm disabled:opacity-50 ${
+                      chosen?.id === item.id ? "border-amber-500 bg-amber-50" : "border-slate-200"
+                    }`}
+                  >
+                    <span className="block text-2xl" aria-hidden>
+                      {item.icon ?? "🎁"}
+                    </span>
+                    <span className="block truncate font-semibold">{item.name}</span>
+                    <span className="block text-xs text-slate-500">{formatCoins(item.cost)} coins</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          {giftItems.every((item) => !canAfford(balance, item.cost)) ? (
+            <p className="text-sm text-slate-600">
+              You do not have enough coins yet.{" "}
+              <Link to="/coins" className="font-semibold underline">
+                See how to earn coins
+              </Link>
+            </p>
+          ) : null}
+          <button
+            type="button"
+            disabled={!chosen || send.isPending}
+            onClick={() => chosen && send.mutate(chosen)}
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-amber-500 px-4 py-2 text-sm font-semibold text-amber-950 disabled:opacity-50"
+          >
+            {send.isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Gift className="h-4 w-4" aria-hidden />}
+            {chosen ? `Send ${chosen.name} for ${formatCoins(chosen.cost)} coins` : "Choose a gift"}
+          </button>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

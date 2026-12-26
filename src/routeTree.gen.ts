@@ -18,6 +18,7 @@ import { Route as AllUsersRouteImport } from './routes/all-users'
 import { Route as AppRouteImport } from './routes/app'
 import { Route as ArticlesRouteImport } from './routes/articles'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as CoinsRouteImport } from './routes/coins'
 import { Route as DeleteAccountRouteImport } from './routes/delete-account'
 import { Route as MarriageRouteImport } from './routes/marriage'
 import { Route as MessagesRouteImport } from './routes/messages'
@@ -100,6 +101,11 @@ const ArticlesRoute = ArticlesRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CoinsRoute = CoinsRouteImport.update({
+  id: '/coins',
+  path: '/coins',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DeleteAccountRoute = DeleteAccountRouteImport.update({
@@ -305,6 +311,7 @@ export interface FileRoutesByFullPath {
   '/app': typeof AppRoute
   '/articles': typeof ArticlesRoute
   '/auth': typeof AuthRoute
+  '/coins': typeof CoinsRoute
   '/delete-account': typeof DeleteAccountRoute
   '/marriage': typeof MarriageRouteWithChildren
   '/messages': typeof MessagesRoute
@@ -353,6 +360,7 @@ export interface FileRoutesByTo {
   '/app': typeof AppRoute
   '/articles': typeof ArticlesRoute
   '/auth': typeof AuthRoute
+  '/coins': typeof CoinsRoute
   '/delete-account': typeof DeleteAccountRoute
   '/messages': typeof MessagesRoute
   '/notifications': typeof NotificationsRoute
@@ -402,6 +410,7 @@ export interface FileRoutesById {
   '/app': typeof AppRoute
   '/articles': typeof ArticlesRoute
   '/auth': typeof AuthRoute
+  '/coins': typeof CoinsRoute
   '/delete-account': typeof DeleteAccountRoute
   '/marriage': typeof MarriageRouteWithChildren
   '/messages': typeof MessagesRoute
@@ -453,6 +462,7 @@ export interface FileRouteTypes {
     | '/app'
     | '/articles'
     | '/auth'
+    | '/coins'
     | '/delete-account'
     | '/marriage'
     | '/messages'
@@ -501,6 +511,7 @@ export interface FileRouteTypes {
     | '/app'
     | '/articles'
     | '/auth'
+    | '/coins'
     | '/delete-account'
     | '/messages'
     | '/notifications'
@@ -549,6 +560,7 @@ export interface FileRouteTypes {
     | '/app'
     | '/articles'
     | '/auth'
+    | '/coins'
     | '/delete-account'
     | '/marriage'
     | '/messages'
@@ -599,6 +611,7 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRoute
   ArticlesRoute: typeof ArticlesRoute
   AuthRoute: typeof AuthRoute
+  CoinsRoute: typeof CoinsRoute
   DeleteAccountRoute: typeof DeleteAccountRoute
   MarriageRoute: typeof MarriageRouteWithChildren
   MessagesRoute: typeof MessagesRoute
@@ -685,6 +698,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/coins': {
+      id: '/coins'
+      path: '/coins'
+      fullPath: '/coins'
+      preLoaderRoute: typeof CoinsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/delete-account': {
@@ -1018,6 +1038,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRoute,
   ArticlesRoute: ArticlesRoute,
   AuthRoute: AuthRoute,
+  CoinsRoute: CoinsRoute,
   DeleteAccountRoute: DeleteAccountRoute,
   MarriageRoute: MarriageRouteWithChildren,
   MessagesRoute: MessagesRoute,

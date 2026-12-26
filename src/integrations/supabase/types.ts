@@ -236,6 +236,112 @@ export type Database = {
         }
         Relationships: []
       }
+      coin_entitlements: {
+        Row: {
+          cancelled_at: string | null
+          cancelled_by: string | null
+          cost: number
+          created_at: string
+          effect: string
+          ends_at: string
+          id: string
+          item_name: string
+          spend_item_id: string | null
+          starts_at: string
+          transaction_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          cost: number
+          created_at?: string
+          effect: string
+          ends_at: string
+          id?: string
+          item_name: string
+          spend_item_id?: string | null
+          starts_at: string
+          transaction_id: string
+          user_id: string
+        }
+        Update: {
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          cost?: number
+          created_at?: string
+          effect?: string
+          ends_at?: string
+          id?: string
+          item_name?: string
+          spend_item_id?: string | null
+          starts_at?: string
+          transaction_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "coin_entitlements_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      coin_gifts: {
+        Row: {
+          cost: number
+          created_at: string
+          icon: string | null
+          id: string
+          item_name: string
+          recipient_id: string
+          sender_id: string
+          spend_item_id: string | null
+          transaction_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          cost: number
+          created_at?: string
+          icon?: string | null
+          id?: string
+          item_name: string
+          recipient_id: string
+          sender_id: string
+          spend_item_id?: string | null
+          transaction_id: string
+        }
+        Update: {
+          cost?: number
+          created_at?: string
+          icon?: string | null
+          id?: string
+          item_name?: string
+          recipient_id?: string
+          sender_id?: string
+          spend_item_id?: string | null
+          transaction_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "coin_gifts_recipient_id_fkey"
+            columns: ["recipient_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "coin_gifts_sender_id_fkey"
+            columns: ["sender_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       coin_packages: {
         Row: {
           bonus_coins: number
@@ -279,6 +385,82 @@ export type Database = {
         }
         Relationships: []
       }
+      coin_referral_codes: {
+        Row: {
+          code: string
+          created_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "coin_referral_codes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      coin_referrals: {
+        Row: {
+          created_at: string
+          decided_at: string | null
+          id: string
+          note: string | null
+          referred_id: string
+          referrer_id: string
+          status: string
+          transaction_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          decided_at?: string | null
+          id?: string
+          note?: string | null
+          referred_id: string
+          referrer_id: string
+          status?: string
+          transaction_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          decided_at?: string | null
+          id?: string
+          note?: string | null
+          referred_id?: string
+          referrer_id?: string
+          status?: string
+          transaction_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "coin_referrals_referred_id_fkey"
+            columns: ["referred_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "coin_referrals_referrer_id_fkey"
+            columns: ["referrer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       coin_settings: {
         Row: {
           daily_login_coins: number
@@ -286,6 +468,8 @@ export type Database = {
           id: number
           purchases_enabled: boolean
           referral_coins: number
+          referral_daily_limit: number
+          test_mode: boolean
           updated_at: string
           updated_by: string | null
         }
@@ -296,6 +480,8 @@ export type Database = {
           id?: number
           purchases_enabled?: boolean
           referral_coins?: number
+          referral_daily_limit?: number
+          test_mode?: boolean
           updated_at?: string
           updated_by?: string | null
         }
@@ -305,6 +491,8 @@ export type Database = {
           id?: number
           purchases_enabled?: boolean
           referral_coins?: number
+          referral_daily_limit?: number
+          test_mode?: boolean
           updated_at?: string
           updated_by?: string | null
         }
@@ -316,7 +504,9 @@ export type Database = {
           cost: number
           created_at: string
           duration_hours: number | null
+          effect: string | null
           enabled: boolean
+          icon: string | null
           id: string
           name: string
           sort_order: number
@@ -328,7 +518,9 @@ export type Database = {
           cost: number
           created_at?: string
           duration_hours?: number | null
+          effect?: string | null
           enabled?: boolean
+          icon?: string | null
           id?: string
           name: string
           sort_order?: number
@@ -339,7 +531,9 @@ export type Database = {
           cost?: number
           created_at?: string
           duration_hours?: number | null
+          effect?: string | null
           enabled?: boolean
+          icon?: string | null
           id?: string
           name?: string
           sort_order?: number
@@ -1553,6 +1747,14 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      coin_admin_cancel_entitlement: {
+        Args: { _admin_id: string; _entitlement_id: string; _reason: string }
+        Returns: undefined
+      }
+      coin_admin_reject_referral: {
+        Args: { _admin_id: string; _note: string; _referral_id: string }
+        Returns: undefined
+      }
       coin_admin_totals: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -1562,6 +1764,37 @@ export type Database = {
           transactions: number
           wallets: number
         }[]
+      }
+      coin_buy_item: { Args: { _item: string }; Returns: Json }
+      coin_claim_daily_login: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      coin_claim_profile_completed: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      coin_member_overview: { Args: Record<PropertyKey, never>; Returns: Json }
+      coin_profile_gifts: {
+        Args: { _user_id: string }
+        Returns: {
+          icon: string
+          item_name: string
+          total: number
+        }[]
+      }
+      coin_public_perks: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          effect: string
+          marriage_profile_id: string
+          user_id: string
+        }[]
+      }
+      coin_referral_attach: { Args: { _code: string }; Returns: Json }
+      coin_send_gift: {
+        Args: { _item: string; _recipient: string }
+        Returns: Json
       }
       delete_email: {
         Args: { message_id: number; queue_name: string }

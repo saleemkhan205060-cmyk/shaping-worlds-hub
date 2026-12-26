@@ -58,7 +58,13 @@ export async function readCoinConfig() {
 
 export async function saveCoinSettings(
   adminId: string,
-  input: { enabled: boolean; daily_login_coins: number; referral_coins: number },
+  input: {
+    enabled: boolean;
+    daily_login_coins: number;
+    referral_coins: number;
+    test_mode: boolean;
+    referral_daily_limit: number;
+  },
 ) {
   const { error } = await supabaseAdmin
     .from("coin_settings")
@@ -120,6 +126,8 @@ type SpendInput = {
   name: string;
   cost: number;
   duration_hours: number | null;
+  icon: string | null;
+  effect: "marriage_boost" | "suggested_boost" | "vip_badge" | null;
   enabled: boolean;
   sort_order: number;
 };
@@ -281,4 +289,120 @@ export async function adjustCoins(adminId: string, input: { userId: string; amou
   const tx = Array.isArray(data) ? data[0] : data;
   if (!tx) throw new Error("The adjustment was not recorded");
   return { transactionId: tx.id as string, balanceAfter: Number(tx.balance_after) };
+}
+
+// ---------------- Member activity: referrals, gifts, boosts ----------------
+
+const ACTIVITY_PAGE = 30;
+
+async function memberNames(ids: string[]) {
+  const unique = Array.from(new Set(ids));
+  if (!unique.length) return new Map<string, string | null>();
+  const { data, error } = await supabaseAdmin.from("profiles").select("id, display_name, username").in("id", unique);
+  if (error) throw new Error(error.message);
+  return new Map((data ?? []).map((p) => [p.id, p.display_name || p.username || null]));
+}
+
+export async function readCoinActivity(input: { list: "referrals" | "gifts" | "boosts"; page: number }) {
+  const from = input.page * ACTIVITY_PAGE;
+  const to = from + ACTIVITY_PAGE - 1;
+
+  if (input.list === "referrals") {
+    const { data, count, error } = await supabaseAdmin
+      .from("coin_referrals")
+      .select("*", { count: "exact" })
+      .order("created_at", { ascending: false })
+      .order("id")
+      .range(from, to);
+    if (error) throw new Error(error.message);
+    const names = await memberNames((data ?? []).flatMap((r) => [r.referrer_id, r.referred_id]));
+    return {
+      list: "referrals" as const,
+      pageSize: ACTIVITY_PAGE,
+      count: count ?? 0,
+      rows: (data ?? []).map((r) => ({
+        id: r.id,
+        referrer: names.get(r.referrer_id) ?? null,
+        referred: names.get(r.referred_id) ?? null,
+        status: r.status,
+        note: r.note,
+        created_at: r.created_at,
+      })),
+    };
+  }
+
+  if (input.list === "gifts") {
+    const { data, count, error } = await supabaseAdmin
+      .from("coin_gifts")
+      .select("*", { count: "exact" })
+      .order("created_at", { ascending: false })
+      .order("id")
+      .range(from, to);
+    if (error) throw new Error(error.message);
+    const names = await memberNames((data ?? []).flatMap((g) => [g.sender_id, g.recipient_id]));
+    return {
+      list: "gifts" as const,
+      pageSize: ACTIVITY_PAGE,
+      count: count ?? 0,
+      rows: (data ?? []).map((g) => ({
+        id: g.id,
+        sender: names.get(g.sender_id) ?? null,
+        recipient: names.get(g.recipient_id) ?? null,
+        item: `${g.icon ? `${g.icon} ` : ""}${g.item_name}`,
+        cost: g.cost,
+        created_at: g.created_at,
+      })),
+    };
+  }
+
+  const { data, count, error } = await supabaseAdmin
+    .from("coin_entitlements")
+    .select("*", { count: "exact" })
+    .order("created_at", { ascending: false })
+    .order("id")
+    .range(from, to);
+  if (error) throw new Error(error.message);
+  const names = await memberNames((data ?? []).map((e) => e.user_id));
+  const now = Date.now();
+  return {
+    list: "boosts" as const,
+    pageSize: ACTIVITY_PAGE,
+    count: count ?? 0,
+    rows: (data ?? []).map((e) => ({
+      id: e.id,
+      member: names.get(e.user_id) ?? null,
+      item: e.item_name,
+      effect: e.effect,
+      cost: e.cost,
+      starts_at: e.starts_at,
+      ends_at: e.ends_at,
+      state: e.cancelled_at
+        ? ("cancelled" as const)
+        : new Date(e.ends_at).getTime() <= now
+          ? ("ended" as const)
+          : new Date(e.starts_at).getTime() > now
+            ? ("upcoming" as const)
+            : ("active" as const),
+    })),
+  };
+}
+
+/** The status change and the audit log entry are written together by the database. */
+export async function rejectReferral(adminId: string, input: { id: string; reason: string }) {
+  const { error } = await supabaseAdmin.rpc("coin_admin_reject_referral", {
+    _admin_id: adminId,
+    _referral_id: input.id,
+    _note: input.reason,
+  });
+  if (error) throw new Error(error.message);
+}
+
+/** Ends a boost or badge early; coins are returned only by a separate admin adjustment. */
+export async function cancelEntitlement(adminId: string, input: { id: string; reason: string }) {
+  const { error } = await supabaseAdmin.rpc("coin_admin_cancel_entitlement", {
+    _admin_id: adminId,
+    _entitlement_id: input.id,
+    _reason: input.reason,
+  });
+  if (error) throw new Error(error.message);
 }
