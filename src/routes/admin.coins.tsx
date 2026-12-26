@@ -8,7 +8,6 @@ import { Card, ConfirmDialog } from "@/components/admin/AdminLayout";
 import {
   adjustMemberCoins,
   deleteCoinPackage,
-  deleteSpendItem,
   getCoinConfig,
   listCoinTransactions,
   listCoinWallets,
@@ -21,12 +20,16 @@ import {
   adjustmentProblem,
   COIN_KINDS,
   COIN_KIND_LABELS,
+  EFFECTS_BY_CATEGORY,
   formatCoins,
   signedCoins,
   SPEND_CATEGORIES,
   SPEND_CATEGORY_LABELS,
+  SPEND_EFFECTS,
+  SPEND_EFFECT_LABELS,
   type CoinKind,
   type SpendCategory,
+  type SpendEffect,
 } from "@/lib/coin-rules";
 
 const TABS = [
@@ -422,39 +425,107 @@ function PackagesTab({ packages }: { packages: Pkg[] }) {
 }
 
 // ---------------- Spend ----------------
-type Item = { id: string; category: string; name: string; cost: number; duration_hours: number | null; enabled: boolean; sort_order: number };
-type ItemForm = { id?: string; category: SpendCategory; name: string; cost: string; hours: string; enabled: boolean; sort: string };
-const NEW_ITEM: ItemForm = { category: "gift", name: "", cost: "", hours: "", enabled: false, sort: "0" };
+type Item = {
+  id: string;
+  category: string;
+  name: string;
+  cost: number;
+  duration_hours: number | null;
+  icon: string | null;
+  effect: string | null;
+  enabled: boolean;
+  sort_order: number;
+};
+type ItemForm = {
+  id?: string;
+  category: string;
+  name: string;
+  cost: string;
+  hours: string;
+  icon: string;
+  effect: string;
+  enabled: boolean;
+  sort: string;
+};
+const NEW_ITEM: ItemForm = {
+  category: "gift",
+  name: "",
+  cost: "",
+  hours: "",
+  icon: "",
+  effect: "",
+  enabled: false,
+  sort: "0",
+};
 const categoryLabel = (c: string) => SPEND_CATEGORY_LABELS[c as SpendCategory] ?? c;
+const effectLabel = (e: string) => SPEND_EFFECT_LABELS[e as SpendEffect] ?? e;
+const isSpendCategory = (value: string): value is SpendCategory =>
+  (SPEND_CATEGORIES as readonly string[]).includes(value);
+const isSpendEffect = (value: string): value is SpendEffect =>
+  (SPEND_EFFECTS as readonly string[]).includes(value);
+
+function spendFormProblem(form: ItemForm): string | null {
+  const cost = toInt(form.cost);
+  const sort = toInt(form.sort);
+  if (!form.name.trim() || form.name.trim().length > 80) return "Enter an item name.";
+  if (!Number.isInteger(cost) || cost < 1 || cost > 10_000_000) {
+    return "Cost must be a whole number from 1 to 10,000,000.";
+  }
+  if (!Number.isInteger(sort) || sort < 0 || sort > 9999) {
+    return "Display order must be a whole number from 0 to 9999.";
+  }
+  if (!isSpendCategory(form.category)) return "This item's category is unsupported; choose a supported category to save.";
+  if (form.icon.trim().length > 16) return "Icon must be 16 characters or fewer.";
+  if (form.icon.trim() === "" && form.icon !== "") return "Icon cannot contain only whitespace.";
+  if (form.category === "gift") return null;
+
+  const hours = toInt(form.hours);
+  if (!Number.isInteger(hours) || hours < 1 || hours > 8760) {
+    return "Duration must be a whole number from 1 to 8760 hours.";
+  }
+  if (!isSpendEffect(form.effect) || !EFFECTS_BY_CATEGORY[form.category].includes(form.effect)) {
+    return "Choose an effect that matches this category.";
+  }
+  return null;
+}
 
 function SpendTab({ items }: { items: Item[] }) {
   const qc = useQueryClient();
   const upsert = useServerFn(upsertSpendItem);
-  const del = useServerFn(deleteSpendItem);
   const [form, setForm] = useState<ItemForm | null>(null);
-  const [removing, setRemoving] = useState<Item | null>(null);
   const done = () => qc.invalidateQueries({ queryKey: CONFIG_KEY });
   const save = useMutation({
-    mutationFn: (f: ItemForm) =>
-      upsert({
+    mutationFn: (f: ItemForm) => {
+      const problem = spendFormProblem(f);
+      if (problem) throw new Error(problem);
+      if (!isSpendCategory(f.category)) throw new Error("Choose a supported category to save.");
+
+      let effect: SpendEffect | null = null;
+      if (f.category !== "gift") {
+        if (!isSpendEffect(f.effect) || !EFFECTS_BY_CATEGORY[f.category].includes(f.effect)) {
+          throw new Error("Choose an effect that matches this category.");
+        }
+        effect = f.effect;
+      }
+
+      return upsert({
         data: {
           ...(f.id ? { id: f.id } : {}),
           category: f.category,
           name: f.name,
           cost: toInt(f.cost),
-          duration_hours: f.hours.trim() === "" ? null : toInt(f.hours),
+          duration_hours: f.category === "gift" ? null : toInt(f.hours),
+          icon: f.icon.trim() === "" ? null : f.icon,
+          effect,
           enabled: f.enabled,
           sort_order: toInt(f.sort),
         },
-      }),
+      });
+    },
     onSuccess: () => { toast.success("Item saved."); setForm(null); return done(); },
     onError: (e) => toast.error(errorText(e)),
   });
-  const remove = useMutation({
-    mutationFn: (id: string) => del({ data: { id } }),
-    onSuccess: () => { toast.success("Item deleted."); return done(); },
-    onError: (e) => toast.error(errorText(e)),
-  });
+  const formProblem = form ? spendFormProblem(form) : null;
 
   return (
     <div className="space-y-4">
@@ -470,7 +541,7 @@ function SpendTab({ items }: { items: Item[] }) {
           <thead className="bg-slate-50 dark:bg-slate-800/50">
             <tr className="text-left">
               <th className="px-4 py-3">Type</th><th className="px-4 py-3">Name</th><th className="px-4 py-3">Cost</th>
-              <th className="px-4 py-3">Lasts</th><th className="px-4 py-3">Status</th><th className="px-4 py-3" />
+              <th className="px-4 py-3">Lasts</th><th className="px-4 py-3">Effect</th><th className="px-4 py-3">Status</th><th className="px-4 py-3" />
             </tr>
           </thead>
           <tbody>
@@ -480,17 +551,24 @@ function SpendTab({ items }: { items: Item[] }) {
                 <td className="px-4 py-2 font-medium">{i.name}</td>
                 <td className="px-4 py-2">{formatCoins(i.cost)}</td>
                 <td className="whitespace-nowrap px-4 py-2 text-xs">{i.duration_hours ? `${i.duration_hours} h` : "—"}</td>
+                <td className="px-4 py-2 text-xs">{i.effect ? effectLabel(i.effect) : "—"}</td>
                 <td className="px-4 py-2 text-xs">{i.enabled ? "Enabled" : "Disabled"}</td>
                 <td className="whitespace-nowrap px-4 py-2 text-right">
                   <button aria-label={`Edit ${i.name}`} className="p-2" onClick={() => setForm({
-                    id: i.id, category: (SPEND_CATEGORIES as readonly string[]).includes(i.category) ? (i.category as SpendCategory) : "gift",
-                    name: i.name, cost: String(i.cost), hours: i.duration_hours ? String(i.duration_hours) : "", enabled: i.enabled, sort: String(i.sort_order),
+                    id: i.id,
+                    category: i.category,
+                    name: i.name,
+                    cost: String(i.cost),
+                    hours: i.duration_hours === null ? "" : String(i.duration_hours),
+                    icon: i.icon ?? "",
+                    effect: i.effect ?? "",
+                    enabled: i.enabled,
+                    sort: String(i.sort_order),
                   })}><Pencil className="h-4 w-4" /></button>
-                  <button aria-label={`Delete ${i.name}`} className="p-2 text-red-600" onClick={() => setRemoving(i)}><Trash2 className="h-4 w-4" /></button>
                 </td>
               </tr>
             ))}
-            {items.length === 0 && <tr><td colSpan={6} className="p-6 text-center text-slate-500">No spend items yet</td></tr>}
+            {items.length === 0 && <tr><td colSpan={7} className="p-6 text-center text-slate-500">No spend items yet</td></tr>}
           </tbody>
         </table>
       </Card>
@@ -499,29 +577,48 @@ function SpendTab({ items }: { items: Item[] }) {
         <Modal title={form.id ? "Edit item" : "Add item"} onClose={() => setForm(null)}>
           <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); save.mutate(form); }}>
             <Field label="Type">
-              <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value as SpendCategory })} className={inp}>
+              <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className={inp}>
+                {!isSpendCategory(form.category) ? <option value={form.category}>{categoryLabel(form.category)} (unsupported)</option> : null}
                 {SPEND_CATEGORIES.map((c) => <option key={c} value={c}>{SPEND_CATEGORY_LABELS[c]}</option>)}
               </select>
             </Field>
             <Field label="Name"><input required maxLength={80} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className={inp} /></Field>
+            <Field label="Icon (optional)" hint="Gift icons remain editable. Existing values are kept unless you change them.">
+              <input maxLength={16} value={form.icon} onChange={(e) => setForm({ ...form, icon: e.target.value })} className={inp} />
+            </Field>
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Cost (coins)"><input required type="number" min={1} value={form.cost} onChange={(e) => setForm({ ...form, cost: e.target.value })} className={inp} /></Field>
-              <Field label="Lasts (hours, optional)"><input type="number" min={1} max={8760} value={form.hours} onChange={(e) => setForm({ ...form, hours: e.target.value })} className={inp} /></Field>
+              <Field label="Cost (coins)"><input required type="number" min={1} max={10_000_000} step={1} value={form.cost} onChange={(e) => setForm({ ...form, cost: e.target.value })} className={inp} /></Field>
+              <Field label={form.category === "gift" ? "Lasts (hours; not used for gifts)" : "Lasts (hours)"}
+                hint={form.category === "gift" ? "Gift items always save without a duration." : undefined}>
+                <input type="number" min={1} max={8760} step={1} required={form.category !== "gift"} value={form.hours} onChange={(e) => setForm({ ...form, hours: e.target.value })} className={inp} />
+              </Field>
             </div>
-            <Field label="Display order"><input required type="number" min={0} value={form.sort} onChange={(e) => setForm({ ...form, sort: e.target.value })} className={inp} /></Field>
+            <Field label="Effect" hint={form.category === "gift"
+              ? form.effect ? "Gift items always save with no effect; saving clears this existing effect." : "Gift items always save with no effect."
+              : "Choose an effect that matches the selected category."}>
+              <select value={form.effect} disabled={form.category === "gift"} onChange={(e) => setForm({ ...form, effect: e.target.value })} className={inp}>
+                <option value="">Choose an effect</option>
+                {form.effect && (!isSpendEffect(form.effect) ||
+                  !isSpendCategory(form.category) ||
+                  !EFFECTS_BY_CATEGORY[form.category].includes(form.effect)) ? (
+                  <option value={form.effect}>{effectLabel(form.effect)} (existing value; unsupported here)</option>
+                ) : null}
+                {isSpendCategory(form.category)
+                  ? EFFECTS_BY_CATEGORY[form.category].map((effect) => (
+                    <option key={effect} value={effect}>{SPEND_EFFECT_LABELS[effect]}</option>
+                  ))
+                  : null}
+              </select>
+            </Field>
+            <Field label="Display order"><input required type="number" min={0} max={9999} step={1} value={form.sort} onChange={(e) => setForm({ ...form, sort: e.target.value })} className={inp} /></Field>
             <Toggle checked={form.enabled} onChange={(v) => setForm({ ...form, enabled: v })} label="Enabled" />
-            <button type="submit" className={`${btn} w-full`} disabled={save.isPending}>
+            {formProblem ? <p className="text-sm text-red-600">{formProblem}</p> : null}
+            <button type="submit" className={`${btn} w-full`} disabled={save.isPending || !!formProblem}>
               {save.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Save item
             </button>
           </form>
         </Modal>
       )}
-      <ConfirmDialog
-        open={!!removing} danger title="Delete item"
-        message={`Delete "${removing?.name ?? ""}"? This cannot be undone.`}
-        onCancel={() => setRemoving(null)}
-        onConfirm={() => { if (removing) remove.mutate(removing.id); setRemoving(null); }}
-      />
     </div>
   );
 }
