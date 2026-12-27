@@ -1,12 +1,19 @@
 # VIP Coins — Google Play Billing implementation
 
-Status: implementation preparation only. This document does not enable VIP Coins or purchases.
+Status: read-only native BillingClient foundation staged on this feature branch. This does not enable VIP Coins or purchases.
 
 ## Non-negotiable safety gates
 - Keep `coin_settings.enabled = false`.
 - Keep `coin_settings.purchases_enabled = false`; the existing database constraint requires this to remain false.
 - Do not grant coins from a client callback or an unverified purchase token.
 - Do not deploy migrations/functions, merge to `main`, publish an Android build, or activate products as part of this work.
+
+## Implemented on this branch
+- Added Google Play Billing Library 9.2.1 dependency to Android.
+- Added native Capacitor plugin for read-only one-time product metadata lookup.
+- Registered the plugin in MainActivity.
+- Added a TypeScript wrapper for product lookup.
+- Purchase launch remains hard-disabled in native and web code; no purchase callback grants coins.
 
 ## Required architecture
 1. Android app uses Google Play Billing Library 9.2.1 (the current version shown in Google's integration guide at the time of this implementation).
