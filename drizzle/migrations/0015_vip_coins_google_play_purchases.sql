@@ -2,13 +2,8 @@
 -- This migration keeps VIP Coins and purchases OFF. Only a trusted server using
 -- the service_role key may call the verification/credit routines.
 
-ALTER TABLE public.coin_settings
-  DROP CONSTRAINT IF EXISTS coin_settings_purchases_enabled_check;
-ALTER TABLE public.coin_settings
-  ADD CONSTRAINT coin_settings_purchases_enabled_check
-  CHECK (purchases_enabled = false) NOT VALID;
--- Keep the production switch permanently false in this preparation migration.
--- A separately reviewed activation migration is required after end-to-end tests.
+-- The existing purchases_enabled = false constraint is deliberately preserved.
+-- Any future activation requires a separate reviewed migration and explicit approval.
 
 CREATE TABLE public.coin_play_purchases (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -80,7 +75,8 @@ BEGIN
     SELECT * INTO v_purchase FROM public.coin_play_purchases
     WHERE purchase_token_hash = _purchase_token_hash OR (_order_id IS NOT NULL AND order_id = _order_id);
     IF v_purchase.user_id IS DISTINCT FROM _user_id
-       OR v_purchase.product_id IS DISTINCT FROM _product_id THEN
+       OR v_purchase.product_id IS DISTINCT FROM _product_id
+       OR v_purchase.package_id IS DISTINCT FROM _package_id THEN
       RAISE EXCEPTION 'Purchase token was already used by another account or product'
         USING ERRCODE = 'unique_violation';
     END IF;
