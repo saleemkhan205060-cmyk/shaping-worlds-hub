@@ -13,7 +13,7 @@ type PlayPurchase = {
   orderId?: string;
   acknowledgementState?: string;
   purchaseStateContext?: { purchaseState?: string };
-  productLineItem?: Array<{ productId?: string; productOfferDetails?: { quantity?: number } }>;
+  productLineItem?: Array<{ productId?: string; productOfferDetails?: { quantity?: number; consumptionState?: string } }>;
   obfuscatedExternalAccountId?: string;
 };
 
@@ -145,7 +145,31 @@ export const verifyVipCoinPlayPurchase = createServerFn({ method: "POST" })
       body: "{}",
     });
     if (!consumeResponse.ok) {
-      // Retry is safe: the ledger returns already_processed and does not credit again.
+      // If Google already consumed it, reconcile locally; otherwise leave a
+      // durable pending row for the authenticated retry job.
+      const statusResponse = await fetch(googleUrl, {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      if (statusResponse.ok) {
+        const status = await statusResponse.json() as PlayPurchase;
+        const line = status.productLineItem?.[0];
+        if (line?.productOfferDetails?.consumptionState === "CONSUMPTION_STATE_CONSUMED") {
+          const { error: markError } = await supabaseAdmin.rpc(
+            "coin_play_mark_consumed" as never,
+            { _purchase_token_hash: tokenHash } as never,
+          );
+          if (markError) throw new Error("Purchase was consumed but its status could not be reconciled");
+          return { ...(credited as Record<string, unknown>), consumptionPending: false };
+        }
+      }
+      return { ...(credited as Record<string, unknown>), consumptionPending: true };
+    }
+    const { error: markError } = await supabaseAdmin.rpc(
+      "coin_play_mark_consumed" as never,
+      { _purchase_token_hash: tokenHash } as never,
+    );
+    if (markError) {
+      // Google has consumed it; the next verification request can reconcile it.
       return { ...(credited as Record<string, unknown>), consumptionPending: true };
     }
     return { ...(credited as Record<string, unknown>), consumptionPending: false };
