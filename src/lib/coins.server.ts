@@ -159,7 +159,7 @@ export async function readWallets(input: { search: string; page: number; holders
 
   // The Wallets tab lists actual wallet rows only. Profiles without a wallet
   // must not be represented as synthetic zero-balance wallets.
-  const term = input.search.replace(/[^\\p{L}\\p{N} _.@-]/gu, "").trim().slice(0, 60);
+  const term = input.search.replace(/[^\p{L}\p{N} _.@-]/gu, "").trim().slice(0, 60);
   let matchingProfileIds: string[] | null = null;
   if (term) {
     const { data: profiles, error } = await supabaseAdmin
