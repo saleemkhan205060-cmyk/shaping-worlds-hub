@@ -1,48 +1,43 @@
 # VIP Coins — Google Play Billing implementation
 
-Status: read-only native BillingClient foundation staged on this feature branch. This does not enable VIP Coins or purchases.
+Status: dormant integration groundwork on a feature branch. This is NOT production-ready or end-to-end tested. VIP Coins and purchases remain OFF.
 
 ## Non-negotiable safety gates
 - Keep `coin_settings.enabled = false`.
 - Keep `coin_settings.purchases_enabled = false`; the existing database constraint requires this to remain false.
-- Do not grant coins from a client callback or an unverified purchase token.
-- Do not deploy migrations/functions, merge to `main`, publish an Android build, or activate products as part of this work.
+- Native `PURCHASES_ENABLED` remains false.
+- Never grant coins from a client callback or an unverified purchase token.
+- Do not deploy migrations/functions, merge to `main`, publish an Android build, or activate products without separate explicit approval.
 
 ## Implemented on this branch
-- Added Google Play Billing Library 9.2.1 dependency to Android.
-- Added native Capacitor plugin for read-only one-time product metadata lookup.
-- Registered the plugin in MainActivity.
-- Added a TypeScript wrapper for product lookup.
-- Purchase launch remains hard-disabled in native and web code; no purchase callback grants coins.
+- Google Play Billing Library dependency and Capacitor plugin registration.
+- Native product metadata lookup.
+- Dormant BillingFlow implementation with a SHA-256 account binding value; native purchase switch remains hard-disabled.
+- TypeScript bridge obtains the signed-in Supabase user, calls the native plugin, validates the returned product, and forwards the token to the authenticated server verification function.
+- Server verification foundation checks Google purchase state, package, product, quantity and obfuscated account ID.
+- Purchase ledger migration stores only a SHA-256 token fingerprint and uses a database transaction to prevent duplicate credits.
+- Branch CI workflow added for web bundle and Android debug build validation.
 
-## Required architecture
-1. Android app uses Google Play Billing Library 9.2.1 (the current version shown in Google's integration guide at the time of this implementation).
-2. App sends the purchase token to an authenticated server endpoint together with the product ID; it never sends a coin amount.
-3. Server derives the member from the verified Supabase access token, loads the product/coin amount from the server-side catalogue, and calls Google Play Developer API `purchases.productsv2.getproductpurchasev2`.
-4. Server grants only when package name, product ID, purchase state, account association, and eligibility all match. PENDING purchases are never credited.
-5. A unique purchase-token ledger and one database transaction must prevent duplicate credit and atomically record the purchase, wallet credit, transaction, and audit event.
-6. For consumable coin packs, the secure backend consumes the purchase through Google Play Developer API after the grant is durably committed. Retries must be idempotent.
-7. Reconcile refunds/revocations and support purchase restore/status checks.
+## Still required before any real purchase test
+- Confirm the Google Play Developer API response schema against a real license-test purchase and validate the quantity field.
+- Implement durable consume retry processing and recovery for verified-but-not-consumed purchases.
+- Implement Real-time Developer Notifications (RTDN), refund/revocation verification, and a balanced reversal ledger.
+- Add automated tests for invalid, pending, duplicate, concurrent, wrong-account, API-outage, consume-retry and refund scenarios.
+- Run and review successful CI, Android build, database migration checks, and end-to-end internal-track tests.
+- Configure Play Console products, license testers, Developer API, service account and server secrets.
 
-## Setup required before end-to-end testing
-- Confirm Google Play Console app package is `app.lovable.vip_life.twa`.
-- Create and approve one-time in-app products; record exact product IDs and coin quantities.
-- Enable Google Play Android Developer API for the Google Cloud project linked to the Play Console developer account.
-- Create a dedicated service account, grant the minimum Play Console permissions needed to view purchase data and manage orders, and store its JSON only as a server-side secret (never in Git or the Android app).
-- Configure the service account secret in the server environment and verify that the deployment platform supports the chosen endpoint.
-- Add license testers and test only through an internal testing track.
+## External setup
+- Confirm package name: `app.lovable.vip_life.twa`.
+- Create one-time in-app products and provide their exact product IDs and coin quantities.
+- Enable Google Play Android Developer API for the linked Cloud project.
+- Create a dedicated least-privilege service account and store its JSON only as a server-side secret.
+- Configure `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` and `GOOGLE_PLAY_PACKAGE_NAME` in the server runtime.
+- Test only via an internal testing track and license tester accounts.
 
-## Current repository constraints
-- `coin_settings.purchases_enabled` is constrained to `false` in the existing migration.
-- `private.coin_apply()` rejects every `purchase` transaction.
-- No BillingClient SDK, purchase-token ledger, Developer API verification, or consume flow was present in the audited main branch.
-- The existing Android app is a Capacitor WebView shell; native BillingClient access therefore needs a Capacitor plugin/bridge, not a browser-only implementation.
-
-## Acceptance tests before any activation
-- Invalid, expired, canceled, pending, wrong-package, wrong-product, and wrong-account tokens grant zero coins.
-- Same purchase token submitted repeatedly grants once only.
-- Two simultaneous requests for the same token grant once only.
-- Google API outage causes no credit and a safe retry path.
+## Acceptance tests before activation
+- Invalid, expired, canceled, pending, wrong-package, wrong-product and wrong-account tokens grant zero coins.
+- Repeated or concurrent submission of one token credits exactly once.
+- Google API outage grants nothing and provides a safe retry path.
 - Successful purchase is consumed server-side and can be repurchased.
-- Refund/revocation is reconciled without allowing negative balances or duplicate reversals.
-- VIP Coins and purchases remain disabled until a separate explicit approval.
+- Refund/revocation is reconciled without negative balances or duplicate reversals.
+- Purchases stay OFF until separate explicit approval.
