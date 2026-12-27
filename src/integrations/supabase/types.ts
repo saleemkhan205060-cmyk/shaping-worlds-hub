@@ -545,8 +545,6 @@ export type Database = {
         Row: {
           amount: number
           balance_after: number
-          free_balance_after: number
-          purchased_balance_after: number
           created_at: string
           created_by: string | null
           id: string
@@ -559,8 +557,6 @@ export type Database = {
         Insert: {
           amount: number
           balance_after: number
-          free_balance_after?: number
-          purchased_balance_after?: number
           created_at?: string
           created_by?: string | null
           id?: string
@@ -572,8 +568,6 @@ export type Database = {
         Update: {
           amount?: number
           balance_after?: number
-          free_balance_after?: number
-          purchased_balance_after?: number
           created_at?: string
           created_by?: string | null
           id?: string
@@ -595,8 +589,6 @@ export type Database = {
       coin_wallets: {
         Row: {
           balance: number
-          free_balance: number
-          purchased_balance: number
           created_at: string
           lifetime_earned: number
           lifetime_spent: number
@@ -606,8 +598,6 @@ export type Database = {
         ComputedFields: never
         Insert: {
           balance?: number
-          free_balance?: number
-          purchased_balance?: number
           created_at?: string
           lifetime_earned?: number
           lifetime_spent?: number
@@ -616,8 +606,6 @@ export type Database = {
         }
         Update: {
           balance?: number
-          free_balance?: number
-          purchased_balance?: number
           created_at?: string
           lifetime_earned?: number
           lifetime_spent?: number
