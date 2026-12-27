@@ -138,9 +138,12 @@ function CoinsWalletPage() {
   if (!data || !data.active) {
     return (
       <Shell>
-        <div className={card} data-testid="coins-unavailable">
-          VIP Coins are not available yet.
-        </div>
+        <WalletBalances total={0} free={0} purchased={0} />
+        <section className={`${card} space-y-2`} aria-label="Wallet status">
+          <h2 className="text-lg font-bold">VIP Coins</h2>
+          <p className="text-sm text-white/70">Coins earning and spending are not active yet. Your wallet will update when the system is enabled.</p>
+        </section>
+        <History userId={user.id} />
       </Shell>
     );
   }
@@ -164,17 +167,10 @@ function CoinsWalletPage() {
         </p>
       ) : null}
 
-      <section className={card} aria-label="Balance">
-        <p className="text-sm text-white/70">Your balance</p>
-        <p data-testid="coins-balance" className="mt-1 text-4xl font-extrabold text-amber-300">
-          {formatCoins(data.balance)}
-        </p>
-        <p className="mt-2 text-sm text-white/70">
-          Earned {formatCoins(data.lifetime_earned)} · Used {formatCoins(data.lifetime_spent)}
-        </p>
-        <p className="mt-3 text-xs text-white/60">
-          VIP Coins are virtual. They cannot be exchanged for cash, withdrawn or sent to another member.
-        </p>
+      <WalletBalances total={data.balance} free={data.balance} purchased={0} />
+      <section className={card} aria-label="Lifetime totals">
+        <p className="text-sm text-white/70">Lifetime earned {formatCoins(data.lifetime_earned)} · Lifetime spent {formatCoins(data.lifetime_spent)}</p>
+        <p className="mt-2 text-xs text-white/60">VIP Coins are virtual. They cannot be exchanged for cash, withdrawn or sent to another member.</p>
       </section>
 
       <section className={`${card} space-y-3`} aria-label="Free Coins">
@@ -304,6 +300,24 @@ function CoinsWalletPage() {
   );
 }
 
+function WalletBalances({ total, free, purchased }: { total: number; free: number; purchased: number }) {
+  const balances = [
+    { label: "Total Coins Balance", value: total, testId: "coins-balance" },
+    { label: "Free Coins Balance", value: free },
+    { label: "Purchased Coins Balance", value: purchased },
+  ];
+  return (
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Wallet balances">
+      {balances.map((item) => (
+        <section key={item.label} className={card} aria-label={item.label}>
+          <p className="text-sm text-white/70">{item.label}</p>
+          <p data-testid={item.testId} className="mt-2 text-2xl font-extrabold text-amber-300">{formatCoins(item.value)} Coins</p>
+        </section>
+      ))}
+    </div>
+  );
+}
+
 function ShopRow({
   item,
   balance,
@@ -374,7 +388,6 @@ function ShopRow({
 
 function History({ userId }: { userId: string }) {
   const [pages, setPages] = useState(1);
-  const [filter, setFilter] = useState<"all" | "free" | "purchased" | "spent">("all");
   const history = useQuery({
     queryKey: ["coins", "history", userId, pages],
     queryFn: async () => {
@@ -390,68 +403,52 @@ function History({ userId }: { userId: string }) {
     },
   });
   const rows = history.data?.rows ?? [];
-  const filteredRows = rows.filter((row) => {
-    if (filter === "free") return row.amount > 0 && ["daily_login", "referral", "activity", "admin_adjustment"].includes(row.kind);
-    if (filter === "purchased") return row.kind === "purchase";
-    if (filter === "spent") return row.amount < 0 || row.kind === "spend";
-    return true;
-  });
-  const filters = [
-    { id: "all", label: "All" },
-    { id: "free", label: "Free Coins" },
-    { id: "purchased", label: "Purchased" },
-    { id: "spent", label: "Spent" },
+  const groups = [
+    { title: "Earned Coins History", rows: rows.filter((row) => row.amount > 0 && row.kind !== "purchase") },
+    { title: "Purchased Coins History", rows: rows.filter((row) => row.kind === "purchase") },
+    { title: "Spent Coins History", rows: rows.filter((row) => row.amount < 0 || row.kind === "spend") },
+    { title: "Transaction History", rows },
   ] as const;
+
   return (
-    <section className={`${card} space-y-3`} aria-label="History">
-      <h2 className="text-lg font-bold">Transaction History</h2>
-      <div className="flex flex-wrap gap-2" aria-label="Filter transactions">
-        {filters.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            aria-pressed={filter === item.id}
-            onClick={() => setFilter(item.id)}
-            className={filter === item.id
-              ? "rounded-full bg-[#7CFF3B] px-3 py-2 text-xs font-bold text-[#003D25]"
-              : "rounded-full border border-[#19D66B] px-3 py-2 text-xs font-semibold text-white"}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
-      {history.isLoading ? (
-        <p className="text-sm text-white/70">Loading…</p>
-      ) : history.error ? (
-        <p className="text-sm text-amber-200">Your history could not be loaded: {errorText(history.error)}</p>
-      ) : filteredRows.length === 0 ? (
-        <p className="text-sm text-white/70">No transactions in this category yet.</p>
-      ) : (
-        <ul className="divide-y divide-white/10">
-          {filteredRows.map((row) => (
-            <li key={row.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-2">
-              <div className="min-w-0">
-                <p className="truncate text-sm font-semibold">{row.reason}</p>
-                <p className="text-xs text-white/60">
-                  {COIN_KIND_LABELS[row.kind as CoinKind] ?? row.kind} · {new Date(row.created_at).toLocaleString()}
-                </p>
-                <p className="truncate text-[11px] text-white/40">ID {row.id}</p>
-              </div>
-              <div className="text-right">
-                <p className={`text-sm font-bold ${row.amount > 0 ? "text-[#7CFF3B]" : "text-amber-200"}`}>
-                  {signedCoins(row.amount)}
-                </p>
-                <p className="text-xs text-white/60">Balance {formatCoins(row.balance_after)}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-      {history.data?.more ? (
-        <button type="button" className={action} disabled={history.isFetching} onClick={() => setPages((count) => count + 1)}>
-          Show more
-        </button>
-      ) : null}
-    </section>
+    <div className="space-y-3" aria-label="Coin histories">
+      {groups.map((group, index) => (
+        <section key={group.title} className={`${card} space-y-3`} aria-label={group.title}>
+          <h2 className="text-lg font-bold">{group.title}</h2>
+          {history.isLoading ? (
+            <p className="text-sm text-white/70">Loading…</p>
+          ) : history.error ? (
+            <p className="text-sm text-amber-200">Your history could not be loaded: {errorText(history.error)}</p>
+          ) : group.rows.length === 0 ? (
+            <p className="text-sm text-white/70">No transactions yet.</p>
+          ) : (
+            <ul className="divide-y divide-white/10">
+              {group.rows.map((row) => (
+                <li key={row.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold">{row.reason}</p>
+                    <p className="text-xs text-white/60">
+                      {COIN_KIND_LABELS[row.kind as CoinKind] ?? row.kind} · {new Date(row.created_at).toLocaleString()}
+                    </p>
+                    <p className="truncate text-[11px] text-white/40">ID {row.id}</p>
+                  </div>
+                  <div className="text-right">
+                    <p className={`text-sm font-bold ${row.amount > 0 ? "text-[#7CFF3B]" : "text-amber-200"}`}>
+                      {signedCoins(row.amount)}
+                    </p>
+                    <p className="text-xs text-white/60">Balance {formatCoins(row.balance_after)}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+          {index === 3 && history.data?.more ? (
+            <button type="button" className={action} disabled={history.isFetching} onClick={() => setPages((count) => count + 1)}>
+              Show more
+            </button>
+          ) : null}
+        </section>
+      ))}
+    </div>
   );
 }
