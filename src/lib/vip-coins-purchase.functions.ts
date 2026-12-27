@@ -13,7 +13,7 @@ type PlayPurchase = {
   orderId?: string;
   acknowledgementState?: string;
   purchaseStateContext?: { purchaseState?: string };
-  productLineItem?: Array<{ productId?: string; quantity?: number }>;
+  productLineItem?: Array<{ productId?: string; productOfferDetails?: { quantity?: number } }>;
   obfuscatedExternalAccountId?: string;
 };
 
@@ -111,7 +111,7 @@ export const verifyVipCoinPlayPurchase = createServerFn({ method: "POST" })
     const purchasedLines = purchase.productLineItem ?? [];
     if (purchasedLines.length !== 1 ||
         purchasedLines[0].productId !== data.productId ||
-        (purchasedLines[0].quantity ?? 1) !== 1) {
+        (purchasedLines[0].productOfferDetails?.quantity ?? 1) !== 1) {
       throw new Error("Google Play product or quantity does not match the selected coin package");
     }
 
