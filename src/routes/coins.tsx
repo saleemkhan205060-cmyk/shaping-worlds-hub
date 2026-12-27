@@ -391,7 +391,7 @@ function History({ userId }: { userId: string }) {
   });
   const rows = history.data?.rows ?? [];
   const filteredRows = rows.filter((row) => {
-    if (filter === "free") return row.amount > 0 && ["daily_login", "referral", "activity"].includes(row.kind);
+    if (filter === "free") return row.amount > 0 && ["daily_login", "referral", "activity", "admin_adjustment"].includes(row.kind);
     if (filter === "purchased") return row.kind === "purchase";
     if (filter === "spent") return row.amount < 0 || row.kind === "spend";
     return true;
