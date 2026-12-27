@@ -13,7 +13,8 @@ type PlayPurchase = {
   orderId?: string;
   acknowledgementState?: string;
   purchaseStateContext?: { purchaseState?: string };
-  productLineItem?: Array<{ productId?: string; productOfferDetails?: { quantity?: number; consumptionState?: string } }>;
+  productLineItem?: Array<{ productId?: string; quantity?: number; refundableQuantity?: number }>;
+  consumptionState?: "CONSUMPTION_STATE_UNSPECIFIED" | "CONSUMPTION_STATE_YET_TO_BE_CONSUMED" | "CONSUMPTION_STATE_CONSUMED";
   obfuscatedExternalAccountId?: string;
 };
 
@@ -111,7 +112,7 @@ export const verifyVipCoinPlayPurchase = createServerFn({ method: "POST" })
     const purchasedLines = purchase.productLineItem ?? [];
     if (purchasedLines.length !== 1 ||
         purchasedLines[0].productId !== data.productId ||
-        (purchasedLines[0].productOfferDetails?.quantity ?? 1) !== 1) {
+        (purchasedLines[0].quantity ?? 1) !== 1) {
       throw new Error("Google Play product or quantity does not match the selected coin package");
     }
 
@@ -153,7 +154,7 @@ export const verifyVipCoinPlayPurchase = createServerFn({ method: "POST" })
       if (statusResponse.ok) {
         const status = await statusResponse.json() as PlayPurchase;
         const line = status.productLineItem?.[0];
-        if (line?.productOfferDetails?.consumptionState === "CONSUMPTION_STATE_CONSUMED") {
+        if (status.consumptionState === "CONSUMPTION_STATE_CONSUMED") {
           const { error: markError } = await supabaseAdmin.rpc(
             "coin_play_mark_consumed" as never,
             { _purchase_token_hash: tokenHash } as never,
@@ -226,7 +227,7 @@ export const retryVipCoinPlayConsumption = createServerFn({ method: "POST" })
       );
       if (statusResponse.ok) {
         const status = await statusResponse.json() as PlayPurchase;
-        if (status.productLineItem?.[0]?.productOfferDetails?.consumptionState !== "CONSUMPTION_STATE_CONSUMED") {
+        if (status.consumptionState !== "CONSUMPTION_STATE_CONSUMED") {
           return { consumptionPending: true };
         }
       } else {
