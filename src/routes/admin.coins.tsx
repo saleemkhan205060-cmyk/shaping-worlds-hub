@@ -811,7 +811,7 @@ function ActivityTab() {
 // ---------------- Wallets ----------------
 type WalletRow = {
   id: string; display_name: string | null; username: string | null; is_banned: boolean; is_suspended: boolean;
-  balance: number; lifetime_earned: number; lifetime_spent: number;
+  balance: number; free_balance: number; purchased_balance: number; lifetime_earned: number; lifetime_spent: number;
 };
 const memberName = (r: { display_name: string | null; username: string | null; id: string }) =>
   r.display_name || r.username || r.id.slice(0, 8);
@@ -848,7 +848,7 @@ function WalletsTab({ onHistory }: { onHistory: (userId: string) => void }) {
         <table className="w-full text-sm">
           <thead className="bg-slate-50 dark:bg-slate-800/50">
             <tr className="text-left">
-              <th className="px-4 py-3">Member</th><th className="px-4 py-3">Balance</th><th className="px-4 py-3">Earned</th>
+              <th className="px-4 py-3">Member</th><th className="px-4 py-3">Total</th><th className="px-4 py-3">Free</th><th className="px-4 py-3">Purchased</th><th className="px-4 py-3">Earned</th>
               <th className="px-4 py-3">Spent</th><th className="px-4 py-3" />
             </tr>
           </thead>
@@ -863,6 +863,8 @@ function WalletsTab({ onHistory }: { onHistory: (userId: string) => void }) {
                   )}
                 </td>
                 <td className="px-4 py-2 font-semibold">{formatCoins(r.balance)}</td>
+                <td className="px-4 py-2">{formatCoins(r.free_balance)}</td>
+                <td className="px-4 py-2">{formatCoins(r.purchased_balance)}</td>
                 <td className="px-4 py-2">{formatCoins(r.lifetime_earned)}</td>
                 <td className="px-4 py-2">{formatCoins(r.lifetime_spent)}</td>
                 <td className="whitespace-nowrap px-4 py-2 text-right">
@@ -871,9 +873,9 @@ function WalletsTab({ onHistory }: { onHistory: (userId: string) => void }) {
                 </td>
               </tr>
             ))}
-            {q.isLoading && <tr><td colSpan={5} className="p-6 text-center text-slate-500">Loading...</td></tr>}
-            {q.error && <tr><td colSpan={5} className="p-6 text-center text-red-600">{errorText(q.error)}</td></tr>}
-            {q.data && q.data.rows.length === 0 && <tr><td colSpan={5} className="p-6 text-center text-slate-500">No members found</td></tr>}
+            {q.isLoading && <tr><td colSpan={7} className="p-6 text-center text-slate-500">Loading...</td></tr>}
+            {q.error && <tr><td colSpan={7} className="p-6 text-center text-red-600">{errorText(q.error)}</td></tr>}
+            {q.data && q.data.rows.length === 0 && <tr><td colSpan={7} className="p-6 text-center text-slate-500">No members found</td></tr>}
           </tbody>
         </table>
       </Card>
