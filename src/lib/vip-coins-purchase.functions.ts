@@ -89,6 +89,9 @@ export const verifyVipCoinPlayPurchase = createServerFn({ method: "POST" })
     if (!account.client_email || !account.private_key) {
       throw new Error("Google Play service account secret is incomplete");
     }
+    if (packageName !== "app.lovable.vip_life.twa") {
+      throw new Error("Google Play package name does not match VIP Life");
+    }
 
     const accessToken = await getGoogleAccessToken(account);
     const googleUrl = `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${encodeURIComponent(packageName)}/purchases/productsv2/tokens/${encodeURIComponent(data.purchaseToken)}`;
@@ -139,7 +142,8 @@ export const verifyVipCoinPlayPurchase = createServerFn({ method: "POST" })
       headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
       body: "{}",
     });
-    if (!consumeResponse.ok && consumeResponse.status !== 400) {
+    if (!consumeResponse.ok) {
+      // Retry is safe: the ledger returns already_processed and does not credit again.
       return { ...(credited as Record<string, unknown>), consumptionPending: true };
     }
     return { ...(credited as Record<string, unknown>), consumptionPending: false };
