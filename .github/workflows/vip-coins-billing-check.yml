@@ -1,6 +1,8 @@
 name: VIP Coins Billing Branch Check
 
 on:
+  push:
+    branches: [feat/vip-coins-google-play-billing]
   pull_request:
     branches: [main]
     paths:
@@ -8,9 +10,9 @@ on:
       - "src/lib/vip-coins-billing.ts"
       - "src/lib/vip-coins-purchase.functions.ts"
       - "drizzle/migrations/0015_vip_coins_google_play_purchases.sql"
+      - "drizzle/migrations/0016_vip_coins_consume_retry.sql"
+      - "tests/vip-coins-billing-contract.test.mjs"
       - ".github/workflows/vip-coins-billing-check.yml"
-  push:
-    branches: [feat/vip-coins-google-play-billing]
   workflow_dispatch:
 
 permissions:
@@ -23,14 +25,15 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v5
         with:
-          node-version: 22
-          cache: npm
+          node-version: 20
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
+      - name: Run billing safety contract tests
+        run: node --test tests/vip-coins-billing-contract.test.mjs
       - name: Install dependencies
-        run: npm install --legacy-peer-deps
+        run: npm install --legacy-peer-deps --no-audit --no-fund
       - name: Build web bundle
         run: npm run build:capacitor
       - name: Sync Capacitor Android
