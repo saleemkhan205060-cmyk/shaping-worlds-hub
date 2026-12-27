@@ -174,3 +174,69 @@ export const verifyVipCoinPlayPurchase = createServerFn({ method: "POST" })
     }
     return { ...(credited as Record<string, unknown>), consumptionPending: false };
   });
+
+
+const consumeRetrySchema = z.object({
+  purchaseToken: z.string().min(20).max(4096),
+});
+
+/**
+ * Retry consumption for a purchase already credited by this server.
+ * The token fingerprint must match the authenticated member's ledger row.
+ */
+export const retryVipCoinPlayConsumption = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => consumeRetrySchema.parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const tokenHash = createHash("sha256").update(data.purchaseToken).digest("hex");
+    const { data: row, error: rowError } = await supabaseAdmin
+      .from("coin_play_purchases")
+      .select("user_id, product_id, status, consumption_state")
+      .eq("purchase_token_hash", tokenHash)
+      .maybeSingle();
+    if (rowError || !row || row.user_id !== context.userId || row.status !== "credited") {
+      throw new Error("No matching credited purchase is available for consumption retry");
+    }
+    if (row.consumption_state === "consumed") return { consumptionPending: false };
+
+    const rawCredentials = process.env.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON;
+    const packageName = process.env.GOOGLE_PLAY_PACKAGE_NAME;
+    if (!rawCredentials || packageName !== "app.lovable.vip_life.twa") {
+      throw new Error("Google Play server credentials are not configured correctly");
+    }
+    let account: ServiceAccount;
+    try { account = JSON.parse(rawCredentials) as ServiceAccount; }
+    catch { throw new Error("Google Play service account secret is invalid JSON"); }
+    if (!account.client_email || !account.private_key) {
+      throw new Error("Google Play service account secret is incomplete");
+    }
+
+    const accessToken = await getGoogleAccessToken(account);
+    const base = `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${encodeURIComponent(packageName)}/purchases/products/${encodeURIComponent(row.product_id)}/tokens/${encodeURIComponent(data.purchaseToken)}`;
+    const response = await fetch(base + ":consume", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
+      body: "{}",
+    });
+    if (!response.ok) {
+      const statusResponse = await fetch(
+        `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${encodeURIComponent(packageName)}/purchases/productsv2/tokens/${encodeURIComponent(data.purchaseToken)}`,
+        { headers: { Authorization: `Bearer ${accessToken}` } },
+      );
+      if (statusResponse.ok) {
+        const status = await statusResponse.json() as PlayPurchase;
+        if (status.productLineItem?.[0]?.productOfferDetails?.consumptionState !== "CONSUMPTION_STATE_CONSUMED") {
+          return { consumptionPending: true };
+        }
+      } else {
+        return { consumptionPending: true };
+      }
+    }
+    const { error: markError } = await supabaseAdmin.rpc(
+      "coin_play_mark_consumed" as never,
+      { _purchase_token_hash: tokenHash } as never,
+    );
+    if (markError) throw new Error("Consumption completed but status could not be saved");
+    return { consumptionPending: false };
+  });
