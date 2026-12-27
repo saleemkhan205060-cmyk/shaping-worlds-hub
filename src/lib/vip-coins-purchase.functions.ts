@@ -13,7 +13,7 @@ type PlayPurchase = {
   orderId?: string;
   acknowledgementState?: string;
   purchaseStateContext?: { purchaseState?: string };
-  productLineItem?: Array<{ productId?: string; productOfferDetails?: { quantity?: number } }>;
+  productLineItem?: Array<{ productId?: string; quantity?: number }>;
   obfuscatedExternalAccountId?: string;
 };
 
@@ -108,17 +108,19 @@ export const verifyVipCoinPlayPurchase = createServerFn({ method: "POST" })
     if (purchase.purchaseStateContext?.purchaseState !== "PURCHASED") {
       throw new Error("Purchase is not completed; pending or canceled purchases receive no coins");
     }
-    const purchasedProducts = (purchase.productLineItem ?? []).map((line) => line.productId);
-    if (purchasedProducts.length !== 1 || purchasedProducts[0] !== data.productId) {
-      throw new Error("Google Play product does not match the selected coin package");
+    const purchasedLines = purchase.productLineItem ?? [];
+    if (purchasedLines.length !== 1 ||
+        purchasedLines[0].productId !== data.productId ||
+        (purchasedLines[0].quantity ?? 1) !== 1) {
+      throw new Error("Google Play product or quantity does not match the selected coin package");
     }
 
-    // If the app supplied an obfuscated account ID, bind it to this authenticated
-    // member. Older native builds may omit it; token uniqueness still prevents reuse.
+    // Account binding is mandatory: the native BillingFlow must set this value
+    // before launch. Never attach an unbound purchase to whichever account submits it.
     const expectedAccountId = createHash("sha256").update(context.userId).digest("hex").slice(0, 64);
-    if (purchase.obfuscatedExternalAccountId &&
+    if (!purchase.obfuscatedExternalAccountId ||
         purchase.obfuscatedExternalAccountId !== expectedAccountId) {
-      throw new Error("This purchase belongs to a different VIP Life account");
+      throw new Error("This purchase is not securely linked to the signed-in VIP Life account");
     }
 
     const tokenHash = createHash("sha256").update(data.purchaseToken).digest("hex");
