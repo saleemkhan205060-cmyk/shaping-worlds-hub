@@ -173,9 +173,7 @@ export async function readWallets(input: { search: string; page: number; holders
 
   let walletQuery = supabaseAdmin
     .from("coin_wallets")
-    // Until the balance-split database change (0015) is applied, the wallet has
-    // no separate columns. Purchases are locked, so every coin is a free coin.
-    .select("user_id, balance, lifetime_earned, lifetime_spent", { count: "exact" })
+    .select("user_id, balance, free_balance, purchased_balance, lifetime_earned, lifetime_spent", { count: "exact" })
     .order("created_at", { ascending: false })
     .order("user_id")
     .range(from, to);
@@ -202,8 +200,8 @@ export async function readWallets(input: { search: string; page: number; holders
       is_banned: byId.get(w.user_id)?.is_banned ?? false,
       is_suspended: byId.get(w.user_id)?.is_suspended ?? false,
       balance: Number(w.balance),
-      free_balance: Number(w.balance),
-      purchased_balance: 0,
+      free_balance: Number(w.free_balance),
+      purchased_balance: Number(w.purchased_balance),
       lifetime_earned: Number(w.lifetime_earned),
       lifetime_spent: Number(w.lifetime_spent),
     })),
