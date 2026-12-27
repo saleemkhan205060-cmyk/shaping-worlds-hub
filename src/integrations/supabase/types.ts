@@ -547,8 +547,10 @@ export type Database = {
           balance_after: number
           created_at: string
           created_by: string | null
+          free_balance_after: number
           id: string
           kind: string
+          purchased_balance_after: number
           reason: string
           reference: string | null
           user_id: string
@@ -559,8 +561,10 @@ export type Database = {
           balance_after: number
           created_at?: string
           created_by?: string | null
+          free_balance_after?: number
           id?: string
           kind: string
+          purchased_balance_after?: number
           reason: string
           reference?: string | null
           user_id: string
@@ -570,8 +574,10 @@ export type Database = {
           balance_after?: number
           created_at?: string
           created_by?: string | null
+          free_balance_after?: number
           id?: string
           kind?: string
+          purchased_balance_after?: number
           reason?: string
           reference?: string | null
           user_id?: string
@@ -590,8 +596,10 @@ export type Database = {
         Row: {
           balance: number
           created_at: string
+          free_balance: number
           lifetime_earned: number
           lifetime_spent: number
+          purchased_balance: number
           updated_at: string
           user_id: string
         }
@@ -599,16 +607,20 @@ export type Database = {
         Insert: {
           balance?: number
           created_at?: string
+          free_balance?: number
           lifetime_earned?: number
           lifetime_spent?: number
+          purchased_balance?: number
           updated_at?: string
           user_id: string
         }
         Update: {
           balance?: number
           created_at?: string
+          free_balance?: number
           lifetime_earned?: number
           lifetime_spent?: number
+          purchased_balance?: number
           updated_at?: string
           user_id?: string
         }
@@ -1734,8 +1746,10 @@ export type Database = {
           balance_after: number
           created_at: string
           created_by: string | null
+          free_balance_after: number
           id: string
           kind: string
+          purchased_balance_after: number
           reason: string
           reference: string | null
           user_id: string
@@ -1775,6 +1789,10 @@ export type Database = {
         Returns: Json
       }
       coin_member_overview: { Args: Record<PropertyKey, never>; Returns: Json }
+      coin_member_overview_legacy: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       coin_profile_gifts: {
         Args: { _user_id: string }
         Returns: {
