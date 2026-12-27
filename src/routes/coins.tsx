@@ -167,7 +167,7 @@ function CoinsWalletPage() {
         </p>
       ) : null}
 
-      <WalletBalances total={data.balance} free={data.balance} purchased={0} />
+      <WalletBalances total={data.balance} free={data.free_balance} purchased={data.purchased_balance} />
       <section className={card} aria-label="Lifetime totals">
         <p className="text-sm text-white/70">Lifetime earned {formatCoins(data.lifetime_earned)} · Lifetime spent {formatCoins(data.lifetime_spent)}</p>
         <p className="mt-2 text-xs text-white/60">VIP Coins are virtual. They cannot be exchanged for cash, withdrawn or sent to another member.</p>
