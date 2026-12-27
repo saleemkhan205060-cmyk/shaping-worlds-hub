@@ -27,7 +27,7 @@ async function logCoinAction(adminId: string, action: string, targetId: string |
     target_id: targetId,
     details: details as never,
   });
-  if (error) console.error("[coins] audit log failed", action, error.message);
+  if (error) throw new Error(`VIP Coins action was saved, but its audit log failed (${action}): ${error.message}`);
 }
 
 export async function readCoinConfig() {

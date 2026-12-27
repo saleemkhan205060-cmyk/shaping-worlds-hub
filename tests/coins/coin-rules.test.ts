@@ -32,7 +32,13 @@ describe("admin coin adjustment", () => {
 
 describe("coin settings", () => {
   it("accepts only whole rewards from 0 to 100,000", () => {
-    const base = { enabled: true, daily_login_coins: 10, referral_coins: 50 };
+    const base = {
+      enabled: false,
+      daily_login_coins: 10,
+      referral_coins: 50,
+      test_mode: false,
+      referral_daily_limit: 10,
+    };
     expect(coinSettingsSchema.safeParse(base).success).toBe(true);
     expect(coinSettingsSchema.safeParse({ ...base, daily_login_coins: -1 }).success).toBe(false);
     expect(coinSettingsSchema.safeParse({ ...base, referral_coins: 100_001 }).success).toBe(false);
@@ -40,8 +46,9 @@ describe("coin settings", () => {
   });
   it("has no way to switch purchases on", () => {
     const parsed = coinSettingsSchema.parse({
-      enabled: true, daily_login_coins: 1, referral_coins: 1, purchases_enabled: true,
-    } as never);
+      enabled: false, daily_login_coins: 1, referral_coins: 1,
+      test_mode: false, referral_daily_limit: 10, purchases_enabled: true,
+    });
     expect("purchases_enabled" in parsed).toBe(false);
   });
 });
