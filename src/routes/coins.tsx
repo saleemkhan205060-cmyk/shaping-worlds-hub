@@ -177,6 +177,25 @@ function CoinsWalletPage() {
         </p>
       </section>
 
+      <section className={`${card} space-y-3`} aria-label="Free Coins">
+        <h2 className="text-lg font-bold">Free Coins</h2>
+        <p className="text-sm text-white/70">
+          Collect free Coins through daily rewards, eligible profile rewards and friend referrals. Your rewards are added to your wallet balance.
+        </p>
+        <p className="text-xs text-white/50">See the Free Coins filter in Transaction History to review these credits.</p>
+      </section>
+
+      <section className={`${card} space-y-3`} aria-label="Purchased Coins">
+        <h2 className="text-lg font-bold">Purchased Coins</h2>
+        <p className="text-sm text-white/70">
+          Buy Coins with Google Play. Purchases are not available yet while secure billing and purchase verification are being completed.
+        </p>
+        <button type="button" className={action} disabled aria-disabled="true">
+          Buy Coins — Coming soon
+        </button>
+        <p className="text-xs text-white/50">Purchased Coins will appear in your wallet and transaction history after Google Play Billing is enabled.</p>
+      </section>
+
       <section className={`${card} space-y-4`} aria-label="Earn coins">
         <h2 className="text-lg font-bold">Earn coins</h2>
 
@@ -355,6 +374,7 @@ function ShopRow({
 
 function History({ userId }: { userId: string }) {
   const [pages, setPages] = useState(1);
+  const [filter, setFilter] = useState<"all" | "free" | "purchased" | "spent">("all");
   const history = useQuery({
     queryKey: ["coins", "history", userId, pages],
     queryFn: async () => {
@@ -370,18 +390,45 @@ function History({ userId }: { userId: string }) {
     },
   });
   const rows = history.data?.rows ?? [];
+  const filteredRows = rows.filter((row) => {
+    if (filter === "free") return row.amount > 0 && ["daily_login", "referral", "activity", "admin_adjustment"].includes(row.kind);
+    if (filter === "purchased") return row.kind === "purchase";
+    if (filter === "spent") return row.amount < 0 || row.kind === "spend";
+    return true;
+  });
+  const filters = [
+    { id: "all", label: "All" },
+    { id: "free", label: "Free Coins" },
+    { id: "purchased", label: "Purchased" },
+    { id: "spent", label: "Spent" },
+  ] as const;
   return (
     <section className={`${card} space-y-3`} aria-label="History">
-      <h2 className="text-lg font-bold">History</h2>
+      <h2 className="text-lg font-bold">Transaction History</h2>
+      <div className="flex flex-wrap gap-2" aria-label="Filter transactions">
+        {filters.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            aria-pressed={filter === item.id}
+            onClick={() => setFilter(item.id)}
+            className={filter === item.id
+              ? "rounded-full bg-[#7CFF3B] px-3 py-2 text-xs font-bold text-[#003D25]"
+              : "rounded-full border border-[#19D66B] px-3 py-2 text-xs font-semibold text-white"}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
       {history.isLoading ? (
         <p className="text-sm text-white/70">Loading…</p>
       ) : history.error ? (
         <p className="text-sm text-amber-200">Your history could not be loaded: {errorText(history.error)}</p>
-      ) : rows.length === 0 ? (
-        <p className="text-sm text-white/70">No coin activity yet.</p>
+      ) : filteredRows.length === 0 ? (
+        <p className="text-sm text-white/70">No transactions in this category yet.</p>
       ) : (
         <ul className="divide-y divide-white/10">
-          {rows.map((row) => (
+          {filteredRows.map((row) => (
             <li key={row.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-2">
               <div className="min-w-0">
                 <p className="truncate text-sm font-semibold">{row.reason}</p>

@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { Layout } from "../components/Layout";
-import { Calendar, CheckCircle2, Heart, UsersRound, Loader2, ArrowLeft, UserPlus, UserCheck, MessageCircle, Pencil, Lock } from "lucide-react";
+import { Calendar, CheckCircle2, Heart, UsersRound, Loader2, ArrowLeft, UserPlus, UserCheck, MessageCircle, Pencil, Lock, Wallet } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { FullscreenVideoPlayer, type FsItem } from "@/components/FullscreenVideoPlayer";
 import { MediaActions } from "@/components/MediaActions";
@@ -248,7 +248,6 @@ function UserProfile() {
       .eq("following_id", id);
 
     if (error) throw error;
-
     const followerIds = (followRows ?? []).map((row) => row.follower_id);
     if (user) {
   const { data: myFollowRows, error: myFollowError } = await supabase
@@ -497,7 +496,6 @@ function UserProfile() {
         className="w-full border rounded-xl px-3 py-2"
         placeholder={t("profile.enterName")}
       />
-
       <div className="flex justify-end gap-2 mt-4">
         <button
           type="button"
@@ -616,12 +614,21 @@ function UserProfile() {
 />
             </div>
             <div className="flex-1">
-              <div className="flex items-center gap-2">
-                <div className="flex items-center gap-1">
-                <h1 className="text-xl sm:text-2xl font-extrabold">{displayName}</h1>
-                <VipBadge userId={id} />
-
-              </div>
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex min-w-0 items-center gap-1">
+                  <h1 className="min-w-0 truncate text-xl font-extrabold sm:text-2xl">{displayName}</h1>
+                  <VipBadge userId={id} />
+                </div>
+                {isSelf && (
+                  <Link
+                    to="/coins"
+                    className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full border border-[#19D66B] bg-[#005A35] px-3 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-[#003D25]"
+                    aria-label="Open my VIP Coins wallet"
+                  >
+                    <Wallet className="h-4 w-4 text-[#7CFF3B]" />
+                    <span>Wallet</span>
+                  </Link>
+                )}
               </div>
               <p className="text-sm text-slate-500">@{handle}</p>
             </div>
@@ -747,8 +754,7 @@ function UserProfile() {
                             params: { id: follower.id },
                           });
                         }}
-                        className="w-full flex items-center gap-3 px-4 py-3 hover:bg-slate-50 text-left"
-                      >
+                        className="w-full flex items-center gap-3 px-4 py-3 hover:bg-slate-50 text-left"                      >
                         {follower.avatar_url ? (
                           <img
                             src={follower.avatar_url}
@@ -1098,89 +1104,3 @@ function UserProfile() {
             ["accountEdit.about", profile.bio],
             ["accountEdit.country", profile.country],
             ["accountEdit.city", profile.city],
-            ["accountEdit.website", profile.website],
-            ["accountEdit.gender", profile.gender],
-            ["accountEdit.age", profile.age != null ? String(profile.age) : null],
-            ["accountEdit.language", profile.languages],
-            ["accountEdit.maritalStatus", profile.marital_status],
-            ["accountEdit.education", profile.education],
-            ["accountEdit.profession", profile.profession],
-            ["accountEdit.livingIn", profile.living_in],
-            ["accountEdit.religion", profile.religion],
-            ["accountEdit.dob", profile.dob],
-            ...(profile.email && !profile.email_private
-              ? [["accountEdit.email", profile.email]]
-              : []),
-          ] as [string, string | null][])
-            .filter(([, value]) => value != null && String(value).trim() !== "")
-            .map(([label, value]) => (
-              <div
-                key={label as string}
-                className="rounded-xl border border-[#19D66B]/50 bg-[#003D25] px-3 py-2.5"
-              >
-                <div className="text-xs font-semibold text-[#7CFF3B]">
-                  {t(label as string)}
-                </div>
-
-                <div className="mt-0.5 break-words whitespace-pre-wrap text-sm leading-6 text-white">
-                  {String(value)}
-                </div>
-              </div>
-            ))}
-        </div>
-      </div>
-    </div>
-  </div>
-)}
-    </Layout>
-  );
-}
-
-function Stat({
-  label,
-  value,
-  community = false,
-likes = false,
-locked = false,
-}: {
-  label: string;
-  value: string;
-  community?: boolean;
-  likes?: boolean;
-  locked?: boolean;
-}) {
-  const green = community || likes;
-
-  return (
-    <div
-      className={`rounded-xl border p-3 text-center ${
-        green
-          ? "bg-[#057643] border-[#057643] text-white"
-          : "bg-slate-50 border-slate-200"
-      }`}
-    >
-      <div className="flex items-center justify-center gap-1">
-  {likes ? (
-    <Heart className="h-5 w-5 text-white" />
-  ) : (
-    <UsersRound className="h-5 w-5 text-white" />
-  )}
-
-  {locked && (
-    <Lock className="h-3.5 w-3.5 text-white" />
-  )}
-</div>
-      <div className={`mt-1 font-bold ${green ? "text-white" : ""}`}>
-        {value}
-      </div>
-
-      <div
-        className={`text-[11px] ${
-          green ? "text-white/90" : "text-slate-500"
-        }`}
-      >
-        {label}
-      </div>
-    </div>
-  );
-}
