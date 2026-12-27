@@ -151,77 +151,58 @@ export async function removeSpendItem(adminId: string, id: string) {
 }
 
 const PAGE = 20;
-const EMPTY_WALLET = { balance: 0, lifetime_earned: 0, lifetime_spent: 0 };
 
 export async function readWallets(input: { search: string; page: number; holdersOnly: boolean }) {
   const from = input.page * PAGE;
   const to = from + PAGE - 1;
   const profileCols = "id, display_name, username, avatar_url, is_banned, is_suspended";
 
-  if (input.holdersOnly) {
-    const { data: wallets, count, error } = await supabaseAdmin
-      .from("coin_wallets")
-      .select("user_id, balance, lifetime_earned, lifetime_spent", { count: "exact" })
-      .gt("balance", 0)
-      .order("balance", { ascending: false })
-      .order("user_id")
-      .range(from, to);
+  // The Wallets tab lists actual wallet rows only. Profiles without a wallet
+  // must not be represented as synthetic zero-balance wallets.
+  const term = input.search.replace(/[^\p{L}\p{N} _.@-]/gu, "").trim().slice(0, 60);
+  let matchingProfileIds: string[] | null = null;
+  if (term) {
+    const { data: profiles, error } = await supabaseAdmin
+      .from("profiles")
+      .select("id")
+      .or(`display_name.ilike.%${term}%,username.ilike.%${term}%`);
     if (error) throw new Error(error.message);
-    const ids = (wallets ?? []).map((w) => w.user_id);
-    const { data: profiles, error: pErr } = ids.length
-      ? await supabaseAdmin.from("profiles").select(profileCols).in("id", ids)
-      : { data: [], error: null };
-    if (pErr) throw new Error(pErr.message);
-    const byId = new Map((profiles ?? []).map((p) => [p.id, p]));
-    return {
-      pageSize: PAGE,
-      count: count ?? 0,
-      rows: (wallets ?? []).map((w) => ({
-        id: w.user_id,
-        display_name: byId.get(w.user_id)?.display_name ?? null,
-        username: byId.get(w.user_id)?.username ?? null,
-        avatar_url: byId.get(w.user_id)?.avatar_url ?? null,
-        is_banned: byId.get(w.user_id)?.is_banned ?? false,
-        is_suspended: byId.get(w.user_id)?.is_suspended ?? false,
-        balance: Number(w.balance),
-        lifetime_earned: Number(w.lifetime_earned),
-        lifetime_spent: Number(w.lifetime_spent),
-      })),
-    };
+    matchingProfileIds = (profiles ?? []).map((p) => p.id);
+    if (!matchingProfileIds.length) return { pageSize: PAGE, count: 0, rows: [] };
   }
 
-  let q = supabaseAdmin
-    .from("profiles")
-    .select(profileCols, { count: "exact" })
+  let walletQuery = supabaseAdmin
+    .from("coin_wallets")
+    .select("user_id, balance, lifetime_earned, lifetime_spent", { count: "exact" })
     .order("created_at", { ascending: false })
-    .order("id")
+    .order("user_id")
     .range(from, to);
-  // Keep only characters that cannot change the meaning of the filter.
-  const term = input.search.replace(/[^\p{L}\p{N} _.@-]/gu, "").trim().slice(0, 60);
-  if (term) q = q.or(`display_name.ilike.%${term}%,username.ilike.%${term}%`);
-  const { data: profiles, count, error } = await q;
+  if (input.holdersOnly) walletQuery = walletQuery.gt("balance", 0);
+  if (matchingProfileIds) walletQuery = walletQuery.in("user_id", matchingProfileIds);
+
+  const { data: wallets, count, error } = await walletQuery;
   if (error) throw new Error(error.message);
-  const ids = (profiles ?? []).map((p) => p.id);
-  const { data: wallets, error: wErr } = ids.length
-    ? await supabaseAdmin
-        .from("coin_wallets")
-        .select("user_id, balance, lifetime_earned, lifetime_spent")
-        .in("user_id", ids)
+  const ids = (wallets ?? []).map((w) => w.user_id);
+  const { data: profiles, error: pErr } = ids.length
+    ? await supabaseAdmin.from("profiles").select(profileCols).in("id", ids)
     : { data: [], error: null };
-  if (wErr) throw new Error(wErr.message);
-  const byId = new Map((wallets ?? []).map((w) => [w.user_id, w]));
+  if (pErr) throw new Error(pErr.message);
+  const byId = new Map((profiles ?? []).map((p) => [p.id, p]));
+
   return {
     pageSize: PAGE,
     count: count ?? 0,
-    rows: (profiles ?? []).map((p) => {
-      const w = byId.get(p.id) ?? EMPTY_WALLET;
-      return {
-        ...p,
-        balance: Number(w.balance),
-        lifetime_earned: Number(w.lifetime_earned),
-        lifetime_spent: Number(w.lifetime_spent),
-      };
-    }),
+    rows: (wallets ?? []).map((w) => ({
+      id: w.user_id,
+      display_name: byId.get(w.user_id)?.display_name ?? null,
+      username: byId.get(w.user_id)?.username ?? null,
+      avatar_url: byId.get(w.user_id)?.avatar_url ?? null,
+      is_banned: byId.get(w.user_id)?.is_banned ?? false,
+      is_suspended: byId.get(w.user_id)?.is_suspended ?? false,
+      balance: Number(w.balance),
+      lifetime_earned: Number(w.lifetime_earned),
+      lifetime_spent: Number(w.lifetime_spent),
+    })),
   };
 }
 
