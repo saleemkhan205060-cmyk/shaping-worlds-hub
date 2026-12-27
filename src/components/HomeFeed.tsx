@@ -49,6 +49,8 @@ import { useI18n } from "@/lib/i18n";
 import { feedElapsedMessage } from "@/lib/feed-localization";
 import { UPLOAD_CATEGORY_KEYS } from "@/lib/upload-localization";
 import { fallbackToOriginalImage, getOptimizedImageUrl } from "@/lib/image-url";
+import { fetchBoostedIds } from "@/lib/coins-member";
+import { sortBoostedFirst } from "@/lib/coin-rules";
 
 let likeAudio: HTMLAudioElement | null = null;
 const playLikeSound = () => {
@@ -309,7 +311,9 @@ export function HomeFeed() {
         seen.add(profile.id);
         return true;
       });
-      setSuggestedProfiles(uniqueProfiles);
+      const boosted = await fetchBoostedIds(user?.id, "suggested_boost");
+      if (!active) return;
+      setSuggestedProfiles(sortBoostedFirst(uniqueProfiles, boosted.users, (profile) => profile.id));
     };
 
     void loadSuggestedProfiles();

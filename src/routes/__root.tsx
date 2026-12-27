@@ -18,6 +18,7 @@ import { NativeGoogleAuthBridge } from "@/components/NativeGoogleAuthBridge";
 import { identifyLogRocketUser } from "@/lib/logrocket";
 import { prepareNativeAds } from "@/lib/native-ad";
 import { useAuth } from "@/hooks/use-auth";
+import { ReferralCapture } from "@/components/coins/ReferralCapture";
 
 import appCss from "../styles.css?url";
 
@@ -222,6 +223,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <I18nProvider>
         <NativeGoogleAuthBridge />
+        <ReferralCapture />
         <AppMessageNotifications />
         <Outlet />
         <Toaster position="top-center" richColors />

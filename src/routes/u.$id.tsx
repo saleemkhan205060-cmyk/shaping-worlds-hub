@@ -14,6 +14,7 @@ import { resolveProfileAge } from "@/lib/profile-basics";
 import { profileDetailOrFallback } from "@/lib/marriage-consent";
 import { isAndroidNativeShell } from "@/lib/native-plugins";
 import { fallbackToOriginalImage, getOptimizedImageUrl } from "@/lib/image-url";
+import { ProfileCoinPerks, VipBadge } from "@/components/coins/ProfileCoinPerks";
 export const Route = createFileRoute("/u/$id")({
   head: ({ params }) => ({
     links: [
@@ -618,6 +619,7 @@ function UserProfile() {
               <div className="flex items-center gap-2">
                 <div className="flex items-center gap-1">
                 <h1 className="text-xl sm:text-2xl font-extrabold">{displayName}</h1>
+                <VipBadge userId={id} />
 
               </div>
               </div>
@@ -673,6 +675,7 @@ function UserProfile() {
     )}
   </div>
 )}
+  <ProfileCoinPerks userId={id} displayName={displayName} />
   <div className="mt-5 grid grid-cols-3 gap-3 max-w-md">
      <button
        type="button"
