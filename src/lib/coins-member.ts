@@ -21,6 +21,8 @@ export type CoinOverview =
       active: true;
       test_mode: boolean;
       balance: number;
+      free_balance: number;
+      purchased_balance: number;
       lifetime_earned: number;
       lifetime_spent: number;
       daily_coins: number;
