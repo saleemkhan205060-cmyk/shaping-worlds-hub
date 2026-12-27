@@ -177,8 +177,8 @@ export const deleteUser = createServerFn({ method: "POST" })
     await assertAdmin(context.supabase, context.userId);
     if (data.userId === context.userId) throw new Error("Cannot delete yourself");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { error } = await supabaseAdmin.auth.admin.deleteUser(data.userId);
-    if (error) throw error;
+    const { deleteAccountData } = await import("./account-deletion.server");
+    await deleteAccountData(supabaseAdmin as never, data.userId);
     await logAction(supabaseAdmin, context.userId, "delete_user", "user", data.userId);
     return { ok: true };
   });
