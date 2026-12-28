@@ -284,6 +284,7 @@ function CoinsWalletPage() {
 function WalletBalances({ total, free, purchased }: { total: number; free: number; purchased: number }) {
   return (
     <div className="wallet-balances" aria-label="Wallet balances">
+      {/* @ts-expect-error The TanStack Vite plugin registers this file route during build. */}
       <Link to="/coins/balance" className="wallet-total wallet-balance-link" aria-label="Open Total Coins balance details">
         <img src={walletCoinsArt.url} alt="Gold coin stacks with a crown" width="1472" height="1104" fetchPriority="high" />
         <div><p><Coins aria-hidden />Total Coins</p><strong data-testid="coins-balance">{formatCoins(total)} Coins</strong></div>
