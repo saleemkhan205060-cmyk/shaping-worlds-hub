@@ -127,6 +127,13 @@
       "when": 1798482286305,
       "tag": "0017_vip_coins_profile_designs",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798482393493,
+      "tag": "0018_coin_profile_design_active_owner_read",
+      "breakpoints": true
     }
   ]
 }
