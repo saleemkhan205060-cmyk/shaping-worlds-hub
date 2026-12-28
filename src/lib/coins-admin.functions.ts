@@ -166,3 +166,43 @@ export const cancelCoinEntitlement = createServerFn({ method: "POST" })
     await cancelEntitlement(context.userId, data);
     return { ok: true };
   });
+
+
+const profileDesignSchema = z.object({
+  id: z.string().uuid().optional(),
+  design_type: z.enum(["frame", "cover", "decoration"]),
+  name: z.string().trim().min(1).max(80),
+  description: z.string().max(500).nullable(),
+  asset_url: z.string().url().max(2048),
+  preview_url: z.string().url().max(2048).nullable(),
+  cost: z.number().int().min(1).max(10_000_000),
+  enabled: z.boolean(),
+  sort_order: z.number().int().min(0).max(9999),
+});
+
+export const listProfileDesignsAdmin = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertCoinAdmin(context.supabase, context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data, error } = await supabaseAdmin.from("coin_profile_designs").select("*")
+      .order("design_type").order("sort_order").order("created_at");
+    if (error) throw new Error(error.message);
+    return data ?? [];
+  });
+
+export const saveProfileDesignAdmin = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => profileDesignSchema.parse(d))
+  .handler(async ({ context, data }) => {
+    await assertCoinAdmin(context.supabase, context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { id, ...row } = data;
+    const query = id
+      ? supabaseAdmin.from("coin_profile_designs").update(row).eq("id", id).select("id")
+      : supabaseAdmin.from("coin_profile_designs").insert(row).select("id");
+    const { data: saved, error } = await query;
+    if (error) throw new Error(error.message);
+    if (!saved?.length) throw new Error("Profile design not found.");
+    return { id: saved[0].id };
+  });

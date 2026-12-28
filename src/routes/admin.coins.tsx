@@ -18,6 +18,8 @@ import {
   updateCoinSettings,
   upsertCoinPackage,
   upsertSpendItem,
+  listProfileDesignsAdmin,
+  saveProfileDesignAdmin,
 } from "@/lib/coins-admin.functions";
 import {
   adjustmentProblem,
@@ -40,6 +42,7 @@ const TABS = [
   { id: "rewards", label: "Rewards" },
   { id: "packages", label: "Packages" },
   { id: "spend", label: "Spend" },
+  { id: "designs", label: "Profile Designs" },
   { id: "activity", label: "Activity" },
   { id: "wallets", label: "Wallets" },
   { id: "transactions", label: "Transactions" },
@@ -143,7 +146,9 @@ function CoinsPage() {
         ))}
       </div>
 
-      {tab === "wallets" ? (
+      {tab === "designs" ? (
+        <ProfileDesignsTab />
+      ) : tab === "wallets" ? (
         <WalletsTab onHistory={(id) => go("transactions", id)} />
       ) : tab === "transactions" ? (
         <TransactionsTab userId={user} onClearUser={() => go("transactions")} />
@@ -1000,6 +1005,53 @@ function TransactionsTab({ userId, onClearUser }: { userId: string | undefined; 
       <Pager page={page} pages={pages} count={q.data?.count ?? 0} onPage={setPage} />
     </div>
   );
+}
+
+
+type ProfileDesignRow = {
+  id: string; design_type: "frame" | "cover" | "decoration"; name: string; description: string | null;
+  asset_url: string; preview_url: string | null; cost: number; enabled: boolean; sort_order: number;
+};
+function ProfileDesignsTab() {
+  const qc = useQueryClient();
+  const list = useServerFn(listProfileDesignsAdmin);
+  const saveFn = useServerFn(saveProfileDesignAdmin);
+  const q = useQuery({ queryKey: ["admin", "coins", "profile-designs"], queryFn: () => list() });
+  const [form, setForm] = useState<ProfileDesignRow | null>(null);
+  const fresh = (): ProfileDesignRow => ({ id: "", design_type: "frame", name: "", description: null, asset_url: "", preview_url: null, cost: 100, enabled: false, sort_order: 0 });
+  const save = useMutation({
+    mutationFn: (v: ProfileDesignRow) => saveFn({ data: {
+      ...(v.id ? { id: v.id } : {}), design_type: v.design_type, name: v.name, description: v.description,
+      asset_url: v.asset_url, preview_url: v.preview_url, cost: Number(v.cost), enabled: v.enabled, sort_order: Number(v.sort_order),
+    }}),
+    onSuccess: () => { toast.success("Profile design saved."); setForm(null); return qc.invalidateQueries({ queryKey: ["admin", "coins", "profile-designs"] }); },
+    onError: (e) => toast.error(errorText(e)),
+  });
+  const patch = (key: keyof ProfileDesignRow, value: string | boolean) => setForm((old) => old ? { ...old, [key]: value } : old);
+  return <div className="space-y-4">
+    <Card className="space-y-2">
+      <div className="flex items-center justify-between gap-3"><h2 className="font-semibold">Premium profile designs</h2><button className={btn} onClick={() => setForm(fresh())}><Plus className="h-4 w-4"/> Add design</button></div>
+      <p className="text-sm text-slate-500">Add an image URL, set its Coin price, and enable it to list it in the member shop. New designs stay hidden until enabled.</p>
+    </Card>
+    <Card className="overflow-x-auto p-0"><table className="w-full text-sm"><thead><tr className="bg-slate-50 text-left dark:bg-slate-800"><th className="p-3">Design</th><th className="p-3">Type</th><th className="p-3">Price</th><th className="p-3">Status</th><th className="p-3"/></tr></thead><tbody>
+      {(q.data ?? []).map((d: ProfileDesignRow) => <tr key={d.id} className="border-t border-slate-100 dark:border-slate-800"><td className="p-3"><div className="font-semibold">{d.name}</div><div className="max-w-xs truncate text-xs text-slate-500">{d.asset_url}</div></td><td className="p-3 capitalize">{d.design_type}</td><td className="p-3">{formatCoins(d.cost)}</td><td className="p-3">{d.enabled ? "Enabled" : "Hidden"}</td><td className="p-3 text-right"><button className={btnGhost} onClick={() => setForm(d)}>Edit</button></td></tr>)}
+      {q.isLoading ? <tr><td colSpan={5} className="p-5 text-center">Loading…</td></tr> : null}
+      {q.error ? <tr><td colSpan={5} className="p-5 text-center text-red-600">{errorText(q.error)}</td></tr> : null}
+      {!q.isLoading && !q.error && (q.data ?? []).length === 0 ? <tr><td colSpan={5} className="p-5 text-center text-slate-500">No designs yet.</td></tr> : null}
+    </tbody></table></Card>
+    {form ? <Modal title={form.id ? "Edit profile design" : "Add profile design"} onClose={() => setForm(null)}>
+      <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); save.mutate(form); }}>
+        <Field label="Design type"><select className={inp} value={form.design_type} onChange={(e) => patch("design_type", e.target.value)}><option value="frame">Frame</option><option value="cover">Cover</option><option value="decoration">Decoration</option></select></Field>
+        <Field label="Name"><input required maxLength={80} className={inp} value={form.name} onChange={(e) => patch("name", e.target.value)}/></Field>
+        <Field label="Description"><textarea className={inp} value={form.description ?? ""} onChange={(e) => patch("description", e.target.value || "")}/></Field>
+        <Field label="Image URL"><input required type="url" className={inp} value={form.asset_url} onChange={(e) => patch("asset_url", e.target.value)}/></Field>
+        <Field label="Preview URL (optional)"><input type="url" className={inp} value={form.preview_url ?? ""} onChange={(e) => patch("preview_url", e.target.value || "")}/></Field>
+        <div className="grid grid-cols-2 gap-3"><Field label="Coin price"><input required type="number" min="1" className={inp} value={form.cost} onChange={(e) => patch("cost", e.target.value)}/></Field><Field label="Sort order"><input type="number" min="0" className={inp} value={form.sort_order} onChange={(e) => patch("sort_order", e.target.value)}/></Field></div>
+        <Toggle checked={form.enabled} onChange={(v) => patch("enabled", v)} label="Show in member shop"/>
+        <div className="flex justify-end gap-2"><button type="button" className={btnGhost} onClick={() => setForm(null)}>Cancel</button><button className={btn} disabled={save.isPending}>{save.isPending ? "Saving…" : "Save design"}</button></div>
+      </form>
+    </Modal> : null}
+  </div>;
 }
 
 // ---------------- Shared ----------------

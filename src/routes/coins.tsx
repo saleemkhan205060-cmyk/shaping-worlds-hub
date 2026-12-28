@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ArrowLeft, CalendarCheck, Coins, Copy, Crown, Loader2, Rocket, UserPlus, UserRoundCheck } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/use-auth";
+import { ProfileDesignShop } from "@/components/coins/ProfileCoinPerks";
 import {
   canAfford,
   COIN_KIND_LABELS,
@@ -143,6 +144,7 @@ function CoinsWalletPage() {
           <h2 className="text-lg font-bold">VIP Coins</h2>
           <p className="text-sm text-white/70">Coins earning and spending are not active yet. Your wallet will update when the system is enabled.</p>
         </section>
+        <ProfileDesignShop />
         <History userId={user.id} />
       </Shell>
     );
