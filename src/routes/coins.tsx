@@ -134,31 +134,14 @@ function CoinsWalletPage() {
       <WalletBalances total={data.balance} free={data.free_balance} purchased={data.purchased_balance} />
       <div className="wallet-actions">
         <Link to={"/coins/earn" as any} className="wallet-tile wallet-earn" aria-label="Open Earn Coins details"><img src="/coin-designs/gift-gold-art.svg" alt="" width="80" height="80" /><span><strong>Earn Coins</strong><small>Daily Rewards · Referrals</small></span><ChevronRight aria-hidden /></Link>
-        <button type="button" className="wallet-tile wallet-spend" aria-expanded={openSection === "spend"} aria-controls="spend-coins" onClick={() => setOpenSection(openSection === "spend" ? null : "spend")}><Star aria-hidden className="wallet-star" /><span><strong>Spend Coins</strong><small>Send Gifts & More</small></span><ChevronRight aria-hidden /></button>
+        <Link to={"/coins/spend" as any} className="wallet-tile wallet-spend" aria-label="Open Spend Coins details"><Star aria-hidden className="wallet-star" /><span><strong>Spend Coins</strong><small>Send Gifts & More</small></span><ChevronRight aria-hidden /></Link>
       </div>
       <History userId={user.id} />
       <section className="wallet-rewards" aria-label="VIP Rewards"><img src="/coin-designs/trophy-gold-art.svg" alt="Gold VIP trophy" width="180" height="180" /><div><h2>VIP Rewards</h2><p>Special Rewards & Offers</p></div><button type="button" aria-expanded={openSection === "designs"} aria-controls="profile-design-shop" onClick={() => setOpenSection(openSection === "designs" ? null : "designs")}>Explore <ChevronRight aria-hidden /></button></section>
       <section className="wallet-information" aria-label="VIP Coins information"><Info aria-hidden /><p>VIP Coins can be used in the app for gifts and premium features.</p></section>
       <div id="profile-design-shop" hidden={openSection !== "designs"}><ProfileDesignShop /></div>
 
-      {shopItems.length > 0 ? (
-        <section className={`${card} space-y-3`} id="spend-coins" aria-label="Use coins" hidden={openSection !== "spend"}>
-          <h2 className="text-lg font-bold">Use coins</h2>
-          <ul className="space-y-3">
-            {shopItems.map((item) => (
-              <ShopRow
-                key={item.id}
-                item={item}
-                balance={data.balance}
-                activeUntil={data.entitlements.find((entry) => entry.effect === item.effect)?.ends_at ?? null}
-                needsMarriageProfile={item.effect === "marriage_boost" && !data.has_approved_marriage_profile}
-                onDone={refresh}
-              />
-            ))}
-          </ul>
-          <p className="text-xs text-wallet-foreground/60">To send a gift, open a member's profile and choose Send gift.</p>
-        </section>
-      ) : <section id="spend-coins" hidden={openSection !== "spend"} className={card} aria-label="Use coins"><h2 className="font-bold">Spend Coins</h2><p>To send a gift, open a member’s profile and choose Send gift. Premium features appear here when available.</p></section>}
+
 
     </Shell>
   );
