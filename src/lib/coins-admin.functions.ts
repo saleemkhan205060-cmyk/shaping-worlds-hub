@@ -243,6 +243,14 @@ export const deleteProfileDesignAdmin = createServerFn({ method: "POST" })
     if ((count ?? 0) > 0) {
       throw new Error("This design has purchase history and cannot be deleted. Disable it to keep member entitlements and the Coin ledger safe.");
     }
+    const { count: activeCount, error: activeError } = await admin
+      .from("coin_profile_design_active")
+      .select("user_id", { count: "exact", head: true })
+      .eq("design_id", data.id);
+    if (activeError) throw new Error(activeError.message);
+    if ((activeCount ?? 0) > 0) {
+      throw new Error("This design is currently active on a member profile. Remove active selections before deleting it.");
+    }
     const { data: deleted, error } = await admin
       .from("coin_profile_designs")
       .delete()
