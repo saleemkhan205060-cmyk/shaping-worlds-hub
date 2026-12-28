@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { ArrowLeft, CalendarCheck, Coins, Copy, Crown, Loader2, Rocket, UserPlus, UserRoundCheck } from "lucide-react";
 import { toast } from "sonner";
-import { useAuth } from "@/hooks/use-auth";
+import { useAuth } from "@/hooks/use-auth";\nimport { ProfileDesignShop } from "@/components/coins/ProfileCoinPerks";
 import {
   canAfford,
   COIN_KIND_LABELS,
@@ -143,7 +143,7 @@ function CoinsWalletPage() {
           <h2 className="text-lg font-bold">VIP Coins</h2>
           <p className="text-sm text-white/70">Coins earning and spending are not active yet. Your wallet will update when the system is enabled.</p>
         </section>
-        <History userId={user.id} />
+        <ProfileDesignShop />\n      <History userId={user.id} />
       </Shell>
     );
   }
