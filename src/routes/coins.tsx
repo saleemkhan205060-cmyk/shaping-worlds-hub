@@ -38,7 +38,6 @@ export const Route = createFileRoute("/coins")({
   }),
 });
 
-const SITE = "https://viplifes.com";
 const card = "wallet-card rounded-3xl p-5 text-wallet-foreground";
 const action =
   "inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-wallet-positive px-4 py-2 text-sm font-bold text-wallet-background disabled:opacity-50";
