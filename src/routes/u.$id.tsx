@@ -542,7 +542,6 @@ function UserProfile() {
 
       <div className="rounded-2xl overflow-hidden bg-white border border-slate-200">
         <div className="relative h-40 sm:h-56 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500">
-  <ProfileDesignCover userId={id} />
   {optimizedCoverUrl && (
     <img
       src={optimizedCoverUrl}
@@ -555,6 +554,7 @@ function UserProfile() {
       }}
     />
   )}
+  <ProfileDesignCover userId={id} />
 
   {isSelf && (
   <button
