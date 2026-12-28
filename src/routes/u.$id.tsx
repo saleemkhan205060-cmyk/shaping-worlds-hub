@@ -626,10 +626,10 @@ function UserProfile() {
                 {isSelf && (
                   <Link
                     to="/coins"
-                    className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full border border-[#19D66B] bg-[#005A35] px-3 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-[#003D25]"
+                    className="inline-flex min-h-11 shrink-0 items-center gap-2.5 rounded-full border-2 border-amber-300 bg-gradient-to-b from-[#006B3D] to-[#003D25] px-4 py-2 text-sm font-extrabold text-white shadow-[0_0_12px_rgba(250,204,21,0.28)] transition hover:from-[#00834A] hover:to-[#005A35]"
                     aria-label="Open my VIP Coins wallet"
                   >
-                    <Wallet className="h-4 w-4 text-[#7CFF3B]" />
+                    <Wallet className="h-6 w-6 text-amber-300" strokeWidth={2.5} />
                     <span>Wallet</span>
                   </Link>
                 )}
