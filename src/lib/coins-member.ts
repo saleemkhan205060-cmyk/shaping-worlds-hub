@@ -157,3 +157,40 @@ export async function fetchBoostedIds(
     marriageProfiles: new Set(perks.flatMap((perk) => (perk.marriage_profile_id ? [perk.marriage_profile_id] : []))),
   };
 }
+
+
+export type ProfileDesign = {
+  id: string;
+  design_type: "frame" | "cover" | "decoration";
+  name: string;
+  description: string | null;
+  asset_url: string;
+  preview_url: string | null;
+  cost: number;
+  owned: boolean;
+  active: boolean;
+};
+
+export async function fetchProfileDesigns(): Promise<ProfileDesign[]> {
+  const { data, error } = await supabase.rpc("coin_member_profile_designs");
+  if (error) fail(error);
+  return (data ?? []) as ProfileDesign[];
+}
+
+export async function buyProfileDesign(id: string): Promise<{ design_id: string; balance: number }> {
+  const { data, error } = await supabase.rpc("coin_buy_profile_design", { _design: id });
+  if (error) fail(error);
+  return data as unknown as { design_id: string; balance: number };
+}
+
+export async function activateProfileDesign(id: string): Promise<{ design_id: string; design_type: ProfileDesign["design_type"] }> {
+  const { data, error } = await supabase.rpc("coin_activate_profile_design", { _design: id });
+  if (error) fail(error);
+  return data as unknown as { design_id: string; design_type: ProfileDesign["design_type"] };
+}
+
+export async function fetchActiveProfileDesigns(userId: string): Promise<{ design_type: ProfileDesign["design_type"]; asset_url: string; name: string }[]> {
+  const { data, error } = await supabase.rpc("coin_public_profile_designs", { _user_id: userId });
+  if (error) return [];
+  return (data ?? []) as { design_type: ProfileDesign["design_type"]; asset_url: string; name: string }[];
+}
