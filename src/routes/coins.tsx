@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { ArrowLeft, CalendarCheck, Coins, Copy, Crown, Loader2, Rocket, UserPlus, UserRoundCheck } from "lucide-react";
+import { ArrowLeft, CalendarCheck, Coins, Copy, Crown, Loader2, Rocket, UserPlus, UserRoundCheck, Gift, ShoppingCart, Star, Trophy, History as HistoryIcon, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/use-auth";
 import { ProfileDesignShop } from "@/components/coins/ProfileCoinPerks";
@@ -53,17 +53,10 @@ function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-[#003D25] px-4 py-6">
       <div className="mx-auto max-w-2xl space-y-4">
-        <div className="flex items-center gap-3">
-          <Link
-            to="/"
-            aria-label="Back to Home"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#19D66B] bg-[#005A35] text-white"
-          >
-            <ArrowLeft className="h-5 w-5" />
-          </Link>
-          <h1 className="flex min-w-0 items-center gap-2 text-2xl font-extrabold text-white">
-            <Coins className="h-6 w-6 shrink-0 text-amber-300" aria-hidden /> VIP Coins
-          </h1>
+        <div className="relative flex min-h-24 items-center justify-center">
+          <Link to="/" aria-label="Back to Home" className="absolute left-0 top-1 flex h-11 w-11 items-center justify-center rounded-full border-2 border-[#19D66B] bg-[#005A35] text-white shadow-lg"><ArrowLeft className="h-6 w-6" /></Link>
+          <div className="text-center"><h1 className="flex items-center justify-center gap-2 text-3xl font-black tracking-tight text-white"><Crown className="h-9 w-9 fill-amber-300 text-amber-400" aria-hidden /> <span>VIP <span className="text-amber-300">Life</span></span></h1><div className="mt-1 flex items-center justify-center gap-3 text-xl font-bold text-white"><span className="h-px w-12 bg-amber-300" />Coins<span className="h-px w-12 bg-amber-300" /></div></div>
+          <button type="button" aria-label="VIP Coins information" title="VIP Coins are virtual and cannot be withdrawn or transferred" className="absolute right-0 top-1 flex h-11 w-11 items-center justify-center rounded-full border-2 border-[#19D66B] bg-[#005A35] text-white text-2xl font-bold">?</button>
         </div>
         {children}
       </div>
@@ -170,6 +163,12 @@ function CoinsWalletPage() {
       ) : null}
 
       <WalletBalances total={data.balance} free={data.free_balance} purchased={data.purchased_balance} />
+      <div className="grid grid-cols-2 gap-3">
+        <a href="#earn-coins" className="flex min-h-28 items-center justify-between rounded-3xl border-2 border-[#19D66B] bg-gradient-to-br from-[#19D66B] to-[#005A35] p-4 text-white shadow-lg"><span><Gift className="mb-2 h-8 w-8 text-amber-300" /><strong className="block text-lg">Earn Coins</strong><small className="text-white/80">Daily Rewards · Referrals</small></span><ChevronRight className="h-6 w-6 shrink-0" /></a>
+        <a href="#spend-coins" className="flex min-h-28 items-center justify-between rounded-3xl border-2 border-amber-300 bg-gradient-to-br from-amber-200 to-amber-500 p-4 text-[#332300] shadow-lg"><span><Star className="mb-2 h-8 w-8 fill-amber-700 text-amber-900" /><strong className="block text-lg">Spend Coins</strong><small>Gifts & Premium perks</small></span><ChevronRight className="h-6 w-6 shrink-0" /></a>
+      </div>
+      <section className={card} aria-label="Transaction History preview"><div className="mb-2 flex items-center justify-between"><h2 className="flex items-center gap-2 text-lg font-bold"><HistoryIcon className="h-6 w-6" />Transaction History</h2><a href="#transaction-history" className="flex items-center gap-1 font-semibold text-amber-300">View All <ChevronRight className="h-5 w-5" /></a></div><p className="text-sm text-white/65">Your latest coin activity appears in Transaction History below.</p></section>
+      <section className="flex items-center gap-4 rounded-3xl border-2 border-amber-300 bg-gradient-to-r from-[#005A35] to-[#003D25] p-4 text-white shadow-lg" aria-label="VIP Rewards"><Trophy className="h-14 w-14 shrink-0 fill-amber-300 text-amber-300" /><div className="min-w-0 flex-1"><h2 className="text-xl font-extrabold text-amber-300">VIP Rewards</h2><p className="text-sm text-white/80">Special rewards and premium profile designs</p></div><a href="#profile-design-shop" className="shrink-0 rounded-full bg-gradient-to-b from-yellow-200 to-amber-400 px-4 py-2 font-bold text-[#332300]">Explore</a></section>
       <ProfileDesignShop />
       <section className={card} aria-label="Lifetime totals">
         <p className="text-sm text-white/70">Lifetime earned {formatCoins(data.lifetime_earned)} · Lifetime spent {formatCoins(data.lifetime_spent)}</p>
@@ -195,7 +194,7 @@ function CoinsWalletPage() {
         <p className="text-xs text-white/50">Purchased Coins will appear in your wallet and transaction history after Google Play Billing is enabled.</p>
       </section>
 
-      <section className={`${card} space-y-4`} aria-label="Earn coins">
+      <section className={`${card} space-y-4`} id="earn-coins" aria-label="Earn coins">
         <h2 className="text-lg font-bold">Earn coins</h2>
 
         {data.daily_coins > 0 ? (
@@ -280,7 +279,7 @@ function CoinsWalletPage() {
       </section>
 
       {shopItems.length > 0 ? (
-        <section className={`${card} space-y-3`} aria-label="Use coins">
+        <section className={`${card} space-y-3`} id="spend-coins" aria-label="Use coins">
           <h2 className="text-lg font-bold">Use coins</h2>
           <ul className="space-y-3">
             {shopItems.map((item) => (
@@ -310,13 +309,15 @@ function WalletBalances({ total, free, purchased }: { total: number; free: numbe
     { label: "Purchased Coins Balance", value: purchased },
   ];
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Wallet balances">
-      {balances.map((item) => (
-        <section key={item.label} className={card} aria-label={item.label}>
-          <p className="text-sm text-white/70">{item.label}</p>
-          <p data-testid={item.testId} className="mt-2 text-2xl font-extrabold text-amber-300">{formatCoins(item.value)} Coins</p>
-        </section>
-      ))}
+    <div className="space-y-3" aria-label="Wallet balances">
+      <section className="relative overflow-hidden rounded-[2rem] border-2 border-amber-300 bg-gradient-to-r from-[#003D25] via-[#005A35] to-[#003D25] p-6 text-white shadow-[0_0_24px_rgba(124,255,59,0.18)]">
+        <div className="absolute -right-6 -top-8 opacity-15"><Coins className="h-40 w-40 text-amber-300" /></div>
+        <div className="relative flex items-center gap-4"><div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-full bg-[#003D25]/80 text-amber-300"><Coins className="h-16 w-16" /></div><div className="min-w-0"><p className="flex items-center gap-2 text-lg font-bold"><Coins className="h-6 w-6 text-amber-300" />Total Coins</p><p data-testid="coins-balance" className="mt-1 text-4xl font-black leading-tight text-yellow-300 sm:text-5xl">{formatCoins(total)} Coins</p></div></div>
+      </section>
+      <div className="grid grid-cols-2 gap-3">
+        <section className="flex min-h-28 items-center gap-3 rounded-3xl border-2 border-[#19D66B] bg-[#005A35] p-3 text-white shadow-lg" aria-label="Free Coins Balance"><Gift className="h-11 w-11 shrink-0 text-amber-300" /><div className="min-w-0"><p className="text-sm font-bold sm:text-base">Free Coins</p><p className="text-2xl font-black text-yellow-300">{formatCoins(free)} Coins</p></div></section>
+        <section className="flex min-h-28 items-center gap-3 rounded-3xl border-2 border-[#19D66B] bg-[#005A35] p-3 text-white shadow-lg" aria-label="Purchased Coins Balance"><ShoppingCart className="h-11 w-11 shrink-0 text-amber-300" /><div className="min-w-0"><p className="text-sm font-bold sm:text-base">Purchased Coins</p><p className="text-2xl font-black text-yellow-300">{formatCoins(purchased)} Coins</p></div></section>
+      </div>
     </div>
   );
 }
@@ -414,7 +415,7 @@ function History({ userId }: { userId: string }) {
   ] as const;
 
   return (
-    <div className="space-y-3" aria-label="Coin histories">
+    <div id="transaction-history" className="space-y-3 scroll-mt-4" aria-label="Coin histories">
       {groups.map((group, index) => (
         <section key={group.title} className={`${card} space-y-3`} aria-label={group.title}>
           <h2 className="text-lg font-bold">{group.title}</h2>
