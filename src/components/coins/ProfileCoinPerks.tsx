@@ -242,3 +242,19 @@ export function ProfileDesignDisplay({ userId }: { userId: string }) {
     {decoration ? <img src={decoration.asset_url} alt={decoration.name} title={decoration.name} className="h-8 w-8 object-contain" /> : null}
   </div>;
 }
+
+
+/** Premium cover image layered over the member's normal cover. */
+export function ProfileDesignCover({ userId }: { userId: string }) {
+  const { data } = useQuery({
+    queryKey: ["coins", "active-profile-designs", userId],
+    queryFn: async () => {
+      const { fetchActiveProfileDesigns } = await import("@/lib/coins-member");
+      return fetchActiveProfileDesigns(userId);
+    },
+    staleTime: 60_000,
+  });
+  const cover = data?.find((item) => item.design_type === "cover");
+  if (!cover) return null;
+  return <img src={cover.asset_url} alt="" aria-hidden className="pointer-events-none absolute inset-0 z-[1] h-full w-full object-cover" />;
+}
