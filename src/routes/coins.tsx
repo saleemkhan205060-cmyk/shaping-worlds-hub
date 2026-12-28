@@ -164,14 +164,15 @@ function CoinsWalletPage() {
 
       <WalletBalances total={data.balance} free={data.free_balance} purchased={data.purchased_balance} />
       <div className="grid grid-cols-2 gap-3">
-        <a href="#earn-coins" className="flex min-h-28 items-center justify-between rounded-3xl border-2 border-[#7CFF3B] bg-gradient-to-br from-[#19D66B] via-[#008A45] to-[#003D25] p-4 text-white shadow-[0_0_18px_rgba(124,255,59,0.22)]"><span><Gift className="mb-2 h-8 w-8 text-amber-300" /><strong className="block text-lg">Earn Coins</strong><small className="text-white/80">Daily Rewards · Referrals</small></span><ChevronRight className="h-6 w-6 shrink-0" /></a>
-        <a href="#spend-coins" className="flex min-h-28 items-center justify-between rounded-3xl border-2 border-yellow-200 bg-gradient-to-br from-yellow-100 via-amber-300 to-amber-500 p-4 text-[#332300] shadow-[0_0_18px_rgba(247,217,74,0.24)]"><span><Star className="mb-2 h-8 w-8 fill-amber-700 text-amber-900" /><strong className="block text-lg">Spend Coins</strong><small>Gifts & Premium perks</small></span><ChevronRight className="h-6 w-6 shrink-0" /></a>
+        <a href="#earn-coins" className="flex min-h-[138px] items-center justify-between rounded-[2rem] border-[3px] border-[#7CFF3B] bg-[radial-gradient(ellipse_at_25%_20%,rgba(124,255,59,0.4),transparent_60%),linear-gradient(135deg,#19D66B,#008A45_58%,#003D25)] p-4 text-white shadow-[0_0_22px_rgba(124,255,59,0.42)]"><span className="min-w-0"><img src="/coin-designs/gift-gold-art.svg" alt="" className="mb-2 h-12 w-12 object-contain" /><strong className="block text-xl font-extrabold">Earn Coins</strong><small className="text-sm text-white">Daily Rewards · Referrals</small></span><ChevronRight className="h-7 w-7 shrink-0" /></a>
+        <a href="#spend-coins" className="flex min-h-[138px] items-center justify-between rounded-[2rem] border-[3px] border-yellow-200 bg-[linear-gradient(145deg,#FFF49A,#FFD52E_58%,#F5A900)] p-4 text-[#241900] shadow-[0_0_22px_rgba(247,217,74,0.4)]"><span className="min-w-0"><Star className="mb-2 h-12 w-12 fill-[#5B3900] text-[#5B3900] drop-shadow-md" /><strong className="block text-xl font-extrabold">Spend Coins</strong><small className="text-sm">Send Gifts & More</small></span><ChevronRight className="h-7 w-7 shrink-0" /></a>
       </div>
-      <section className="flex items-center gap-4 rounded-3xl border-2 border-amber-300 bg-gradient-to-r from-[#005A35] to-[#003D25] p-4 text-white shadow-lg" aria-label="VIP Rewards"><Trophy className="h-14 w-14 shrink-0 fill-amber-300 text-amber-300" /><div className="min-w-0 flex-1"><h2 className="text-xl font-extrabold text-amber-300">VIP Rewards</h2><p className="text-sm text-white/80">Special rewards and premium profile designs</p></div><a href="#profile-design-shop" className="shrink-0 rounded-full bg-gradient-to-b from-yellow-200 to-amber-400 px-4 py-2 font-bold text-[#332300]">Explore</a></section>
+      <History userId={user.id} />
+      <section className="flex min-h-[150px] items-center gap-4 rounded-[2rem] border-[3px] border-[#F7D94A] bg-[radial-gradient(ellipse_at_18%_50%,rgba(247,217,74,0.18),transparent_45%),linear-gradient(110deg,#005A35,#003D25)] p-4 text-white shadow-[0_0_24px_rgba(247,217,74,0.25)]" aria-label="VIP Rewards"><img src="/coin-designs/trophy-gold-art.svg" alt="Gold VIP trophy" className="h-24 w-24 shrink-0 object-contain drop-shadow-[0_4px_8px_rgba(255,190,0,0.6)]" /><div className="min-w-0 flex-1"><h2 className="text-2xl font-black text-[#FFE72E]">VIP Rewards</h2><p className="text-base text-white">Special Rewards & Offers</p></div><a href="#profile-design-shop" className="shrink-0 rounded-full border-2 border-yellow-100 bg-gradient-to-b from-yellow-100 to-amber-400 px-4 py-3 text-base font-extrabold text-[#332300] shadow-lg">Explore ❯</a></section>
       <ProfileDesignShop />
-      <section className="flex items-center gap-3 rounded-2xl border-2 border-[#19D66B] bg-[#003D25]/90 px-4 py-3 text-white" aria-label="VIP Coins information">
-        <Info className="h-7 w-7 shrink-0 fill-white text-[#003D25]" />
-        <p className="text-sm">VIP Coins can be used in the app for gifts and premium features.</p>
+      <section className="flex items-center gap-3 rounded-[1.5rem] border-[3px] border-[#19D66B] bg-[#003D25]/95 px-4 py-4 text-white shadow-[0_0_16px_rgba(25,214,107,0.2)]" aria-label="VIP Coins information">
+        <Info className="h-8 w-8 shrink-0 fill-white text-[#003D25]" />
+        <p className="text-base">VIP Coins can be used in the app for gifts and premium features.</p>
       </section>
 
       <section className={`${card} space-y-4`} id="earn-coins" aria-label="Earn coins">
@@ -277,7 +278,6 @@ function CoinsWalletPage() {
         </section>
       ) : null}
 
-      <History userId={user.id} />
     </Shell>
   );
 }
@@ -294,9 +294,7 @@ function WalletBalances({ total, free, purchased }: { total: number; free: numbe
         <div className="pointer-events-none absolute -right-10 -top-12 -z-10 h-48 w-48 rounded-full bg-[#7CFF3B]/15 blur-3xl" />
         <div className="relative flex min-h-40 items-center gap-4 sm:gap-7">
           <div className="relative flex h-28 w-28 shrink-0 items-center justify-center rounded-[1.6rem] border-2 border-amber-300/80 bg-gradient-to-br from-amber-200 via-amber-500 to-amber-800 shadow-[0_10px_25px_rgba(0,0,0,0.35)] sm:h-36 sm:w-36">
-            <WalletCards className="h-20 w-20 text-[#5A3500] drop-shadow-[0_3px_1px_rgba(255,255,255,0.35)] sm:h-24 sm:w-24" />
-            <Crown className="absolute left-1/2 top-1/2 h-10 w-10 -translate-x-1/2 -translate-y-1/2 fill-amber-200 text-amber-100 drop-shadow-md sm:h-12 sm:w-12" />
-            <span className="absolute -bottom-2 -right-2 rounded-full border-2 border-amber-200 bg-gradient-to-b from-yellow-200 to-amber-500 p-2 shadow-lg"><Coins className="h-7 w-7 text-amber-900" /></span>
+            <img src="/coin-designs/wallet-gold-art.svg" alt="Gold VIP wallet with coins" className="h-full w-full object-contain drop-shadow-[0_8px_10px_rgba(255,200,0,0.45)]" />
           </div>
           <div className="min-w-0 flex-1">
             <p className="mb-2 flex items-center gap-2 text-base font-extrabold sm:text-2xl"><Coins className="h-8 w-8 shrink-0 fill-amber-300 text-amber-500" />Total Balance</p>
@@ -305,8 +303,8 @@ function WalletBalances({ total, free, purchased }: { total: number; free: numbe
         </div>
       </section>
       <div className="grid grid-cols-2 gap-3">
-        <section className="flex min-h-28 items-center gap-3 rounded-3xl border-2 border-[#19D66B] bg-gradient-to-br from-[#005A35] to-[#003D25] p-3 text-white shadow-[0_8px_22px_rgba(0,0,0,0.25)]" aria-label="Free Coins Balance"><Gift className="h-11 w-11 shrink-0 text-amber-300" /><div className="min-w-0"><p className="text-sm font-bold sm:text-base">Free Balance</p><p className="text-2xl font-black text-yellow-300">{formatCoins(free)} Coins</p></div></section>
-        <section className="flex min-h-28 items-center gap-3 rounded-3xl border-2 border-[#19D66B] bg-[#005A35] p-3 text-white shadow-lg" aria-label="Purchased Coins Balance"><ShoppingCart className="h-11 w-11 shrink-0 text-amber-300" /><div className="min-w-0"><p className="text-sm font-bold sm:text-base">Purchased Balance</p><p className="text-2xl font-black text-yellow-300">{formatCoins(purchased)} Coins</p></div></section>
+        <section className="flex min-h-[150px] items-center gap-3 rounded-[2rem] border-[3px] border-[#19D66B] bg-[linear-gradient(135deg,#005A35,#003D25)] p-4 text-white shadow-[0_0_18px_rgba(25,214,107,0.24)]" aria-label="Free Coins Balance"><img src="/coin-designs/gift-gold-art.svg" alt="Gold and green gift" className="h-16 w-16 shrink-0 object-contain" /><div className="min-w-0"><p className="text-base font-extrabold">Free Balance</p><p className="text-3xl font-black text-[#FFE72E]">{formatCoins(free)} Coins</p></div><Info className="h-7 w-7 shrink-0 text-[#7CFF3B]" /></section>
+        <section className="flex min-h-[150px] items-center gap-3 rounded-[2rem] border-[3px] border-[#19D66B] bg-[linear-gradient(135deg,#005A35,#003D25)] p-4 text-white shadow-[0_0_18px_rgba(25,214,107,0.24)]" aria-label="Purchased Coins Balance"><img src="/coin-designs/cart-gold-art.svg" alt="Gold shopping cart" className="h-16 w-16 shrink-0 object-contain" /><div className="min-w-0"><p className="text-base font-extrabold">Purchased Balance</p><p className="text-3xl font-black text-[#FFE72E]">{formatCoins(purchased)} Coins</p></div><Info className="h-7 w-7 shrink-0 text-[#7CFF3B]" /></section>
       </div>
     </div>
   );
