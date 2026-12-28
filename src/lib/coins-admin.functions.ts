@@ -1,3 +1,4 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -180,15 +181,34 @@ const profileDesignSchema = z.object({
   sort_order: z.number().int().min(0).max(9999),
 });
 
+export type ProfileDesignAdminRow = {
+  id: string;
+  design_type: "frame" | "cover" | "decoration";
+  name: string;
+  description: string | null;
+  asset_url: string;
+  preview_url: string | null;
+  cost: number;
+  enabled: boolean;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+};
+
+// The profile-design table comes from migration 0017, which the generated
+// database types do not list until it is applied, so it is reached through an
+// untyped view of the same admin client and typed by ProfileDesignAdminRow.
+const designsAdmin = (client: unknown) => client as SupabaseClient;
+
 export const listProfileDesignsAdmin = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     await assertCoinAdmin(context.supabase, context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data, error } = await supabaseAdmin.from("coin_profile_designs").select("*")
+    const { data, error } = await designsAdmin(supabaseAdmin).from("coin_profile_designs").select("*")
       .order("design_type").order("sort_order").order("created_at");
     if (error) throw new Error(error.message);
-    return data ?? [];
+    return (data ?? []) as ProfileDesignAdminRow[];
   });
 
 export const saveProfileDesignAdmin = createServerFn({ method: "POST" })
@@ -199,10 +219,10 @@ export const saveProfileDesignAdmin = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { id, ...row } = data;
     const query = id
-      ? supabaseAdmin.from("coin_profile_designs").update(row).eq("id", id).select("id")
-      : supabaseAdmin.from("coin_profile_designs").insert(row).select("id");
+      ? designsAdmin(supabaseAdmin).from("coin_profile_designs").update(row).eq("id", id).select("id")
+      : designsAdmin(supabaseAdmin).from("coin_profile_designs").insert(row).select("id");
     const { data: saved, error } = await query;
     if (error) throw new Error(error.message);
     if (!saved?.length) throw new Error("Profile design not found.");
-    return { id: saved[0].id };
+    return { id: String((saved[0] as { id: string }).id) };
   });

@@ -214,7 +214,7 @@ export function ProfileDesignShop() {
               <p className="text-xs text-white/70">{item.cost.toLocaleString()} Coins</p>
               {item.active ? <span className="mt-2 block text-xs font-bold text-[#7CFF3B]">Active</span> :
                 item.owned ? <button type="button" disabled={activate.isPending} onClick={() => activate.mutate(item.id)} className="mt-2 w-full rounded-full bg-[#7CFF3B] px-3 py-2 text-xs font-bold text-[#003D25]">Use design</button> :
-                <button type="button" disabled={buy.isPending || overview.data.balance < item.cost} onClick={() => buy.mutate(item.id)} className="mt-2 w-full rounded-full bg-[#7CFF3B] px-3 py-2 text-xs font-bold text-[#003D25] disabled:opacity-50">Buy</button>}
+                <button type="button" disabled={buy.isPending || !overview.data?.active || overview.data.balance < item.cost} onClick={() => buy.mutate(item.id)} className="mt-2 w-full rounded-full bg-[#7CFF3B] px-3 py-2 text-xs font-bold text-[#003D25] disabled:opacity-50">Buy</button>}
             </article>)}
           </div>
         </div>;
