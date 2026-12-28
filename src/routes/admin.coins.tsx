@@ -20,6 +20,7 @@ import {
   upsertSpendItem,
   listProfileDesignsAdmin,
   saveProfileDesignAdmin,
+  deleteProfileDesignAdmin,
 } from "@/lib/coins-admin.functions";
 import {
   adjustmentProblem,
@@ -1016,8 +1017,10 @@ function ProfileDesignsTab() {
   const qc = useQueryClient();
   const list = useServerFn(listProfileDesignsAdmin);
   const saveFn = useServerFn(saveProfileDesignAdmin);
+  const deleteFn = useServerFn(deleteProfileDesignAdmin);
   const q = useQuery({ queryKey: ["admin", "coins", "profile-designs"], queryFn: () => list() });
   const [form, setForm] = useState<ProfileDesignRow | null>(null);
+  const [removing, setRemoving] = useState<ProfileDesignRow | null>(null);
   const fresh = (): ProfileDesignRow => ({ id: "", design_type: "frame", name: "", description: null, asset_url: "", preview_url: null, cost: 100, enabled: false, sort_order: 0 });
   const save = useMutation({
     mutationFn: (v: ProfileDesignRow) => saveFn({ data: {
@@ -1028,17 +1031,31 @@ function ProfileDesignsTab() {
     onError: (e) => toast.error(errorText(e)),
   });
   const patch = (key: keyof ProfileDesignRow, value: string | boolean) => setForm((old) => old ? { ...old, [key]: value } : old);
+  const remove = useMutation({
+    mutationFn: (id: string) => deleteFn({ data: { id } }),
+    onSuccess: () => {
+      toast.success("Profile design deleted.");
+      setRemoving(null);
+      return qc.invalidateQueries({ queryKey: ["admin", "coins", "profile-designs"] });
+    },
+    onError: (e) => toast.error(errorText(e)),
+  });
   return <div className="space-y-4">
     <Card className="space-y-2">
       <div className="flex items-center justify-between gap-3"><h2 className="font-semibold">Premium profile designs</h2><button className={btn} onClick={() => setForm(fresh())}><Plus className="h-4 w-4"/> Add design</button></div>
       <p className="text-sm text-slate-500">Add an image URL, set its Coin price, and enable it to list it in the member shop. New designs stay hidden until enabled.</p>
     </Card>
     <Card className="overflow-x-auto p-0"><table className="w-full text-sm"><thead><tr className="bg-slate-50 text-left dark:bg-slate-800"><th className="p-3">Design</th><th className="p-3">Type</th><th className="p-3">Price</th><th className="p-3">Status</th><th className="p-3"/></tr></thead><tbody>
-      {(q.data ?? []).map((d: ProfileDesignRow) => <tr key={d.id} className="border-t border-slate-100 dark:border-slate-800"><td className="p-3"><div className="font-semibold">{d.name}</div><div className="max-w-xs truncate text-xs text-slate-500">{d.asset_url}</div></td><td className="p-3 capitalize">{d.design_type}</td><td className="p-3">{formatCoins(d.cost)}</td><td className="p-3">{d.enabled ? "Enabled" : "Hidden"}</td><td className="p-3 text-right"><button className={btnGhost} onClick={() => setForm(d)}>Edit</button></td></tr>)}
+      {(q.data ?? []).map((d: ProfileDesignRow) => <tr key={d.id} className="border-t border-slate-100 dark:border-slate-800"><td className="p-3"><div className="font-semibold">{d.name}</div><div className="max-w-xs truncate text-xs text-slate-500">{d.asset_url}</div></td><td className="p-3 capitalize">{d.design_type}</td><td className="p-3">{formatCoins(d.cost)}</td><td className="p-3">{d.enabled ? "Enabled" : "Hidden"}</td><td className="p-3 text-right"><div className="flex justify-end gap-1"><button className={btnGhost} onClick={() => setForm(d)}>Edit</button><button type="button" aria-label={"Delete " + d.name} title="Delete design" className="rounded-xl p-2 text-red-600 hover:bg-red-50 disabled:opacity-50" onClick={() => setRemoving(d)}><Trash2 className="h-4 w-4"/></button></div></td></tr>)}
       {q.isLoading ? <tr><td colSpan={5} className="p-5 text-center">Loading…</td></tr> : null}
       {q.error ? <tr><td colSpan={5} className="p-5 text-center text-red-600">{errorText(q.error)}</td></tr> : null}
       {!q.isLoading && !q.error && (q.data ?? []).length === 0 ? <tr><td colSpan={5} className="p-5 text-center text-slate-500">No designs yet.</td></tr> : null}
     </tbody></table></Card>
+    <ConfirmDialog open={!!removing} danger title="Delete profile design"
+      message={removing?.name ? 'Delete "' + removing.name + '"? Designs that have already been purchased cannot be deleted because purchase history must be preserved. Disable those designs instead.' : "Delete this design?"}
+      onCancel={() => setRemoving(null)}
+      onConfirm={() => { if (removing) remove.mutate(removing.id); }}
+    />
     {form ? <Modal title={form.id ? "Edit profile design" : "Add profile design"} onClose={() => setForm(null)}>
       <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); save.mutate(form); }}>
         <Field label="Design type"><select className={inp} value={form.design_type} onChange={(e) => patch("design_type", e.target.value)}><option value="frame">Frame</option><option value="cover">Cover</option><option value="decoration">Decoration</option></select></Field>
