@@ -82,3 +82,7 @@
 - [x] Signed-in temporary non-admin is redirected Home; actual coin configuration, wallet and transaction reads and adjustment requests refuse that member with an admin-only error.
 - [x] Account deletion page clearly explains permanent deletion of the VIP Coins balance and transaction history; verified in the running preview.
 - [x] Real Admin Panel +1 credit and -1 reversal on a temporary test account verified in the ledger and audit logs; removed only the temporary profile and two test audit records. Final counts: 0 wallets, transactions and adjustment logs; system OFF, purchases OFF, all rewards 0 and disabled.
+
+## Wallet screenshot match
+- [x] Match the supplied Wallet reference layout while retaining real balances, history and earning/spending/design actions; generated coin-stack artwork replaces the wallet illustration.
+- [x] Verify desktop and mobile appearance and read-only browser interactions; no publication or Android release. Earn, Spend, Explore, history expansion and information checked with no Coin mutations or browser errors.

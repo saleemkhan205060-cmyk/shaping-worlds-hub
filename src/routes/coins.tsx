@@ -1,8 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { ArrowLeft, CalendarCheck, Coins, Copy, Crown, Loader2, Rocket, UserPlus, UserRoundCheck, Gift, ShoppingCart, Star, Trophy, History as HistoryIcon, ChevronRight, WalletCards, Info } from "lucide-react";
+import { ArrowLeft, CalendarCheck, Coins, Copy, Crown, Loader2, Rocket, UserPlus, UserRoundCheck, Gift, Star, History as HistoryIcon, ChevronRight, Info } from "lucide-react";
 import { toast } from "sonner";
+import walletCoinsArt from "@/assets/vip-wallet-coins.png.asset.json";
 import { useAuth } from "@/hooks/use-auth";
 import { ProfileDesignShop } from "@/components/coins/ProfileCoinPerks";
 import {
@@ -41,9 +42,9 @@ export const Route = createFileRoute("/coins")({
 });
 
 const SITE = "https://viplifes.com";
-const card = "rounded-3xl border border-[#19D66B] bg-[#005A35] p-5 text-white";
+const card = "wallet-card rounded-3xl p-5 text-wallet-foreground";
 const action =
-  "inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-[#7CFF3B] px-4 py-2 text-sm font-bold text-[#003D25] disabled:opacity-50";
+  "inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-wallet-positive px-4 py-2 text-sm font-bold text-wallet-background disabled:opacity-50";
 
 function errorText(error: unknown) {
   return error instanceof Error ? error.message : "Something went wrong. Please try again.";
@@ -51,13 +52,13 @@ function errorText(error: unknown) {
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-[#003D25] px-4 py-6">
-      <div className="mx-auto max-w-2xl space-y-4">
-        <div className="relative flex min-h-24 items-center justify-center">
-          <Link to="/" aria-label="Back to Home" className="absolute left-0 top-1 flex h-11 w-11 items-center justify-center rounded-full border-2 border-[#19D66B] bg-[#005A35] text-white shadow-lg"><ArrowLeft className="h-6 w-6" /></Link>
-          <div className="text-center"><h1 className="flex items-center justify-center gap-2 text-3xl font-black tracking-tight text-white"><Crown className="h-9 w-9 fill-amber-300 text-amber-400" aria-hidden /> <span>VIP <span className="text-amber-300">Life</span></span></h1><div className="mt-1 flex items-center justify-center gap-3 text-xl font-bold text-white"><span className="h-px w-12 bg-amber-300" />Wallet<span className="h-px w-12 bg-amber-300" /></div></div>
-          <button type="button" aria-label="VIP Coins information" title="VIP Coins are virtual and cannot be withdrawn or transferred" className="absolute right-0 top-1 flex h-11 w-11 items-center justify-center rounded-full border-2 border-[#19D66B] bg-[#005A35] text-white text-2xl font-bold">?</button>
-        </div>
+    <div className="wallet-page">
+      <div className="wallet-inner">
+        <header className="wallet-header">
+          <Link to="/" aria-label="Back to Home" className="wallet-round-button"><ArrowLeft aria-hidden /></Link>
+          <div className="wallet-brand"><h1><Crown aria-hidden /><span>VIP <span>Life</span></span></h1><p><span />Coins<span /></p></div>
+          <button type="button" aria-label="VIP Coins information" className="wallet-round-button" onClick={() => toast.info("VIP Coins are virtual and cannot be withdrawn or transferred. Purchases are currently disabled.")}>?</button>
+        </header>
         {children}
       </div>
     </div>
@@ -66,6 +67,7 @@ function Shell({ children }: { children: React.ReactNode }) {
 
 function CoinsWalletPage() {
   const { user, loading } = useAuth();
+  const [openSection, setOpenSection] = useState<"earn" | "spend" | "designs" | null>(null);
   const queryClient = useQueryClient();
   const overview = useQuery({
     queryKey: ["coins", "overview", user?.id ?? null],
@@ -100,7 +102,7 @@ function CoinsWalletPage() {
   if (loading || (user && overview.isLoading)) {
     return (
       <Shell>
-        <p className="py-10 text-center text-white/70">Loading…</p>
+        <p className="py-10 text-center text-wallet-foreground/70">Loading…</p>
       </Shell>
     );
   }
@@ -135,7 +137,7 @@ function CoinsWalletPage() {
         <WalletBalances total={0} free={0} purchased={0} />
         <section className={`${card} space-y-2`} aria-label="Wallet status">
           <h2 className="text-lg font-bold">VIP Coins</h2>
-          <p className="text-sm text-white/70">Coins earning and spending are not active yet. Your wallet will update when the system is enabled.</p>
+          <p className="text-sm text-wallet-foreground/70">Coins earning and spending are not active yet. Your wallet will update when the system is enabled.</p>
         </section>
         <ProfileDesignShop />
         <History userId={user.id} />
@@ -157,34 +159,31 @@ function CoinsWalletPage() {
   return (
     <Shell>
       {data.test_mode ? (
-        <p data-testid="coins-test-mode" className="rounded-2xl bg-amber-300 px-4 py-2 text-sm font-semibold text-amber-950">
+        <p data-testid="coins-test-mode" className="rounded-2xl bg-wallet-gold px-4 py-2 text-sm font-semibold text-wallet-ink">
           Test mode: only admins can see and use VIP Coins right now.
         </p>
       ) : null}
 
       <WalletBalances total={data.balance} free={data.free_balance} purchased={data.purchased_balance} />
-      <div className="grid grid-cols-2 gap-3">
-        <a href="#earn-coins" className="flex min-h-[138px] items-center justify-between rounded-[2rem] border-[3px] border-[#7CFF3B] bg-[radial-gradient(ellipse_at_25%_20%,rgba(124,255,59,0.4),transparent_60%),linear-gradient(135deg,#19D66B,#008A45_58%,#003D25)] p-4 text-white shadow-[0_0_22px_rgba(124,255,59,0.42)]"><span className="min-w-0"><img src="/coin-designs/gift-gold-art.svg" alt="" className="mb-2 h-12 w-12 object-contain" /><strong className="block text-xl font-extrabold">Earn Coins</strong><small className="text-sm text-white">Daily Rewards · Referrals</small></span><ChevronRight className="h-7 w-7 shrink-0" /></a>
-        <a href="#spend-coins" className="flex min-h-[138px] items-center justify-between rounded-[2rem] border-[3px] border-yellow-200 bg-[linear-gradient(145deg,#FFF49A,#FFD52E_58%,#F5A900)] p-4 text-[#241900] shadow-[0_0_22px_rgba(247,217,74,0.4)]"><span className="min-w-0"><Star className="mb-2 h-12 w-12 fill-[#5B3900] text-[#5B3900] drop-shadow-md" /><strong className="block text-xl font-extrabold">Spend Coins</strong><small className="text-sm">Send Gifts & More</small></span><ChevronRight className="h-7 w-7 shrink-0" /></a>
+      <div className="wallet-actions">
+        <button type="button" className="wallet-tile wallet-earn" aria-expanded={openSection === "earn"} aria-controls="earn-coins" onClick={() => setOpenSection(openSection === "earn" ? null : "earn")}><img src="/coin-designs/gift-gold-art.svg" alt="" width="80" height="80" /><span><strong>Earn Coins</strong><small>Daily Rewards · Referrals</small></span><ChevronRight aria-hidden /></button>
+        <button type="button" className="wallet-tile wallet-spend" aria-expanded={openSection === "spend"} aria-controls="spend-coins" onClick={() => setOpenSection(openSection === "spend" ? null : "spend")}><Star aria-hidden className="wallet-star" /><span><strong>Spend Coins</strong><small>Send Gifts & More</small></span><ChevronRight aria-hidden /></button>
       </div>
       <History userId={user.id} />
-      <section className="flex min-h-[150px] items-center gap-4 rounded-[2rem] border-[3px] border-[#F7D94A] bg-[radial-gradient(ellipse_at_18%_50%,rgba(247,217,74,0.18),transparent_45%),linear-gradient(110deg,#005A35,#003D25)] p-4 text-white shadow-[0_0_24px_rgba(247,217,74,0.25)]" aria-label="VIP Rewards"><img src="/coin-designs/trophy-gold-art.svg" alt="Gold VIP trophy" className="h-24 w-24 shrink-0 object-contain drop-shadow-[0_4px_8px_rgba(255,190,0,0.6)]" /><div className="min-w-0 flex-1"><h2 className="text-2xl font-black text-[#FFE72E]">VIP Rewards</h2><p className="text-base text-white">Special Rewards & Offers</p></div><a href="#profile-design-shop" className="shrink-0 rounded-full border-2 border-yellow-100 bg-gradient-to-b from-yellow-100 to-amber-400 px-4 py-3 text-base font-extrabold text-[#332300] shadow-lg">Explore ❯</a></section>
-      <ProfileDesignShop />
-      <section className="flex items-center gap-3 rounded-[1.5rem] border-[3px] border-[#19D66B] bg-[#003D25]/95 px-4 py-4 text-white shadow-[0_0_16px_rgba(25,214,107,0.2)]" aria-label="VIP Coins information">
-        <Info className="h-8 w-8 shrink-0 fill-white text-[#003D25]" />
-        <p className="text-base">VIP Coins can be used in the app for gifts and premium features.</p>
-      </section>
+      <section className="wallet-rewards" aria-label="VIP Rewards"><img src="/coin-designs/trophy-gold-art.svg" alt="Gold VIP trophy" width="180" height="180" /><div><h2>VIP Rewards</h2><p>Special Rewards & Offers</p></div><button type="button" aria-expanded={openSection === "designs"} aria-controls="profile-design-shop" onClick={() => setOpenSection(openSection === "designs" ? null : "designs")}>Explore <ChevronRight aria-hidden /></button></section>
+      <section className="wallet-information" aria-label="VIP Coins information"><Info aria-hidden /><p>VIP Coins can be used in the app for gifts and premium features.</p></section>
+      <div id="profile-design-shop" hidden={openSection !== "designs"}><ProfileDesignShop /></div>
 
-      <section className={`${card} space-y-4`} id="earn-coins" aria-label="Earn coins">
+      <section className={`${card} space-y-4`} id="earn-coins" aria-label="Earn coins" hidden={openSection !== "earn"}>
         <h2 className="text-lg font-bold">Earn coins</h2>
 
         {data.daily_coins > 0 ? (
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
             <div className="min-w-0">
               <p className="flex items-center gap-2 font-semibold">
-                <CalendarCheck className="h-5 w-5 shrink-0 text-[#7CFF3B]" aria-hidden /> Daily reward
+                <CalendarCheck className="h-5 w-5 shrink-0 text-wallet-positive" aria-hidden /> Daily reward
               </p>
-              <p className="text-sm text-white/70">
+              <p className="text-sm text-wallet-foreground/70">
                 {data.daily_available
                   ? `${formatCoins(data.daily_coins)} coins, once a day.`
                   : "Collected today. Come back tomorrow."}
@@ -206,9 +205,9 @@ function CoinsWalletPage() {
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
             <div className="min-w-0">
               <p className="flex items-center gap-2 font-semibold">
-                <UserRoundCheck className="h-5 w-5 shrink-0 text-[#7CFF3B]" aria-hidden /> Complete your profile
+                <UserRoundCheck className="h-5 w-5 shrink-0 text-wallet-positive" aria-hidden /> Complete your profile
               </p>
-              <p className="text-sm text-white/70">
+              <p className="text-sm text-wallet-foreground/70">
                 {data.profile_complete
                   ? `${formatCoins(data.profile_reward_coins)} coins, one time.`
                   : `${formatCoins(data.profile_reward_coins)} coins after you add your Age, Gender, Country and a photo.`}
@@ -234,33 +233,33 @@ function CoinsWalletPage() {
         {data.referral_coins > 0 ? (
           <div>
             <p className="flex items-center gap-2 font-semibold">
-              <UserPlus className="h-5 w-5 shrink-0 text-[#7CFF3B]" aria-hidden /> Invite a friend
+              <UserPlus className="h-5 w-5 shrink-0 text-wallet-positive" aria-hidden /> Invite a friend
             </p>
-            <p className="text-sm text-white/70">
+            <p className="text-sm text-wallet-foreground/70">
               {formatCoins(data.referral_coins)} coins when a friend joins with your link, confirms their email and adds
               their Age, Gender, Country and a photo.
             </p>
             <div className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
-              <p data-testid="coins-invite-link" className="truncate rounded-xl bg-[#003D25] px-3 py-2 text-sm">
+              <p data-testid="coins-invite-link" className="truncate rounded-xl bg-wallet-background px-3 py-2 text-sm">
                 {link}
               </p>
               <button type="button" className={action} onClick={() => void copyLink()}>
                 <Copy className="h-4 w-4" aria-hidden /> Copy
               </button>
             </div>
-            <p className="mt-2 text-xs text-white/60">
+            <p className="mt-2 text-xs text-wallet-foreground/60">
               Rewarded: {formatCoins(data.referrals_rewarded)} · Waiting: {formatCoins(data.referrals_pending)}
             </p>
           </div>
         ) : null}
 
         {data.daily_coins === 0 && data.referral_coins === 0 && !(data.profile_reward_coins > 0 && data.profile_reward_available) ? (
-          <p className="text-sm text-white/70">There are no rewards to collect right now.</p>
+          <p className="text-sm text-wallet-foreground/70">There are no rewards to collect right now.</p>
         ) : null}
       </section>
 
       {shopItems.length > 0 ? (
-        <section className={`${card} space-y-3`} id="spend-coins" aria-label="Use coins">
+        <section className={`${card} space-y-3`} id="spend-coins" aria-label="Use coins" hidden={openSection !== "spend"}>
           <h2 className="text-lg font-bold">Use coins</h2>
           <ul className="space-y-3">
             {shopItems.map((item) => (
@@ -274,37 +273,24 @@ function CoinsWalletPage() {
               />
             ))}
           </ul>
-          <p className="text-xs text-white/60">To send a gift, open a member's profile and choose Send gift.</p>
+          <p className="text-xs text-wallet-foreground/60">To send a gift, open a member's profile and choose Send gift.</p>
         </section>
-      ) : null}
+      ) : <section id="spend-coins" hidden={openSection !== "spend"} className={card} aria-label="Use coins"><h2 className="font-bold">Spend Coins</h2><p>To send a gift, open a member’s profile and choose Send gift. Premium features appear here when available.</p></section>}
 
     </Shell>
   );
 }
 
 function WalletBalances({ total, free, purchased }: { total: number; free: number; purchased: number }) {
-  const balances = [
-    { label: "Total Coins Balance", value: total, testId: "coins-balance" },
-    { label: "Free Coins Balance", value: free },
-    { label: "Purchased Coins Balance", value: purchased },
-  ];
   return (
-    <div className="space-y-3" aria-label="Wallet balances">
-      <section className="relative isolate overflow-hidden rounded-[2rem] border-[3px] border-[#F7D94A] bg-[radial-gradient(ellipse_at_18%_50%,rgba(25,214,107,0.32),transparent_42%),linear-gradient(115deg,#003D25_0%,#005A35_52%,#003D25_100%)] px-5 py-6 text-white shadow-[0_0_28px_rgba(247,217,74,0.22),inset_0_0_24px_rgba(124,255,59,0.12)] sm:px-7">
-        <div className="pointer-events-none absolute -right-10 -top-12 -z-10 h-48 w-48 rounded-full bg-[#7CFF3B]/15 blur-3xl" />
-        <div className="relative flex min-h-40 items-center gap-4 sm:gap-7">
-          <div className="relative flex h-28 w-28 shrink-0 items-center justify-center rounded-[1.6rem] border-2 border-amber-300/80 bg-gradient-to-br from-amber-200 via-amber-500 to-amber-800 shadow-[0_10px_25px_rgba(0,0,0,0.35)] sm:h-36 sm:w-36">
-            <img src="/coin-designs/wallet-gold-art.svg" alt="Gold VIP wallet with coins" className="h-full w-full object-contain drop-shadow-[0_8px_10px_rgba(255,200,0,0.45)]" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="mb-2 flex items-center gap-2 text-base font-extrabold sm:text-2xl"><Coins className="h-8 w-8 shrink-0 fill-amber-300 text-amber-500" />Total Balance</p>
-            <p data-testid="coins-balance" className="text-4xl font-black leading-none tracking-tight text-[#FFE72E] drop-shadow-[0_2px_2px_rgba(0,0,0,0.4)] sm:text-6xl">{formatCoins(total)} Coins</p>
-          </div>
-        </div>
+    <div className="wallet-balances" aria-label="Wallet balances">
+      <section className="wallet-total">
+        <img src={walletCoinsArt.url} alt="Gold coin stacks with a crown" width="1472" height="1104" fetchPriority="high" />
+        <div><p><Coins aria-hidden />Total Coins</p><strong data-testid="coins-balance">{formatCoins(total)} Coins</strong></div>
       </section>
-      <div className="grid grid-cols-2 gap-3">
-        <section className="flex min-h-[150px] items-center gap-3 rounded-[2rem] border-[3px] border-[#19D66B] bg-[linear-gradient(135deg,#005A35,#003D25)] p-4 text-white shadow-[0_0_18px_rgba(25,214,107,0.24)]" aria-label="Free Coins Balance"><img src="/coin-designs/gift-gold-art.svg" alt="Gold and green gift" className="h-16 w-16 shrink-0 object-contain" /><div className="min-w-0"><p className="text-base font-extrabold">Free Balance</p><p className="text-3xl font-black text-[#FFE72E]">{formatCoins(free)} Coins</p></div><Info className="h-7 w-7 shrink-0 text-[#7CFF3B]" /></section>
-        <section className="flex min-h-[150px] items-center gap-3 rounded-[2rem] border-[3px] border-[#19D66B] bg-[linear-gradient(135deg,#005A35,#003D25)] p-4 text-white shadow-[0_0_18px_rgba(25,214,107,0.24)]" aria-label="Purchased Coins Balance"><img src="/coin-designs/cart-gold-art.svg" alt="Gold shopping cart" className="h-16 w-16 shrink-0 object-contain" /><div className="min-w-0"><p className="text-base font-extrabold">Purchased Balance</p><p className="text-3xl font-black text-[#FFE72E]">{formatCoins(purchased)} Coins</p></div><Info className="h-7 w-7 shrink-0 text-[#7CFF3B]" /></section>
+      <div className="wallet-split">
+        <section aria-label="Free Coins Balance"><img src="/coin-designs/gift-gold-art.svg" alt="" width="100" height="100" /><div><p>Free Coins <Info aria-hidden /></p><strong>{formatCoins(free)} Coins</strong></div></section>
+        <section aria-label="Purchased Coins Balance"><img src="/coin-designs/cart-gold-art.svg" alt="" width="100" height="100" /><div><p>Purchased Coins <Info aria-hidden /></p><strong>{formatCoins(purchased)} Coins</strong></div></section>
       </div>
     </div>
   );
@@ -350,19 +336,19 @@ function ShopRow({
     <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
       <div className="min-w-0">
         <p className="flex items-center gap-2 font-semibold">
-          <Icon className="h-5 w-5 shrink-0 text-amber-300" aria-hidden />
+          <Icon className="h-5 w-5 shrink-0 text-wallet-gold" aria-hidden />
           <span className="truncate">{item.name}</span>
         </p>
-        <p className="text-sm text-white/70">
+        <p className="text-sm text-wallet-foreground/70">
           {explain} Lasts {lasts}.
         </p>
         {activeUntil ? (
-          <p className="text-xs font-semibold text-[#7CFF3B]">Active: {timeLeftLabel(activeUntil, Date.now())} left</p>
+          <p className="text-xs font-semibold text-wallet-positive">Active: {timeLeftLabel(activeUntil, Date.now())} left</p>
         ) : null}
         {needsMarriageProfile ? (
-          <p className="text-xs text-amber-200">Needs an approved Marriage Profile.</p>
+          <p className="text-xs text-wallet-gold">Needs an approved Marriage Profile.</p>
         ) : !affordable ? (
-          <p className="text-xs text-amber-200">You need {formatCoins(item.cost - balance)} more coins.</p>
+          <p className="text-xs text-wallet-gold">You need {formatCoins(item.cost - balance)} more coins.</p>
         ) : null}
       </div>
       <button
@@ -396,40 +382,41 @@ function History({ userId }: { userId: string }) {
     },
   });
   const rows = history.data?.rows ?? [];
-  const visibleRows = showAll ? rows : rows.slice(0, 2);
+  const visibleRows = showAll ? rows : rows.slice(0, 3);
 
   return (
-    <section id="transaction-history" className={`${card} space-y-3 scroll-mt-4`} aria-label="Transaction History">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 text-lg font-bold"><HistoryIcon className="h-6 w-6" />Transaction History</h2>
-        {rows.length > 2 || history.data?.more ? (
-          <button type="button" className="flex shrink-0 items-center gap-1 font-semibold text-amber-300" onClick={() => setShowAll((value) => !value)}>
+    <section id="transaction-history" className="wallet-history scroll-mt-4" aria-label="Transaction History">
+      <div className="wallet-history-heading">
+        <h2 className="wallet-history-title"><HistoryIcon className="h-6 w-6" />Transaction History</h2>
+        {rows.length > 0 ? (
+          <button type="button" className="wallet-history-toggle" onClick={() => setShowAll((value) => !value)}>
             {showAll ? "Show Less" : "View All"} <ChevronRight className="h-5 w-5" />
           </button>
         ) : null}
       </div>
       {history.isLoading ? (
-        <p className="text-sm text-white/70">Loading…</p>
+        <p className="text-sm text-wallet-foreground/70">Loading…</p>
       ) : history.error ? (
-        <p className="text-sm text-amber-200">Your history could not be loaded: {errorText(history.error)}</p>
+        <p className="text-sm text-wallet-gold">Your history could not be loaded: {errorText(history.error)}</p>
       ) : visibleRows.length === 0 ? (
-        <p className="text-sm text-white/70">No transactions yet.</p>
+        <p className="text-sm text-wallet-foreground/70">No transactions yet.</p>
       ) : (
-        <ul className="divide-y divide-white/10">
+        <ul className="wallet-history-list">
           {visibleRows.map((row) => (
-            <li key={row.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3">
+            <li key={row.id} className="wallet-history-row">
+              {row.amount < 0 ? <Gift aria-hidden className="wallet-history-gift" /> : row.kind === "referral" ? <UserPlus aria-hidden className="wallet-history-referral" /> : <img src="/coin-designs/gift-gold-art.svg" alt="" width="64" height="64" />}
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold">{row.reason}</p>
-                <p className="text-xs text-white/60">
-                  {COIN_KIND_LABELS[row.kind as CoinKind] ?? row.kind} · {new Date(row.created_at).toLocaleString()}
+                <p className="wallet-history-reason">{row.reason}</p>
+                <p className="text-xs text-wallet-foreground/60">
+                  {showAll ? `${COIN_KIND_LABELS[row.kind as CoinKind] ?? row.kind} · ` : ""}{new Date(row.created_at).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}
                 </p>
-                <p className="truncate text-[11px] text-white/40">ID {row.id}</p>
+                {showAll ? <p className="truncate text-[11px] text-wallet-foreground/40">ID {row.id}</p> : null}
               </div>
               <div className="text-right">
-                <p className={`text-sm font-bold ${row.amount > 0 ? "text-[#7CFF3B]" : "text-amber-200"}`}>
-                  {signedCoins(row.amount)}
+                <p className={`wallet-history-amount ${row.amount > 0 ? "text-wallet-positive" : "text-wallet-negative"}`}>
+                  {signedCoins(row.amount)} Coins
                 </p>
-                <p className="text-xs text-white/60">Balance: {formatCoins(row.balance_after)}</p>
+                {showAll ? <p className="text-xs text-wallet-foreground/60">Balance: {formatCoins(row.balance_after)}</p> : null}
               </div>
             </li>
           ))}
