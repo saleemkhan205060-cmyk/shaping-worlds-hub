@@ -1031,6 +1031,26 @@ function ProfileDesignsTab() {
     onError: (e) => toast.error(errorText(e)),
   });
   const patch = (key: keyof ProfileDesignRow, value: string | boolean) => setForm((old) => old ? { ...old, [key]: value } : old);
+  const starterDesigns: Omit<ProfileDesignRow, "id">[] = [
+    { design_type: "frame", name: "Emerald VIP Frame", description: "A green premium frame for your profile photo.", asset_url: "https://viplifes.com/coin-designs/emerald-vip-frame.svg", preview_url: "https://viplifes.com/coin-designs/emerald-vip-frame.svg", cost: 250, enabled: false, sort_order: 10 },
+    { design_type: "cover", name: "Royal Gold Cover", description: "An emerald and gold premium profile cover.", asset_url: "https://viplifes.com/coin-designs/royal-gold-cover.svg", preview_url: "https://viplifes.com/coin-designs/royal-gold-cover.svg", cost: 300, enabled: false, sort_order: 10 },
+    { design_type: "decoration", name: "Crown Decoration", description: "A golden crown badge for your profile photo.", asset_url: "https://viplifes.com/coin-designs/crown-decoration.svg", preview_url: "https://viplifes.com/coin-designs/crown-decoration.svg", cost: 150, enabled: false, sort_order: 10 },
+  ];
+  const addStarters = useMutation({
+    mutationFn: async () => {
+      const existing = q.data ?? [];
+      const missing = starterDesigns.filter((design) => !existing.some((item) => item.name === design.name));
+      for (const design of missing) {
+        await saveFn({ data: design });
+      }
+      return missing.length;
+    },
+    onSuccess: async (count) => {
+      toast.success(count ? count + " starter designs added as hidden items." : "Starter designs already exist.");
+      await qc.invalidateQueries({ queryKey: ["admin", "coins", "profile-designs"] });
+    },
+    onError: (e) => toast.error(errorText(e)),
+  });
   const remove = useMutation({
     mutationFn: (id: string) => deleteFn({ data: { id } }),
     onSuccess: () => {
@@ -1042,8 +1062,8 @@ function ProfileDesignsTab() {
   });
   return <div className="space-y-4">
     <Card className="space-y-2">
-      <div className="flex items-center justify-between gap-3"><h2 className="font-semibold">Premium profile designs</h2><button className={btn} onClick={() => setForm(fresh())}><Plus className="h-4 w-4"/> Add design</button></div>
-      <p className="text-sm text-slate-500">Add an image URL, set its Coin price, and enable it to list it in the member shop. New designs stay hidden until enabled.</p>
+      <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-semibold">Premium profile designs</h2><div className="flex flex-wrap gap-2"><button type="button" className={btnGhost} disabled={q.isLoading || addStarters.isPending} onClick={() => addStarters.mutate()}>{addStarters.isPending ? "Adding…" : "Add 3 starter designs"}</button><button className={btn} onClick={() => setForm(fresh())}><Plus className="h-4 w-4"/> Add design</button></div></div>
+      <p className="text-sm text-slate-500">Add an image URL, set its Coin price, and enable it to list it in the member shop. Starter designs are added hidden; enable each only after checking the images.</p>
     </Card>
     <Card className="overflow-x-auto p-0"><table className="w-full text-sm"><thead><tr className="bg-slate-50 text-left dark:bg-slate-800"><th className="p-3">Design</th><th className="p-3">Type</th><th className="p-3">Price</th><th className="p-3">Status</th><th className="p-3"/></tr></thead><tbody>
       {(q.data ?? []).map((d: ProfileDesignRow) => <tr key={d.id} className="border-t border-slate-100 dark:border-slate-800"><td className="p-3"><div className="font-semibold">{d.name}</div><div className="max-w-xs truncate text-xs text-slate-500">{d.asset_url}</div></td><td className="p-3 capitalize">{d.design_type}</td><td className="p-3">{formatCoins(d.cost)}</td><td className="p-3">{d.enabled ? "Enabled" : "Hidden"}</td><td className="p-3 text-right"><div className="flex justify-end gap-1"><button className={btnGhost} onClick={() => setForm(d)}>Edit</button><button type="button" aria-label={"Delete " + d.name} title="Delete design" className="rounded-xl p-2 text-red-600 hover:bg-red-50 disabled:opacity-50" onClick={() => setRemoving(d)}><Trash2 className="h-4 w-4"/></button></div></td></tr>)}
