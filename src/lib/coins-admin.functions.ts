@@ -226,3 +226,29 @@ export const saveProfileDesignAdmin = createServerFn({ method: "POST" })
     if (!saved?.length) throw new Error("Profile design not found.");
     return { id: String((saved[0] as { id: string }).id) };
   });
+
+ 
+export const deleteProfileDesignAdmin = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ id: z.string().uuid() }).parse(d))
+  .handler(async ({ context, data }) => {
+    await assertCoinAdmin(context.supabase, context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const admin = designsAdmin(supabaseAdmin);
+    const { count, error: ownershipError } = await admin
+      .from("coin_profile_design_ownership")
+      .select("id", { count: "exact", head: true })
+      .eq("design_id", data.id);
+    if (ownershipError) throw new Error(ownershipError.message);
+    if ((count ?? 0) > 0) {
+      throw new Error("This design has purchase history and cannot be deleted. Disable it to keep member entitlements and the Coin ledger safe.");
+    }
+    const { data: deleted, error } = await admin
+      .from("coin_profile_designs")
+      .delete()
+      .eq("id", data.id)
+      .select("id");
+    if (error) throw new Error(error.message);
+    if (!deleted?.length) throw new Error("Profile design not found.");
+    return { id: data.id };
+  });
