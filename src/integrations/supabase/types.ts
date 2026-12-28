@@ -1779,6 +1779,26 @@ export type Database = {
           wallets: number
         }[]
       }
+      coin_activate_profile_design: { Args: { _design: string }; Returns: Json }
+      coin_buy_profile_design: { Args: { _design: string }; Returns: Json }
+      coin_member_profile_designs: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          active: boolean
+          asset_url: string
+          cost: number
+          description: string
+          design_type: string
+          id: string
+          name: string
+          owned: boolean
+          preview_url: string
+        }[]
+      }
+      coin_public_profile_designs: {
+        Args: { _user_id: string }
+        Returns: { asset_url: string; design_type: string; name: string }[]
+      }
       coin_buy_item: { Args: { _item: string }; Returns: Json }
       coin_claim_daily_login: {
         Args: Record<PropertyKey, never>
