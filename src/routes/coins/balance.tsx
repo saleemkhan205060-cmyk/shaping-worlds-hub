@@ -5,6 +5,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { fetchCoinOverview } from "@/lib/coins-member";
 import { formatCoins } from "@/lib/coin-rules";
 
+// @ts-expect-error This file route is registered by the TanStack Vite plugin during build.
 export const Route = createFileRoute("/coins/balance")({
   component: CoinBalanceDetails,
 });
@@ -31,12 +32,14 @@ function CoinBalanceDetails() {
             <p>Please sign in to view your balance.</p>
           ) : overview.error ? (
             <p>Your balance could not be loaded. Please return to Wallet and try again.</p>
+          ) : !overview.data?.active ? (
+            <p>VIP Coins are not active yet. Your balance will appear here when the wallet is enabled.</p>
           ) : (
             <>
-              <p className="text-4xl font-extrabold" data-testid="coins-balance-details">{formatCoins(overview.data?.balance ?? 0)} Coins</p>
+              <p className="text-4xl font-extrabold" data-testid="coins-balance-details">{formatCoins(overview.data.balance)} Coins</p>
               <div className="grid gap-3 sm:grid-cols-2">
-                <div className="rounded-2xl bg-wallet-background p-4"><p className="text-sm text-wallet-foreground/70">Free Coins</p><strong className="text-xl">{formatCoins(overview.data?.free_balance ?? 0)} Coins</strong></div>
-                <div className="rounded-2xl bg-wallet-background p-4"><p className="text-sm text-wallet-foreground/70">Purchased Coins</p><strong className="text-xl">{formatCoins(overview.data?.purchased_balance ?? 0)} Coins</strong></div>
+                <div className="rounded-2xl bg-wallet-background p-4"><p className="text-sm text-wallet-foreground/70">Free Coins</p><strong className="text-xl">{formatCoins(overview.data.free_balance)} Coins</strong></div>
+                <div className="rounded-2xl bg-wallet-background p-4"><p className="text-sm text-wallet-foreground/70">Purchased Coins</p><strong className="text-xl">{formatCoins(overview.data.purchased_balance)} Coins</strong></div>
               </div>
             </>
           )}
