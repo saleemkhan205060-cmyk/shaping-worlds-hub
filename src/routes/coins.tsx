@@ -55,7 +55,7 @@ function Shell({ children }: { children: React.ReactNode }) {
       <div className="mx-auto max-w-2xl space-y-4">
         <div className="relative flex min-h-24 items-center justify-center">
           <Link to="/" aria-label="Back to Home" className="absolute left-0 top-1 flex h-11 w-11 items-center justify-center rounded-full border-2 border-[#19D66B] bg-[#005A35] text-white shadow-lg"><ArrowLeft className="h-6 w-6" /></Link>
-          <div className="text-center"><h1 className="flex items-center justify-center gap-2 text-3xl font-black tracking-tight text-white"><Crown className="h-9 w-9 fill-amber-300 text-amber-400" aria-hidden /> <span>VIP <span className="text-amber-300">Life</span></span></h1><div className="mt-1 flex items-center justify-center gap-3 text-xl font-bold text-white"><span className="h-px w-12 bg-amber-300" />Coins<span className="h-px w-12 bg-amber-300" /></div></div>
+          <div className="text-center"><h1 className="flex items-center justify-center gap-2 text-3xl font-black tracking-tight text-white"><Crown className="h-9 w-9 fill-amber-300 text-amber-400" aria-hidden /> <span>VIP <span className="text-amber-300">Life</span></span></h1><div className="mt-1 flex items-center justify-center gap-3 text-xl font-bold text-white"><span className="h-px w-12 bg-amber-300" />Wallet<span className="h-px w-12 bg-amber-300" /></div></div>
           <button type="button" aria-label="VIP Coins information" title="VIP Coins are virtual and cannot be withdrawn or transferred" className="absolute right-0 top-1 flex h-11 w-11 items-center justify-center rounded-full border-2 border-[#19D66B] bg-[#005A35] text-white text-2xl font-bold">?</button>
         </div>
         {children}
@@ -312,11 +312,11 @@ function WalletBalances({ total, free, purchased }: { total: number; free: numbe
     <div className="space-y-3" aria-label="Wallet balances">
       <section className="relative overflow-hidden rounded-[2rem] border-2 border-amber-300 bg-gradient-to-r from-[#003D25] via-[#005A35] to-[#003D25] p-6 text-white shadow-[0_0_24px_rgba(124,255,59,0.18)]">
         <div className="absolute -right-6 -top-8 opacity-15"><Coins className="h-40 w-40 text-amber-300" /></div>
-        <div className="relative flex items-center gap-4"><div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-full bg-[#003D25]/80 text-amber-300"><Coins className="h-16 w-16" /></div><div className="min-w-0"><p className="flex items-center gap-2 text-lg font-bold"><Coins className="h-6 w-6 text-amber-300" />Total Coins</p><p data-testid="coins-balance" className="mt-1 text-4xl font-black leading-tight text-yellow-300 sm:text-5xl">{formatCoins(total)} Coins</p></div></div>
+        <div className="relative flex items-center gap-4"><div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-full bg-[#003D25]/80 text-amber-300"><Coins className="h-16 w-16" /></div><div className="min-w-0"><p className="flex items-center gap-2 text-lg font-bold"><Coins className="h-6 w-6 text-amber-300" />Total Balance</p><p data-testid="coins-balance" className="mt-1 text-4xl font-black leading-tight text-yellow-300 sm:text-5xl">{formatCoins(total)} Coins</p></div></div>
       </section>
       <div className="grid grid-cols-2 gap-3">
-        <section className="flex min-h-28 items-center gap-3 rounded-3xl border-2 border-[#19D66B] bg-[#005A35] p-3 text-white shadow-lg" aria-label="Free Coins Balance"><Gift className="h-11 w-11 shrink-0 text-amber-300" /><div className="min-w-0"><p className="text-sm font-bold sm:text-base">Free Coins</p><p className="text-2xl font-black text-yellow-300">{formatCoins(free)} Coins</p></div></section>
-        <section className="flex min-h-28 items-center gap-3 rounded-3xl border-2 border-[#19D66B] bg-[#005A35] p-3 text-white shadow-lg" aria-label="Purchased Coins Balance"><ShoppingCart className="h-11 w-11 shrink-0 text-amber-300" /><div className="min-w-0"><p className="text-sm font-bold sm:text-base">Purchased Coins</p><p className="text-2xl font-black text-yellow-300">{formatCoins(purchased)} Coins</p></div></section>
+        <section className="flex min-h-28 items-center gap-3 rounded-3xl border-2 border-[#19D66B] bg-[#005A35] p-3 text-white shadow-lg" aria-label="Free Coins Balance"><Gift className="h-11 w-11 shrink-0 text-amber-300" /><div className="min-w-0"><p className="text-sm font-bold sm:text-base">Free Balance</p><p className="text-2xl font-black text-yellow-300">{formatCoins(free)} Coins</p></div></section>
+        <section className="flex min-h-28 items-center gap-3 rounded-3xl border-2 border-[#19D66B] bg-[#005A35] p-3 text-white shadow-lg" aria-label="Purchased Coins Balance"><ShoppingCart className="h-11 w-11 shrink-0 text-amber-300" /><div className="min-w-0"><p className="text-sm font-bold sm:text-base">Purchased Balance</p><p className="text-2xl font-black text-yellow-300">{formatCoins(purchased)} Coins</p></div></section>
       </div>
     </div>
   );
@@ -392,6 +392,7 @@ function ShopRow({
 
 function History({ userId }: { userId: string }) {
   const [pages, setPages] = useState(1);
+  const [showAll, setShowAll] = useState(false);
   const history = useQuery({
     queryKey: ["coins", "history", userId, pages],
     queryFn: async () => {
@@ -407,52 +408,50 @@ function History({ userId }: { userId: string }) {
     },
   });
   const rows = history.data?.rows ?? [];
-  const groups = [
-    { title: "Earned Coins History", rows: rows.filter((row) => row.amount > 0 && row.kind !== "purchase") },
-    { title: "Purchased Coins History", rows: rows.filter((row) => row.kind === "purchase") },
-    { title: "Spent Coins History", rows: rows.filter((row) => row.amount < 0 || row.kind === "spend") },
-    { title: "Transaction History", rows },
-  ] as const;
+  const visibleRows = showAll ? rows : rows.slice(0, 2);
 
   return (
-    <div id="transaction-history" className="space-y-3 scroll-mt-4" aria-label="Coin histories">
-      {groups.map((group, index) => (
-        <section key={group.title} className={`${card} space-y-3`} aria-label={group.title}>
-          <h2 className="text-lg font-bold">{group.title}</h2>
-          {history.isLoading ? (
-            <p className="text-sm text-white/70">Loading…</p>
-          ) : history.error ? (
-            <p className="text-sm text-amber-200">Your history could not be loaded: {errorText(history.error)}</p>
-          ) : group.rows.length === 0 ? (
-            <p className="text-sm text-white/70">No transactions yet.</p>
-          ) : (
-            <ul className="divide-y divide-white/10">
-              {group.rows.map((row) => (
-                <li key={row.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-2">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold">{row.reason}</p>
-                    <p className="text-xs text-white/60">
-                      {COIN_KIND_LABELS[row.kind as CoinKind] ?? row.kind} · {new Date(row.created_at).toLocaleString()}
-                    </p>
-                    <p className="truncate text-[11px] text-white/40">ID {row.id}</p>
-                  </div>
-                  <div className="text-right">
-                    <p className={`text-sm font-bold ${row.amount > 0 ? "text-[#7CFF3B]" : "text-amber-200"}`}>
-                      {signedCoins(row.amount)}
-                    </p>
-                    <p className="text-xs text-white/60">Balance {formatCoins(row.balance_after)}</p>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-          {index === 3 && history.data?.more ? (
-            <button type="button" className={action} disabled={history.isFetching} onClick={() => setPages((count) => count + 1)}>
-              Show more
-            </button>
-          ) : null}
-        </section>
-      ))}
-    </div>
+    <section id="transaction-history" className={`${card} space-y-3 scroll-mt-4`} aria-label="Transaction History">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="flex items-center gap-2 text-lg font-bold"><HistoryIcon className="h-6 w-6" />Transaction History</h2>
+        {rows.length > 2 || history.data?.more ? (
+          <button type="button" className="flex shrink-0 items-center gap-1 font-semibold text-amber-300" onClick={() => setShowAll((value) => !value)}>
+            {showAll ? "Show Less" : "View All"} <ChevronRight className="h-5 w-5" />
+          </button>
+        ) : null}
+      </div>
+      {history.isLoading ? (
+        <p className="text-sm text-white/70">Loading…</p>
+      ) : history.error ? (
+        <p className="text-sm text-amber-200">Your history could not be loaded: {errorText(history.error)}</p>
+      ) : visibleRows.length === 0 ? (
+        <p className="text-sm text-white/70">No transactions yet.</p>
+      ) : (
+        <ul className="divide-y divide-white/10">
+          {visibleRows.map((row) => (
+            <li key={row.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3">
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold">{row.reason}</p>
+                <p className="text-xs text-white/60">
+                  {COIN_KIND_LABELS[row.kind as CoinKind] ?? row.kind} · {new Date(row.created_at).toLocaleString()}
+                </p>
+                <p className="truncate text-[11px] text-white/40">ID {row.id}</p>
+              </div>
+              <div className="text-right">
+                <p className={`text-sm font-bold ${row.amount > 0 ? "text-[#7CFF3B]" : "text-amber-200"}`}>
+                  {signedCoins(row.amount)}
+                </p>
+                <p className="text-xs text-white/60">Balance: {formatCoins(row.balance_after)}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      {showAll && history.data?.more ? (
+        <button type="button" className={action} disabled={history.isFetching} onClick={() => setPages((count) => count + 1)}>
+          Show more
+        </button>
+      ) : null}
+    </section>
   );
 }
