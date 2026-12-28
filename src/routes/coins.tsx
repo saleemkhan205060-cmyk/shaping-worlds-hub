@@ -133,7 +133,7 @@ function CoinsWalletPage() {
 
       <WalletBalances total={data.balance} free={data.free_balance} purchased={data.purchased_balance} />
       <div className="wallet-actions">
-        {/* @ts-expect-error The TanStack Vite plugin registers this file route during build. */}\n        <Link to="/coins/earn" className="wallet-tile wallet-earn" aria-label="Open Earn Coins details"><img src="/coin-designs/gift-gold-art.svg" alt="" width="80" height="80" /><span><strong>Earn Coins</strong><small>Daily Rewards · Referrals</small></span><ChevronRight aria-hidden /></Link>
+        <Link to={"/coins/earn" as any} className="wallet-tile wallet-earn" aria-label="Open Earn Coins details"><img src="/coin-designs/gift-gold-art.svg" alt="" width="80" height="80" /><span><strong>Earn Coins</strong><small>Daily Rewards · Referrals</small></span><ChevronRight aria-hidden /></Link>
         <button type="button" className="wallet-tile wallet-spend" aria-expanded={openSection === "spend"} aria-controls="spend-coins" onClick={() => setOpenSection(openSection === "spend" ? null : "spend")}><Star aria-hidden className="wallet-star" /><span><strong>Spend Coins</strong><small>Send Gifts & More</small></span><ChevronRight aria-hidden /></button>
       </div>
       <History userId={user.id} />
