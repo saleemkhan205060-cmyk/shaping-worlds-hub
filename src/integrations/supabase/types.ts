@@ -541,24 +541,6 @@ export type Database = {
         }
         Relationships: []
       }
-      coin_profile_designs: {
-        Row: { id: string; design_type: string; name: string; description: string | null; asset_url: string; preview_url: string | null; cost: number; enabled: boolean; sort_order: number; created_at: string; updated_at: string }
-        Insert: { id?: string; design_type: string; name: string; description?: string | null; asset_url: string; preview_url?: string | null; cost: number; enabled?: boolean; sort_order?: number; created_at?: string; updated_at?: string }
-        Update: { id?: string; design_type?: string; name?: string; description?: string | null; asset_url?: string; preview_url?: string | null; cost?: number; enabled?: boolean; sort_order?: number; created_at?: string; updated_at?: string }
-        Relationships: []
-      }
-      coin_profile_design_ownership: {
-        Row: { id: string; user_id: string; design_id: string; transaction_id: string; purchased_at: string }
-        Insert: { id?: string; user_id: string; design_id: string; transaction_id: string; purchased_at?: string }
-        Update: { id?: string; user_id?: string; design_id?: string; transaction_id?: string; purchased_at?: string }
-        Relationships: []
-      }
-      coin_profile_design_active: {
-        Row: { user_id: string; design_type: string; design_id: string; updated_at: string }
-        Insert: { user_id: string; design_type: string; design_id: string; updated_at?: string }
-        Update: { user_id?: string; design_type?: string; design_id?: string; updated_at?: string }
-        Relationships: []
-      }
       coin_transactions: {
         Row: {
           amount: number
@@ -1796,26 +1778,6 @@ export type Database = {
           transactions: number
           wallets: number
         }[]
-      }
-      coin_activate_profile_design: { Args: { _design: string }; Returns: Json }
-      coin_buy_profile_design: { Args: { _design: string }; Returns: Json }
-      coin_member_profile_designs: {
-        Args: Record<PropertyKey, never>
-        Returns: {
-          active: boolean
-          asset_url: string
-          cost: number
-          description: string
-          design_type: string
-          id: string
-          name: string
-          owned: boolean
-          preview_url: string
-        }[]
-      }
-      coin_public_profile_designs: {
-        Args: { _user_id: string }
-        Returns: { asset_url: string; design_type: string; name: string }[]
       }
       coin_buy_item: { Args: { _item: string }; Returns: Json }
       coin_claim_daily_login: {
