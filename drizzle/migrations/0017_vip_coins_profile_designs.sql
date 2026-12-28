@@ -41,7 +41,9 @@ ALTER TABLE public.coin_profile_design_ownership ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.coin_profile_design_active ENABLE ROW LEVEL SECURITY;
 
 REVOKE ALL ON public.coin_profile_designs, public.coin_profile_design_ownership, public.coin_profile_design_active
-  FROM PUBLIC, anon, authenticated, service_role;
+  FROM PUBLIC, anon, authenticated;
+GRANT ALL ON public.coin_profile_designs TO service_role;
+GRANT SELECT ON public.coin_profile_design_ownership, public.coin_profile_design_active TO service_role;
 GRANT SELECT ON public.coin_profile_designs TO anon, authenticated;
 GRANT SELECT ON public.coin_profile_design_ownership, public.coin_profile_design_active TO authenticated;
 
