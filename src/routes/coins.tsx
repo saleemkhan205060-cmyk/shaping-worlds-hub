@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { ArrowLeft, CalendarCheck, Coins, Copy, Crown, Loader2, Rocket, UserPlus, UserRoundCheck, Gift, Star, History as HistoryIcon, ChevronRight, Info } from "lucide-react";
+import { ArrowLeft, Coins, Crown, Loader2, Rocket, Gift, Star, History as HistoryIcon, ChevronRight, Info } from "lucide-react";
 import { toast } from "sonner";
 import walletCoinsArt from "@/assets/vip-wallet-coins.png.asset.json";
 import { useAuth } from "@/hooks/use-auth";
@@ -10,15 +10,12 @@ import {
   canAfford,
   COIN_KIND_LABELS,
   formatCoins,
-  referralLink,
   signedCoins,
   timeLeftLabel,
   type CoinKind,
 } from "@/lib/coin-rules";
 import {
   buyCoinItem,
-  claimDailyCoins,
-  claimProfileReward,
   clearCoinPerksCache,
   fetchCoinHistory,
   fetchCoinOverview,
@@ -67,7 +64,7 @@ function Shell({ children }: { children: React.ReactNode }) {
 
 function CoinsWalletPage() {
   const { user, loading } = useAuth();
-  const [openSection, setOpenSection] = useState<"earn" | "spend" | "designs" | null>(null);
+  const [openSection, setOpenSection] = useState<"spend" | "designs" | null>(null);
   const queryClient = useQueryClient();
   const overview = useQuery({
     queryKey: ["coins", "overview", user?.id ?? null],
@@ -78,26 +75,6 @@ function CoinsWalletPage() {
     clearCoinPerksCache();
     return queryClient.invalidateQueries({ queryKey: ["coins"] });
   };
-
-  const daily = useMutation({
-    mutationFn: claimDailyCoins,
-    onSuccess: (result) => {
-      toast.success(`You collected ${formatCoins(result.amount)} coins.`);
-      return refresh();
-    },
-    onError: (error) => {
-      toast.error(errorText(error));
-      return refresh();
-    },
-  });
-  const profileReward = useMutation({
-    mutationFn: claimProfileReward,
-    onSuccess: () => {
-      toast.success("Profile reward collected.");
-      return refresh();
-    },
-    onError: (error) => toast.error(errorText(error)),
-  });
 
   if (loading || (user && overview.isLoading)) {
     return (
@@ -145,15 +122,6 @@ function CoinsWalletPage() {
     );
   }
 
-  const link = referralLink(SITE, data.referral_code);
-  const copyLink = async () => {
-    try {
-      await navigator.clipboard.writeText(link);
-      toast.success("Invite link copied.");
-    } catch {
-      toast.error("Could not copy. Press and hold the link to copy it.");
-    }
-  };
   const shopItems = data.items.filter((item) => item.category !== "gift");
 
   return (
@@ -166,97 +134,13 @@ function CoinsWalletPage() {
 
       <WalletBalances total={data.balance} free={data.free_balance} purchased={data.purchased_balance} />
       <div className="wallet-actions">
-        <button type="button" className="wallet-tile wallet-earn" aria-expanded={openSection === "earn"} aria-controls="earn-coins" onClick={() => setOpenSection(openSection === "earn" ? null : "earn")}><img src="/coin-designs/gift-gold-art.svg" alt="" width="80" height="80" /><span><strong>Earn Coins</strong><small>Daily Rewards · Referrals</small></span><ChevronRight aria-hidden /></button>
+        {/* @ts-expect-error The TanStack Vite plugin registers this file route during build. */}\n        <Link to="/coins/earn" className="wallet-tile wallet-earn" aria-label="Open Earn Coins details"><img src="/coin-designs/gift-gold-art.svg" alt="" width="80" height="80" /><span><strong>Earn Coins</strong><small>Daily Rewards · Referrals</small></span><ChevronRight aria-hidden /></Link>
         <button type="button" className="wallet-tile wallet-spend" aria-expanded={openSection === "spend"} aria-controls="spend-coins" onClick={() => setOpenSection(openSection === "spend" ? null : "spend")}><Star aria-hidden className="wallet-star" /><span><strong>Spend Coins</strong><small>Send Gifts & More</small></span><ChevronRight aria-hidden /></button>
       </div>
       <History userId={user.id} />
       <section className="wallet-rewards" aria-label="VIP Rewards"><img src="/coin-designs/trophy-gold-art.svg" alt="Gold VIP trophy" width="180" height="180" /><div><h2>VIP Rewards</h2><p>Special Rewards & Offers</p></div><button type="button" aria-expanded={openSection === "designs"} aria-controls="profile-design-shop" onClick={() => setOpenSection(openSection === "designs" ? null : "designs")}>Explore <ChevronRight aria-hidden /></button></section>
       <section className="wallet-information" aria-label="VIP Coins information"><Info aria-hidden /><p>VIP Coins can be used in the app for gifts and premium features.</p></section>
       <div id="profile-design-shop" hidden={openSection !== "designs"}><ProfileDesignShop /></div>
-
-      <section className={`${card} space-y-4`} id="earn-coins" aria-label="Earn coins" hidden={openSection !== "earn"}>
-        <h2 className="text-lg font-bold">Earn coins</h2>
-
-        {data.daily_coins > 0 ? (
-          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
-            <div className="min-w-0">
-              <p className="flex items-center gap-2 font-semibold">
-                <CalendarCheck className="h-5 w-5 shrink-0 text-wallet-positive" aria-hidden /> Daily reward
-              </p>
-              <p className="text-sm text-wallet-foreground/70">
-                {data.daily_available
-                  ? `${formatCoins(data.daily_coins)} coins, once a day.`
-                  : "Collected today. Come back tomorrow."}
-              </p>
-            </div>
-            <button
-              type="button"
-              className={action}
-              disabled={!data.daily_available || daily.isPending}
-              onClick={() => daily.mutate()}
-            >
-              {daily.isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
-              {data.daily_available ? "Collect" : "Collected"}
-            </button>
-          </div>
-        ) : null}
-
-        {data.profile_reward_coins > 0 && data.profile_reward_available ? (
-          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
-            <div className="min-w-0">
-              <p className="flex items-center gap-2 font-semibold">
-                <UserRoundCheck className="h-5 w-5 shrink-0 text-wallet-positive" aria-hidden /> Complete your profile
-              </p>
-              <p className="text-sm text-wallet-foreground/70">
-                {data.profile_complete
-                  ? `${formatCoins(data.profile_reward_coins)} coins, one time.`
-                  : `${formatCoins(data.profile_reward_coins)} coins after you add your Age, Gender, Country and a photo.`}
-              </p>
-            </div>
-            {data.profile_complete ? (
-              <button
-                type="button"
-                className={action}
-                disabled={profileReward.isPending}
-                onClick={() => profileReward.mutate()}
-              >
-                Collect
-              </button>
-            ) : (
-              <Link to="/account-edit" className={action}>
-                Edit profile
-              </Link>
-            )}
-          </div>
-        ) : null}
-
-        {data.referral_coins > 0 ? (
-          <div>
-            <p className="flex items-center gap-2 font-semibold">
-              <UserPlus className="h-5 w-5 shrink-0 text-wallet-positive" aria-hidden /> Invite a friend
-            </p>
-            <p className="text-sm text-wallet-foreground/70">
-              {formatCoins(data.referral_coins)} coins when a friend joins with your link, confirms their email and adds
-              their Age, Gender, Country and a photo.
-            </p>
-            <div className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
-              <p data-testid="coins-invite-link" className="truncate rounded-xl bg-wallet-background px-3 py-2 text-sm">
-                {link}
-              </p>
-              <button type="button" className={action} onClick={() => void copyLink()}>
-                <Copy className="h-4 w-4" aria-hidden /> Copy
-              </button>
-            </div>
-            <p className="mt-2 text-xs text-wallet-foreground/60">
-              Rewarded: {formatCoins(data.referrals_rewarded)} · Waiting: {formatCoins(data.referrals_pending)}
-            </p>
-          </div>
-        ) : null}
-
-        {data.daily_coins === 0 && data.referral_coins === 0 && !(data.profile_reward_coins > 0 && data.profile_reward_available) ? (
-          <p className="text-sm text-wallet-foreground/70">There are no rewards to collect right now.</p>
-        ) : null}
-      </section>
 
       {shopItems.length > 0 ? (
         <section className={`${card} space-y-3`} id="spend-coins" aria-label="Use coins" hidden={openSection !== "spend"}>
