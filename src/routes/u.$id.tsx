@@ -577,7 +577,7 @@ function UserProfile() {
 </div>
         <div className="px-5 sm:px-8 pb-6 -mt-12">
           <div className="flex flex-col sm:flex-row sm:items-end gap-4">
-            <div className="relative z-20 w-fit">
+            <div className="relative z-20 h-24 w-24 shrink-0 sm:h-28 sm:w-28">
              {optimizedAvatarUrl ? (
               <img
                 src={optimizedAvatarUrl}
@@ -598,6 +598,7 @@ function UserProfile() {
                 {displayName[0]?.toUpperCase()}
               </div>
             )}
+         <ProfileDesignDisplay userId={id} />
          {isSelf && (
     <button
     type="button"
@@ -634,7 +635,6 @@ function UserProfile() {
                 )}
               </div>
               <p className="text-sm text-slate-500">@{handle}</p>
-              <ProfileDesignDisplay userId={id} />
             </div>
           
           </div>
