@@ -14,7 +14,7 @@ import { resolveProfileAge } from "@/lib/profile-basics";
 import { profileDetailOrFallback } from "@/lib/marriage-consent";
 import { isAndroidNativeShell } from "@/lib/native-plugins";
 import { fallbackToOriginalImage, getOptimizedImageUrl } from "@/lib/image-url";
-import { ProfileCoinPerks, ProfileDesignDisplay, VipBadge } from "@/components/coins/ProfileCoinPerks";
+import { ProfileCoinPerks, ProfileDesignCover, ProfileDesignDisplay, VipBadge } from "@/components/coins/ProfileCoinPerks";
 export const Route = createFileRoute("/u/$id")({
   head: ({ params }) => ({
     links: [
@@ -542,6 +542,7 @@ function UserProfile() {
 
       <div className="rounded-2xl overflow-hidden bg-white border border-slate-200">
         <div className="relative h-40 sm:h-56 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500">
+  <ProfileDesignCover userId={id} />
   {optimizedCoverUrl && (
     <img
       src={optimizedCoverUrl}
@@ -632,7 +633,8 @@ function UserProfile() {
                   </Link>
                 )}
               </div>
-              <p className="text-sm text-slate-500">@{handle}</p>\n              <ProfileDesignDisplay userId={id} />
+              <p className="text-sm text-slate-500">@{handle}</p>
+              <ProfileDesignDisplay userId={id} />
             </div>
           
           </div>
