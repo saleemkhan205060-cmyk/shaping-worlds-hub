@@ -46,7 +46,7 @@ function EarnCoinDetails() {
   });
 
   const data = overview.data;
-  const inviteLink = data?.referral_code ? referralLink("https://viplifes.com", data.referral_code) : "";
+  const inviteLink = data && data.active ? referralLink("https://viplifes.com", data.referral_code) : "";
   const copyLink = async () => {
     setCopying(true);
     try {
