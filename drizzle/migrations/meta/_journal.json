@@ -120,6 +120,13 @@
       "when": 1798400763500,
       "tag": "0016_vip_coins_balance_split_comments",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798482286305,
+      "tag": "0017_vip_coins_profile_designs",
+      "breakpoints": true
     }
   ]
 }

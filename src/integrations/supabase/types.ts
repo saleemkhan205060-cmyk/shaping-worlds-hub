@@ -385,6 +385,140 @@ export type Database = {
         }
         Relationships: []
       }
+      coin_profile_design_active: {
+        Row: {
+          design_id: string
+          design_type: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          design_id: string
+          design_type: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          design_id?: string
+          design_type?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "coin_profile_design_active_design_id_fkey"
+            columns: ["design_id"]
+            isOneToOne: false
+            referencedRelation: "coin_profile_designs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "coin_profile_design_active_user_id_design_id_fkey"
+            columns: ["user_id", "design_id"]
+            isOneToOne: false
+            referencedRelation: "coin_profile_design_ownership"
+            referencedColumns: ["user_id", "design_id"]
+          },
+          {
+            foreignKeyName: "coin_profile_design_active_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      coin_profile_design_ownership: {
+        Row: {
+          design_id: string
+          id: string
+          purchased_at: string
+          transaction_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          design_id: string
+          id?: string
+          purchased_at?: string
+          transaction_id: string
+          user_id: string
+        }
+        Update: {
+          design_id?: string
+          id?: string
+          purchased_at?: string
+          transaction_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "coin_profile_design_ownership_design_id_fkey"
+            columns: ["design_id"]
+            isOneToOne: false
+            referencedRelation: "coin_profile_designs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "coin_profile_design_ownership_transaction_id_fkey"
+            columns: ["transaction_id"]
+            isOneToOne: false
+            referencedRelation: "coin_transactions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "coin_profile_design_ownership_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      coin_profile_designs: {
+        Row: {
+          asset_url: string
+          cost: number
+          created_at: string
+          description: string | null
+          design_type: string
+          enabled: boolean
+          id: string
+          name: string
+          preview_url: string | null
+          sort_order: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          asset_url: string
+          cost: number
+          created_at?: string
+          description?: string | null
+          design_type: string
+          enabled?: boolean
+          id?: string
+          name: string
+          preview_url?: string | null
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          asset_url?: string
+          cost?: number
+          created_at?: string
+          description?: string | null
+          design_type?: string
+          enabled?: boolean
+          id?: string
+          name?: string
+          preview_url?: string | null
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       coin_referral_codes: {
         Row: {
           code: string
@@ -1734,6 +1868,7 @@ export type Database = {
     Functions: {
       actor_is_staff: { Args: { _uid: string }; Returns: boolean }
       classify_risky_text: { Args: { _t: string }; Returns: string }
+      coin_activate_profile_design: { Args: { _design: string }; Returns: Json }
       coin_admin_adjust: {
         Args: {
           _admin_id: string
@@ -1780,6 +1915,7 @@ export type Database = {
         }[]
       }
       coin_buy_item: { Args: { _item: string }; Returns: Json }
+      coin_buy_profile_design: { Args: { _design: string }; Returns: Json }
       coin_claim_daily_login: {
         Args: Record<PropertyKey, never>
         Returns: Json
@@ -1792,6 +1928,20 @@ export type Database = {
       coin_member_overview_legacy: {
         Args: Record<PropertyKey, never>
         Returns: Json
+      }
+      coin_member_profile_designs: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          active: boolean
+          asset_url: string
+          cost: number
+          description: string
+          design_type: string
+          id: string
+          name: string
+          owned: boolean
+          preview_url: string
+        }[]
       }
       coin_profile_gifts: {
         Args: { _user_id: string }
@@ -1807,6 +1957,14 @@ export type Database = {
           effect: string
           marriage_profile_id: string
           user_id: string
+        }[]
+      }
+      coin_public_profile_designs: {
+        Args: { _user_id: string }
+        Returns: {
+          asset_url: string
+          design_type: string
+          name: string
         }[]
       }
       coin_referral_attach: { Args: { _code: string }; Returns: Json }
