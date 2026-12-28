@@ -292,7 +292,8 @@ function WalletBalances({ total, free, purchased }: { total: number; free: numbe
       <div className="wallet-split">
         {/* @ts-expect-error The TanStack Vite plugin registers this file route during build. */}
         <Link to="/coins/free" className="wallet-balance-detail-link" aria-label="Open Free Coins details"><section aria-label="Free Coins Balance"><img src="/coin-designs/gift-gold-art.svg" alt="" width="100" height="100" /><div><p>Free Coins <Info aria-hidden /></p><strong>{formatCoins(free)} Coins</strong></div><ChevronRight aria-hidden /></section></Link>
-        <section aria-label="Purchased Coins Balance"><img src="/coin-designs/cart-gold-art.svg" alt="" width="100" height="100" /><div><p>Purchased Coins <Info aria-hidden /></p><strong>{formatCoins(purchased)} Coins</strong></div></section>
+        {/* @ts-expect-error The TanStack Vite plugin registers this file route during build. */}
+        <Link to="/coins/purchased" className="wallet-balance-detail-link" aria-label="Open Purchased Coins details"><section aria-label="Purchased Coins Balance"><img src="/coin-designs/cart-gold-art.svg" alt="" width="100" height="100" /><div><p>Purchased Coins <Info aria-hidden /></p><strong>{formatCoins(purchased)} Coins</strong></div><ChevronRight aria-hidden /></section></Link>
       </div>
     </div>
   );
