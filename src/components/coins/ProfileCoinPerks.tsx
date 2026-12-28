@@ -237,12 +237,15 @@ export function ProfileDesignDisplay({ userId }: { userId: string }) {
   const frame = data?.find((item) => item.design_type === "frame");
   const decoration = data?.find((item) => item.design_type === "decoration");
   if (!frame && !decoration) return null;
-  return <div className="mt-2 flex flex-wrap items-center gap-2">
-    {frame ? <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 px-2 py-1 text-xs font-semibold text-amber-700"><img src={frame.asset_url} alt="" className="h-5 w-5 object-contain" /> {frame.name}</span> : null}
-    {decoration ? <img src={decoration.asset_url} alt={decoration.name} title={decoration.name} className="h-8 w-8 object-contain" /> : null}
-  </div>;
+  return (
+    <>
+      {frame ? <img data-testid="profile-design-frame" src={frame.asset_url} alt="" aria-hidden
+        className="pointer-events-none absolute -inset-2 z-30 h-[calc(100%+1rem)] w-[calc(100%+1rem)] object-contain" /> : null}
+      {decoration ? <img data-testid="profile-design-decoration" src={decoration.asset_url} alt={decoration.name} title={decoration.name}
+        className="pointer-events-none absolute -right-2 -top-2 z-30 h-9 w-9 object-contain drop-shadow-md" /> : null}
+    </>
+  );
 }
-
 
 /** Premium cover image layered over the member's normal cover. */
 export function ProfileDesignCover({ userId }: { userId: string }) {
@@ -256,5 +259,5 @@ export function ProfileDesignCover({ userId }: { userId: string }) {
   });
   const cover = data?.find((item) => item.design_type === "cover");
   if (!cover) return null;
-  return <img src={cover.asset_url} alt="" aria-hidden className="pointer-events-none absolute inset-0 z-[1] h-full w-full object-cover" />;
+  return <img src={cover.asset_url} alt="" aria-hidden className="pointer-events-none absolute inset-0 z-[1] h-full w-full object-cover opacity-50 mix-blend-soft-light" />;
 }

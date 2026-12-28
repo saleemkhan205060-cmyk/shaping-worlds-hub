@@ -20,6 +20,7 @@ import {
   upsertSpendItem,
   listProfileDesignsAdmin,
   saveProfileDesignAdmin,
+  deleteProfileDesignAdmin,
 } from "@/lib/coins-admin.functions";
 import {
   adjustmentProblem,
@@ -1016,8 +1017,10 @@ function ProfileDesignsTab() {
   const qc = useQueryClient();
   const list = useServerFn(listProfileDesignsAdmin);
   const saveFn = useServerFn(saveProfileDesignAdmin);
+  const deleteFn = useServerFn(deleteProfileDesignAdmin);
   const q = useQuery({ queryKey: ["admin", "coins", "profile-designs"], queryFn: () => list() });
   const [form, setForm] = useState<ProfileDesignRow | null>(null);
+  const [removing, setRemoving] = useState<ProfileDesignRow | null>(null);
   const fresh = (): ProfileDesignRow => ({ id: "", design_type: "frame", name: "", description: null, asset_url: "", preview_url: null, cost: 100, enabled: false, sort_order: 0 });
   const save = useMutation({
     mutationFn: (v: ProfileDesignRow) => saveFn({ data: {
@@ -1028,17 +1031,51 @@ function ProfileDesignsTab() {
     onError: (e) => toast.error(errorText(e)),
   });
   const patch = (key: keyof ProfileDesignRow, value: string | boolean) => setForm((old) => old ? { ...old, [key]: value } : old);
+  const starterDesigns: Omit<ProfileDesignRow, "id">[] = [
+    { design_type: "frame", name: "Emerald VIP Frame", description: "A green premium frame for your profile photo.", asset_url: "https://viplifes.com/coin-designs/emerald-vip-frame.svg", preview_url: "https://viplifes.com/coin-designs/emerald-vip-frame.svg", cost: 250, enabled: false, sort_order: 10 },
+    { design_type: "cover", name: "Royal Gold Cover", description: "An emerald and gold premium profile cover.", asset_url: "https://viplifes.com/coin-designs/royal-gold-cover.svg", preview_url: "https://viplifes.com/coin-designs/royal-gold-cover.svg", cost: 300, enabled: false, sort_order: 10 },
+    { design_type: "decoration", name: "Crown Decoration", description: "A golden crown badge for your profile photo.", asset_url: "https://viplifes.com/coin-designs/crown-decoration.svg", preview_url: "https://viplifes.com/coin-designs/crown-decoration.svg", cost: 150, enabled: false, sort_order: 10 },
+  ];
+  const addStarters = useMutation({
+    mutationFn: async () => {
+      const existing = q.data ?? [];
+      const missing = starterDesigns.filter((design) => !existing.some((item) => item.name === design.name));
+      for (const design of missing) {
+        await saveFn({ data: design });
+      }
+      return missing.length;
+    },
+    onSuccess: async (count) => {
+      toast.success(count ? count + " starter designs added as hidden items." : "Starter designs already exist.");
+      await qc.invalidateQueries({ queryKey: ["admin", "coins", "profile-designs"] });
+    },
+    onError: (e) => toast.error(errorText(e)),
+  });
+  const remove = useMutation({
+    mutationFn: (id: string) => deleteFn({ data: { id } }),
+    onSuccess: () => {
+      toast.success("Profile design deleted.");
+      setRemoving(null);
+      return qc.invalidateQueries({ queryKey: ["admin", "coins", "profile-designs"] });
+    },
+    onError: (e) => toast.error(errorText(e)),
+  });
   return <div className="space-y-4">
     <Card className="space-y-2">
-      <div className="flex items-center justify-between gap-3"><h2 className="font-semibold">Premium profile designs</h2><button className={btn} onClick={() => setForm(fresh())}><Plus className="h-4 w-4"/> Add design</button></div>
-      <p className="text-sm text-slate-500">Add an image URL, set its Coin price, and enable it to list it in the member shop. New designs stay hidden until enabled.</p>
+      <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-semibold">Premium profile designs</h2><div className="flex flex-wrap gap-2"><button type="button" className={btnGhost} disabled={q.isLoading || addStarters.isPending} onClick={() => addStarters.mutate()}>{addStarters.isPending ? "Adding…" : "Add 3 starter designs"}</button><button className={btn} onClick={() => setForm(fresh())}><Plus className="h-4 w-4"/> Add design</button></div></div>
+      <p className="text-sm text-slate-500">Add an image URL, set its Coin price, and enable it to list it in the member shop. Starter designs are added hidden; enable each only after checking the images.</p>
     </Card>
     <Card className="overflow-x-auto p-0"><table className="w-full text-sm"><thead><tr className="bg-slate-50 text-left dark:bg-slate-800"><th className="p-3">Design</th><th className="p-3">Type</th><th className="p-3">Price</th><th className="p-3">Status</th><th className="p-3"/></tr></thead><tbody>
-      {(q.data ?? []).map((d: ProfileDesignRow) => <tr key={d.id} className="border-t border-slate-100 dark:border-slate-800"><td className="p-3"><div className="font-semibold">{d.name}</div><div className="max-w-xs truncate text-xs text-slate-500">{d.asset_url}</div></td><td className="p-3 capitalize">{d.design_type}</td><td className="p-3">{formatCoins(d.cost)}</td><td className="p-3">{d.enabled ? "Enabled" : "Hidden"}</td><td className="p-3 text-right"><button className={btnGhost} onClick={() => setForm(d)}>Edit</button></td></tr>)}
+      {(q.data ?? []).map((d: ProfileDesignRow) => <tr key={d.id} className="border-t border-slate-100 dark:border-slate-800"><td className="p-3"><div className="flex items-center gap-3"><div className="flex h-12 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-800"><img src={d.preview_url || d.asset_url} alt={d.name + " preview"} loading="lazy" className={d.design_type === "frame" || d.design_type === "decoration" ? "h-12 w-12 object-contain" : "h-full w-full object-cover"}/></div><div className="min-w-0"><div className="font-semibold">{d.name}</div><div className="max-w-xs truncate text-xs text-slate-500">{d.asset_url}</div></div></div></td><td className="p-3 capitalize">{d.design_type}</td><td className="p-3">{formatCoins(d.cost)}</td><td className="p-3">{d.enabled ? "Enabled" : "Hidden"}</td><td className="p-3 text-right"><div className="flex justify-end gap-1"><button className={btnGhost} onClick={() => setForm(d)}>Edit</button><button type="button" aria-label={"Delete " + d.name} title="Delete design" className="rounded-xl p-2 text-red-600 hover:bg-red-50 disabled:opacity-50" onClick={() => setRemoving(d)}><Trash2 className="h-4 w-4"/></button></div></td></tr>)}
       {q.isLoading ? <tr><td colSpan={5} className="p-5 text-center">Loading…</td></tr> : null}
       {q.error ? <tr><td colSpan={5} className="p-5 text-center text-red-600">{errorText(q.error)}</td></tr> : null}
       {!q.isLoading && !q.error && (q.data ?? []).length === 0 ? <tr><td colSpan={5} className="p-5 text-center text-slate-500">No designs yet.</td></tr> : null}
     </tbody></table></Card>
+    <ConfirmDialog open={!!removing} danger title="Delete profile design"
+      message={removing?.name ? 'Delete "' + removing.name + '"? Designs that have already been purchased cannot be deleted because purchase history must be preserved. Disable those designs instead.' : "Delete this design?"}
+      onCancel={() => setRemoving(null)}
+      onConfirm={() => { if (removing) remove.mutate(removing.id); }}
+    />
     {form ? <Modal title={form.id ? "Edit profile design" : "Add profile design"} onClose={() => setForm(null)}>
       <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); save.mutate(form); }}>
         <Field label="Design type"><select className={inp} value={form.design_type} onChange={(e) => patch("design_type", e.target.value)}><option value="frame">Frame</option><option value="cover">Cover</option><option value="decoration">Decoration</option></select></Field>
@@ -1046,6 +1083,7 @@ function ProfileDesignsTab() {
         <Field label="Description"><textarea className={inp} value={form.description ?? ""} onChange={(e) => patch("description", e.target.value || "")}/></Field>
         <Field label="Image URL"><input required type="url" className={inp} value={form.asset_url} onChange={(e) => patch("asset_url", e.target.value)}/></Field>
         <Field label="Preview URL (optional)"><input type="url" className={inp} value={form.preview_url ?? ""} onChange={(e) => patch("preview_url", e.target.value || "")}/></Field>
+        <div className="rounded-xl border border-slate-200 p-3 dark:border-slate-700"><div className="mb-2 text-xs font-medium text-slate-500">Live image preview</div><div className="flex min-h-28 items-center justify-center overflow-hidden rounded-lg bg-slate-50 p-2 dark:bg-slate-800"><img src={form.preview_url || form.asset_url || undefined} alt="Profile design preview" className={form.design_type === "cover" ? "max-h-32 w-full object-contain" : "h-28 w-28 object-contain"} onError={(e) => { e.currentTarget.style.visibility = "hidden"; }}/></div></div>
         <div className="grid grid-cols-2 gap-3"><Field label="Coin price"><input required type="number" min="1" className={inp} value={form.cost} onChange={(e) => patch("cost", e.target.value)}/></Field><Field label="Sort order"><input type="number" min="0" className={inp} value={form.sort_order} onChange={(e) => patch("sort_order", e.target.value)}/></Field></div>
         <Toggle checked={form.enabled} onChange={(v) => patch("enabled", v)} label="Show in member shop"/>
         <div className="flex justify-end gap-2"><button type="button" className={btnGhost} onClick={() => setForm(null)}>Cancel</button><button className={btn} disabled={save.isPending}>{save.isPending ? "Saving…" : "Save design"}</button></div>
