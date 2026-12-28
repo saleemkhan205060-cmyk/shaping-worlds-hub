@@ -541,6 +541,24 @@ export type Database = {
         }
         Relationships: []
       }
+      coin_profile_designs: {
+        Row: { id: string; design_type: string; name: string; description: string | null; asset_url: string; preview_url: string | null; cost: number; enabled: boolean; sort_order: number; created_at: string; updated_at: string }
+        Insert: { id?: string; design_type: string; name: string; description?: string | null; asset_url: string; preview_url?: string | null; cost: number; enabled?: boolean; sort_order?: number; created_at?: string; updated_at?: string }
+        Update: { id?: string; design_type?: string; name?: string; description?: string | null; asset_url?: string; preview_url?: string | null; cost?: number; enabled?: boolean; sort_order?: number; created_at?: string; updated_at?: string }
+        Relationships: []
+      }
+      coin_profile_design_ownership: {
+        Row: { id: string; user_id: string; design_id: string; transaction_id: string; purchased_at: string }
+        Insert: { id?: string; user_id: string; design_id: string; transaction_id: string; purchased_at?: string }
+        Update: { id?: string; user_id?: string; design_id?: string; transaction_id?: string; purchased_at?: string }
+        Relationships: []
+      }
+      coin_profile_design_active: {
+        Row: { user_id: string; design_type: string; design_id: string; updated_at: string }
+        Insert: { user_id: string; design_type: string; design_id: string; updated_at?: string }
+        Update: { user_id?: string; design_type?: string; design_id?: string; updated_at?: string }
+        Relationships: []
+      }
       coin_transactions: {
         Row: {
           amount: number
