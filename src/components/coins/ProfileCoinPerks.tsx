@@ -169,3 +169,76 @@ export function ProfileCoinPerks({ userId, displayName }: { userId: string; disp
     </div>
   );
 }
+
+
+/** Member shop for profile frames, covers and decorations. */
+export function ProfileDesignShop() {
+  const { user } = useAuth();
+  const qc = useQueryClient();
+  const overview = useQuery({ queryKey: ["coins", "overview", user?.id ?? null], queryFn: fetchCoinOverview, enabled: !!user?.id });
+  const designs = useQuery({ queryKey: ["coins", "profile-designs"], queryFn: async () => {
+    const { fetchProfileDesigns } = await import("@/lib/coins-member");
+    return fetchProfileDesigns();
+  }, enabled: !!user?.id });
+  const buy = useMutation({
+    mutationFn: async (id: string) => {
+      const { buyProfileDesign } = await import("@/lib/coins-member");
+      return buyProfileDesign(id);
+    },
+    onSuccess: () => { toast.success("Profile design purchased."); void qc.invalidateQueries({ queryKey: ["coins"] }); },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Purchase failed."),
+  });
+  const activate = useMutation({
+    mutationFn: async (id: string) => {
+      const { activateProfileDesign } = await import("@/lib/coins-member");
+      return activateProfileDesign(id);
+    },
+    onSuccess: () => { toast.success("Profile design activated."); void qc.invalidateQueries({ queryKey: ["coins"] }); },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Activation failed."),
+  });
+  if (!user || overview.data?.active !== true) return null;
+  const labels = { frame: "Frames", cover: "Covers", decoration: "Decorations" } as const;
+  const items = designs.data ?? [];
+  return (
+    <section className="space-y-4 rounded-3xl border border-[#19D66B] bg-[#005A35] p-5 text-white" aria-label="Profile design shop">
+      <h2 className="text-lg font-bold">Premium Profile Designs</h2>
+      {(["frame", "cover", "decoration"] as const).map((kind) => {
+        const rows = items.filter((item) => item.design_type === kind);
+        if (!rows.length) return null;
+        return <div key={kind} className="space-y-2">
+          <h3 className="font-semibold">{labels[kind]}</h3>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {rows.map((item) => <article key={item.id} className="rounded-2xl border border-white/15 bg-[#003D25] p-3">
+              <img src={item.preview_url || item.asset_url} alt={item.name} className="mb-2 h-24 w-full rounded-xl object-contain" loading="lazy" />
+              <p className="truncate text-sm font-semibold">{item.name}</p>
+              <p className="text-xs text-white/70">{item.cost.toLocaleString()} Coins</p>
+              {item.active ? <span className="mt-2 block text-xs font-bold text-[#7CFF3B]">Active</span> :
+                item.owned ? <button type="button" disabled={activate.isPending} onClick={() => activate.mutate(item.id)} className="mt-2 w-full rounded-full bg-[#7CFF3B] px-3 py-2 text-xs font-bold text-[#003D25]">Use design</button> :
+                <button type="button" disabled={buy.isPending || overview.data.balance < item.cost} onClick={() => buy.mutate(item.id)} className="mt-2 w-full rounded-full bg-[#7CFF3B] px-3 py-2 text-xs font-bold text-[#003D25] disabled:opacity-50">Buy</button>}
+            </article>)}
+          </div>
+        </div>;
+      })}
+      {!designs.isLoading && items.length === 0 ? <p className="text-sm text-white/70">Premium designs are coming soon.</p> : null}
+    </section>
+  );
+}
+
+/** Displays the public cosmetic selection on a member's profile. */
+export function ProfileDesignDisplay({ userId }: { userId: string }) {
+  const { data } = useQuery({
+    queryKey: ["coins", "active-profile-designs", userId],
+    queryFn: async () => {
+      const { fetchActiveProfileDesigns } = await import("@/lib/coins-member");
+      return fetchActiveProfileDesigns(userId);
+    },
+    staleTime: 60_000,
+  });
+  const frame = data?.find((item) => item.design_type === "frame");
+  const decoration = data?.find((item) => item.design_type === "decoration");
+  if (!frame && !decoration) return null;
+  return <div className="mt-2 flex flex-wrap items-center gap-2">
+    {frame ? <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 px-2 py-1 text-xs font-semibold text-amber-700"><img src={frame.asset_url} alt="" className="h-5 w-5 object-contain" /> {frame.name}</span> : null}
+    {decoration ? <img src={decoration.asset_url} alt={decoration.name} title={decoration.name} className="h-8 w-8 object-contain" /> : null}
+  </div>;
+}
