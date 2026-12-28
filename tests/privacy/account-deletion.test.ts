@@ -65,6 +65,19 @@ describe("account deletion", () => {
     expect(calls.at(-1)).toBe(`deleteUser ${UID}`);
   });
 
+  test("Marriage Profiles and photos are deleted before the Auth account", async () => {
+    const { client, calls } = fakeClient();
+    await deleteAccountData(client, UID);
+
+    const photosDelete = `delete marriage_photos.user_id=${UID}`;
+    const profileDelete = `delete marriage_profiles.user_id=${UID}`;
+    const authDelete = `deleteUser ${UID}`;
+
+    expect(calls).toContain(photosDelete);
+    expect(calls).toContain(profileDelete);
+    expect(calls.indexOf(photosDelete)).toBeLessThan(calls.indexOf(authDelete));
+    expect(calls.indexOf(profileDelete)).toBeLessThan(calls.indexOf(authDelete));
+  });
   test("filed reports are kept with the reporter's ID removed", async () => {
     const { client, calls } = fakeClient();
     await deleteAccountData(client, UID);
