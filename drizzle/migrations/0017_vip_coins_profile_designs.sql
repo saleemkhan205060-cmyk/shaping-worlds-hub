@@ -111,3 +111,25 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
 $$;
 REVOKE ALL ON FUNCTION public.coin_public_profile_designs(uuid) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.coin_public_profile_designs(uuid) TO anon, authenticated;
+
+
+-- Member catalogue: public item metadata plus the signed-in member's ownership
+-- and active state. No balance or other member's ownership is exposed.
+CREATE FUNCTION public.coin_member_profile_designs()
+RETURNS TABLE (
+  id uuid, design_type text, name text, description text,
+  asset_url text, preview_url text, cost integer, owned boolean, active boolean
+)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
+  SELECT d.id, d.design_type, d.name, d.description, d.asset_url, d.preview_url,
+         d.cost,
+         EXISTS (SELECT 1 FROM public.coin_profile_design_ownership o
+                 WHERE o.user_id = auth.uid() AND o.design_id = d.id),
+         EXISTS (SELECT 1 FROM public.coin_profile_design_active a
+                 WHERE a.user_id = auth.uid() AND a.design_id = d.id)
+  FROM public.coin_profile_designs d
+  WHERE d.enabled
+  ORDER BY d.design_type, d.sort_order, d.created_at;
+$$;
+REVOKE ALL ON FUNCTION public.coin_member_profile_designs() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.coin_member_profile_designs() TO authenticated;
