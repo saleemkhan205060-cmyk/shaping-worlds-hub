@@ -98,7 +98,7 @@ function EarnCoinDetails() {
                   <p className="text-sm text-wallet-foreground/70">{formatCoins(data.referral_coins)} coins when a friend joins with your link, confirms their email and adds their Age, Gender, Country and a photo.</p>
                 </div>
                 <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
-                  <p className="truncate rounded-xl bg-wallet-card px-3 py-2 text-sm">{inviteLink}</p>
+                  <p className="truncate rounded-xl bg-wallet-background px-3 py-2 text-sm">{inviteLink}</p>
                   <button type="button" className={action} disabled={copying || !inviteLink} onClick={() => void copyLink()}><Copy className="h-4 w-4" aria-hidden />Copy</button>
                 </div>
                 <p className="text-xs text-wallet-foreground/60">Rewarded: {formatCoins(data.referrals_rewarded)} · Waiting: {formatCoins(data.referrals_pending)}</p>
