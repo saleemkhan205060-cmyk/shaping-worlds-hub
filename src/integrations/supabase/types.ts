@@ -298,6 +298,7 @@ export type Database = {
           id: string
           item_name: string
           recipient_id: string
+          request_id: string | null
           sender_id: string
           spend_item_id: string | null
           transaction_id: string
@@ -310,6 +311,7 @@ export type Database = {
           id?: string
           item_name: string
           recipient_id: string
+          request_id?: string | null
           sender_id: string
           spend_item_id?: string | null
           transaction_id: string
@@ -321,6 +323,7 @@ export type Database = {
           id?: string
           item_name?: string
           recipient_id?: string
+          request_id?: string | null
           sender_id?: string
           spend_item_id?: string | null
           transaction_id?: string
@@ -1970,6 +1973,10 @@ export type Database = {
       coin_referral_attach: { Args: { _code: string }; Returns: Json }
       coin_send_gift: {
         Args: { _item: string; _recipient: string }
+        Returns: Json
+      }
+      coin_send_gift_once: {
+        Args: { _item: string; _recipient: string; _request_id: string }
         Returns: Json
       }
       delete_email: {
