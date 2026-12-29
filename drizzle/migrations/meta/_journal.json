@@ -148,6 +148,13 @@
       "when": 1798573024676,
       "tag": "0020_vip_coin_gifts_catalogue_comment",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798575000000,
+      "tag": "0021_vip_coin_gift_idempotency",
+      "breakpoints": true
     }
   ]
 }
