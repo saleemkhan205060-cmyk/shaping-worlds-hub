@@ -90,4 +90,4 @@
 ## Migration bookkeeping and gifts migration 0019
 - [x] Investigate why snapshots 0015, 0016 and 0019 do not chain in journal order (read-only); findings and exact proposed changes in `.lovable/reviews/migration-snapshot-chain.md`.
 - [ ] Repair the snapshot chain (waits for the owner's approval of the proposed changes).
-- [ ] Verify, then apply `0019_enable_vip_coin_gifts` and confirm gifts, settings and unchanged balances (waits for the repair and the owner's decision on the 5-coin daily reward).
+- [ ] Verify, then apply `0019_enable_vip_coin_gifts` and confirm gifts, settings and unchanged balances (waits for the repair; daily reward line removed from the pending file so it stays 0, owner's decision 29 Dec).

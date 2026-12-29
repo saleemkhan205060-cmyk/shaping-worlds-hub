@@ -3,7 +3,6 @@
 
 UPDATE public.coin_settings
 SET enabled = true,
-    daily_login_coins = 5,
     updated_at = now()
 WHERE id = 1;
 
