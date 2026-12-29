@@ -1,0 +1,1 @@
+COMMENT ON TABLE public.coin_spend_items IS 'VIP Coins spend catalogue: gifts and premium features members can spend coins on.';
