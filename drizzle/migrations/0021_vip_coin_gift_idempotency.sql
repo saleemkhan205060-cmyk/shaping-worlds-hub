@@ -40,7 +40,7 @@ BEGIN
   WHERE g.sender_id = v_uid AND g.request_id = _request_id;
 
   IF FOUND THEN
-    IF v_existing.recipient_id <> _recipient OR v_existing.spend_item_id IS DISTINCT FROM _item THEN
+    IF v_existing.recipient_id IS DISTINCT FROM _recipient OR v_existing.spend_item_id IS DISTINCT FROM _item THEN
       RAISE EXCEPTION 'This gift request ID was already used for a different gift' USING ERRCODE = 'check_violation';
     END IF;
     SELECT w.balance INTO v_balance
