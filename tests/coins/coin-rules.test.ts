@@ -67,3 +67,28 @@ describe("coin rules the owner set", () => {
     expect(signedCoins(-20)).toBe("−20");
   });
 });
+
+describe("gift history", () => {
+  const ME = "11111111-1111-4111-8111-111111111111";
+  const FRIEND = "22222222-2222-4222-8222-222222222222";
+  const OTHER = "33333333-3333-4333-8333-333333333333";
+  const row = (id: string, sender: string, recipient: string, at: string) => ({
+    id, sender_id: sender, recipient_id: recipient, item_name: "Rose", icon: "🌹", cost: 5, created_at: at,
+  });
+  it("shows sender, recipient, gift name and date, newest first", async () => {
+    const { giftHistoryEntries } = await import("../../src/lib/coin-rules");
+    const entries = giftHistoryEntries(
+      [row("a", ME, FRIEND, "2026-12-01T10:00:00Z"), row("b", FRIEND, ME, "2026-12-02T10:00:00Z")],
+      ME,
+      { [FRIEND]: "Amina" },
+    );
+    expect(entries.map((e) => [e.id, e.direction, e.other_id, e.other_name, e.item_name, e.cost, e.created_at])).toEqual([
+      ["b", "received", FRIEND, "Amina", "Rose", 5, "2026-12-02T10:00:00Z"],
+      ["a", "sent", FRIEND, "Amina", "Rose", 5, "2026-12-01T10:00:00Z"],
+    ]);
+  });
+  it("leaves out gifts between other members", async () => {
+    const { giftHistoryEntries } = await import("../../src/lib/coin-rules");
+    expect(giftHistoryEntries([row("c", FRIEND, OTHER, "2026-12-03T10:00:00Z")], ME, {})).toEqual([]);
+  });
+});

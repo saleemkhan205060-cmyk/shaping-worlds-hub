@@ -4,7 +4,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Layout } from "../components/Layout";
 import { AvatarImg } from "../components/AvatarImg";
-import { Bell, Heart, MessageCircle, UserPlus, ArrowLeft, Volume2, VolumeX } from "lucide-react";
+import { Bell, Gift, Heart, MessageCircle, UserPlus, ArrowLeft, Volume2, VolumeX } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { useI18n } from "@/lib/i18n";
@@ -29,7 +29,7 @@ export const Route = createFileRoute("/notifications")({
 
 type Item = {
   id: string;
-  kind: "like" | "comment" | "follow" | "interested";
+  kind: "like" | "comment" | "follow" | "interested" | "gift";
   who: string;
   avatar_url: string | null;
   text: string;
@@ -116,7 +116,7 @@ const thumbOf = (id: string) => {
     : p.thumbnail_url ?? null;
     };
 
-      const [likesRes, commentsRes, followsRes, interestsRes] = await Promise.all([
+      const [likesRes, commentsRes, followsRes, interestsRes, giftsRes] = await Promise.all([
         postIds.length
           ? supabase.from("post_likes").select("id,user_id,post_id,created_at")
               .in("post_id", postIds).neq("user_id", user.id)
@@ -135,6 +135,12 @@ const thumbOf = (id: string) => {
           .eq("target_user_id", user.id)
           .order("created_at", { ascending: false })
           .limit(50),
+        // Gifts this member received; the access rules return only their own rows.
+        supabase.from("coin_gifts")
+          .select("id,sender_id,item_name,icon,created_at")
+          .eq("recipient_id", user.id)
+          .order("created_at", { ascending: false })
+          .limit(50),
       ]);
 
       const userIds = new Set<string>();
@@ -142,6 +148,7 @@ const thumbOf = (id: string) => {
       (commentsRes.data ?? []).forEach((r: any) => userIds.add(r.user_id));
       (followsRes.data ?? []).forEach((r: any) => userIds.add(r.follower_id));
       (interestsRes.data ?? []).forEach((r: any) => userIds.add(r.user_id));
+      (giftsRes.data ?? []).forEach((r) => userIds.add(r.sender_id));
 
       let profileMap: Record<string, Profile> = {};
       if (userIds.size) {
@@ -194,6 +201,15 @@ const thumbOf = (id: string) => {
        created_at: r.created_at,
        user_id: r.user_id,
     })),
+      ...(giftsRes.data ?? []).map((r) => ({
+        id: `g-${r.id}`,
+        kind: "gift" as const,
+        who: name(r.sender_id),
+        avatar_url: profileMap[r.sender_id]?.avatar_url ?? null,
+        text: t("notif.gift", { gift: `${r.icon ? `${r.icon} ` : ""}${r.item_name}` }),
+        created_at: r.created_at,
+        user_id: r.sender_id,
+      })),
       ].sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at));
 
       setItems(merged);
@@ -213,6 +229,8 @@ const thumbOf = (id: string) => {
     ? MessageCircle
     : k === "interested"
     ? Heart
+    : k === "gift"
+    ? Gift
     : UserPlus;
  
   return (
@@ -268,7 +286,7 @@ const thumbOf = (id: string) => {
          n.post_id
          ) {
         openPost(n.post_id);
-        } else if (n.kind === "follow") {
+        } else if (n.kind === "follow" || n.kind === "gift") {
        navigate({
      to: "/u/$id",
       params: { id: n.user_id },

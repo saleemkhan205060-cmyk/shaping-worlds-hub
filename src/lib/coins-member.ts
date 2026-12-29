@@ -4,7 +4,7 @@
 // Nothing here ever sends an amount.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
-import type { SpendCategory, SpendEffect } from "@/lib/coin-rules";
+import { giftHistoryEntries, type GiftHistoryEntry, type SpendCategory, type SpendEffect } from "@/lib/coin-rules";
 
 export type CoinItem = {
   id: string;
@@ -199,4 +199,53 @@ export async function fetchActiveProfileDesigns(userId: string): Promise<{ desig
   const { data, error } = await designsDb.rpc("coin_public_profile_designs", { _user_id: userId });
   if (error) return [];
   return (data ?? []) as { design_type: ProfileDesign["design_type"]; asset_url: string; name: string }[];
+}
+
+export type GiftFriend = { id: string; name: string; avatar_url: string | null };
+
+/** Members the signed-in member follows, as the choices for sending a gift. */
+export async function fetchGiftFriends(userId: string): Promise<GiftFriend[]> {
+  const { data: follows, error } = await supabase
+    .from("follows")
+    .select("following_id, created_at")
+    .eq("follower_id", userId)
+    .order("created_at", { ascending: false })
+    .limit(200);
+  if (error) fail(error);
+  const ids = (follows ?? []).map((row) => row.following_id).filter((id) => id !== userId);
+  if (ids.length === 0) return [];
+  const { data: profiles, error: profileError } = await supabase
+    .from("profiles")
+    .select("id, display_name, username, avatar_url")
+    .in("id", ids)
+    .eq("is_banned", false)
+    .eq("is_suspended", false);
+  if (profileError) fail(profileError);
+  const byId = new Map((profiles ?? []).map((p) => [p.id, p]));
+  return ids.flatMap((id) => {
+    const p = byId.get(id);
+    return p ? [{ id, name: p.display_name || p.username || "Member", avatar_url: p.avatar_url }] : [];
+  });
+}
+
+/** The member's sent and received gifts with the other member's name. */
+export async function fetchGiftHistory(userId: string): Promise<GiftHistoryEntry[]> {
+  const { data, error } = await supabase
+    .from("coin_gifts")
+    .select("id, sender_id, recipient_id, item_name, icon, cost, created_at")
+    .or(`sender_id.eq.${userId},recipient_id.eq.${userId}`)
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
+    .limit(30);
+  if (error) fail(error);
+  const rows = data ?? [];
+  const others = Array.from(new Set(rows.map((row) => (row.sender_id === userId ? row.recipient_id : row.sender_id))));
+  const names: Record<string, string> = {};
+  if (others.length > 0) {
+    const { data: profiles } = await supabase.from("profiles").select("id, display_name, username").in("id", others);
+    (profiles ?? []).forEach((p) => {
+      names[p.id] = p.display_name || p.username || "";
+    });
+  }
+  return giftHistoryEntries(rows, userId, names);
 }

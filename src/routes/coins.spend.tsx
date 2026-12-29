@@ -1,8 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { ArrowLeft, Crown, Gift, Loader2, Rocket, Star, ShoppingBag } from "lucide-react";
+import { ArrowLeft, Crown, Loader2, Rocket, Star, ShoppingBag } from "lucide-react";
 import { toast } from "sonner";
+import { GiftHistoryCard, SendGiftsCard } from "@/components/coins/GiftCenter";
 import { useAuth } from "@/hooks/use-auth";
 import { buyCoinItem, clearCoinPerksCache, fetchCoinOverview, type CoinItem } from "@/lib/coins-member";
 import { canAfford, formatCoins, timeLeftLabel } from "@/lib/coin-rules";
@@ -49,7 +50,7 @@ function SpendCoinDetails() {
           ) : !data?.active ? (
             <p>VIP Coins are not active yet. Spending options will appear here when the wallet is enabled.</p>
           ) : items.length === 0 ? (
-            <p>No premium items are available right now. You can send a gift by opening a member's profile and choosing Send gift.</p>
+            <p>No premium items are available right now.</p>
           ) : (
             <ul className="space-y-4">
               {items.map((item) => (
@@ -64,10 +65,12 @@ function SpendCoinDetails() {
               ))}
             </ul>
           )}
-          <div className="rounded-2xl bg-wallet-background p-4 space-y-2">
-            <p className="flex items-center gap-2 font-semibold"><Gift aria-hidden className="h-5 w-5 text-wallet-gold" /> Send Gifts</p>
-            <p className="text-sm text-wallet-foreground/70">To send a gift to another member, open their profile and select Send gift.</p>
-          </div>
+          {user && data?.active ? (
+            <>
+              <SendGiftsCard userId={user.id} gifts={data.items.filter((item) => item.category === "gift")} balance={data.balance} />
+              <GiftHistoryCard userId={user.id} />
+            </>
+          ) : null}
           <Link to="/coins" className={action}>Back to Wallet</Link>
         </section>
       </div>

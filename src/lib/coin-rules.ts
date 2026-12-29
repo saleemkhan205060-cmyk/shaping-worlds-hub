@@ -175,3 +175,54 @@ export function timeLeftLabel(endsAt: string, now: number): string {
   const days = Math.floor(hours / 24);
   return `${days} days`;
 }
+
+/** A gift as the database records it. */
+export type GiftRecord = {
+  id: string;
+  sender_id: string;
+  recipient_id: string;
+  item_name: string;
+  icon: string | null;
+  cost: number;
+  created_at: string;
+};
+
+export type GiftHistoryEntry = {
+  id: string;
+  direction: "sent" | "received";
+  other_id: string;
+  other_name: string;
+  item_name: string;
+  icon: string | null;
+  cost: number;
+  created_at: string;
+};
+
+/**
+ * A member's own gift history, newest first: who the gift went to or came
+ * from, which gift and when. Rows the member is not part of are left out, so
+ * an admin's wider read access never mixes other members' gifts in.
+ */
+export function giftHistoryEntries(
+  rows: GiftRecord[],
+  memberId: string,
+  names: Record<string, string>,
+): GiftHistoryEntry[] {
+  return rows
+    .filter((row) => row.sender_id === memberId || row.recipient_id === memberId)
+    .map((row) => {
+      const sent = row.sender_id === memberId;
+      const other = sent ? row.recipient_id : row.sender_id;
+      return {
+        id: row.id,
+        direction: sent ? ("sent" as const) : ("received" as const),
+        other_id: other,
+        other_name: names[other]?.trim() || "Member",
+        item_name: row.item_name,
+        icon: row.icon,
+        cost: Number(row.cost),
+        created_at: row.created_at,
+      };
+    })
+    .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+}
