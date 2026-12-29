@@ -134,7 +134,8 @@
       "when": 1798482393493,
       "tag": "0018_coin_profile_design_active_owner_read",
       "breakpoints": true
-    }    ,{
+    },
+    {
       "idx": 19,
       "version": "7",
       "when": 1798560000000,
