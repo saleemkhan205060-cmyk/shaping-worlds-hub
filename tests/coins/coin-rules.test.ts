@@ -92,3 +92,21 @@ describe("gift history", () => {
     expect(giftHistoryEntries([row("c", FRIEND, OTHER, "2026-12-03T10:00:00Z")], ME, {})).toEqual([]);
   });
 });
+
+
+describe("gift-send idempotency migration", () => {
+  const sql = readFileSync("drizzle/migrations/0021_vip_coin_gift_idempotency.sql", "utf8");
+
+  it("enforces one gift per sender and request ID", () => {
+    expect(sql).toContain("CREATE UNIQUE INDEX coin_gifts_sender_request_uidx");
+    expect(sql).toContain("ON public.coin_gifts (sender_id, request_id)");
+  });
+
+  it("checks a repeated request before debiting the wallet", () => {
+    const duplicateLookup = sql.indexOf("WHERE g.sender_id = v_uid AND g.request_id = _request_id");
+    const debit = sql.indexOf("private.coin_apply(v_uid, -v_item.cost");
+    expect(sql).toContain("pg_catalog.pg_advisory_xact_lock");
+    expect(duplicateLookup).toBeGreaterThan(-1);
+    expect(debit).toBeGreaterThan(duplicateLookup);
+  });
+});

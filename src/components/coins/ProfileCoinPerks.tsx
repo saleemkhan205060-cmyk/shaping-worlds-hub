@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Crown, Gift, Loader2 } from "lucide-react";
@@ -44,6 +44,7 @@ export function ProfileCoinPerks({ userId, displayName }: { userId: string; disp
   const isSelf = user?.id === userId;
   const [open, setOpen] = useState(false);
   const [chosen, setChosen] = useState<CoinItem | null>(null);
+  const requestRef = useRef<{ id: string; itemId: string; recipientId: string } | null>(null);
 
   const overview = useQuery({
     queryKey: ["coins", "overview", user?.id ?? null],
@@ -60,9 +61,10 @@ export function ProfileCoinPerks({ userId, displayName }: { userId: string; disp
   });
 
   const send = useMutation({
-    mutationFn: (item: CoinItem) => sendCoinGift(userId, item.id),
-    onSuccess: (_result, item) => {
-      toast.success(`${item.icon ? `${item.icon} ` : ""}${item.name} sent to ${displayName}.`);
+    mutationFn: (input: { item: CoinItem; requestId: string }) => sendCoinGift(userId, input.item.id, input.requestId),
+    onSuccess: (_result, input) => {
+      requestRef.current = null;
+      toast.success(`${input.item.icon ? `${input.item.icon} ` : ""}${input.item.name} sent to ${displayName}.`);
       setChosen(null);
       setOpen(false);
       void queryClient.invalidateQueries({ queryKey: ["coins"] });
@@ -158,7 +160,16 @@ export function ProfileCoinPerks({ userId, displayName }: { userId: string; disp
           <button
             type="button"
             disabled={!chosen || send.isPending}
-            onClick={() => chosen && send.mutate(chosen)}
+            onClick={() => {
+              if (!chosen || send.isPending) return;
+              const current = requestRef.current;
+              const requestId =
+                current?.itemId === chosen.id && current.recipientId === userId
+                  ? current.id
+                  : crypto.randomUUID();
+              requestRef.current = { id: requestId, itemId: chosen.id, recipientId: userId };
+              send.mutate({ item: chosen, requestId });
+            }}
             className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-amber-500 px-4 py-2 text-sm font-semibold text-amber-950 disabled:opacity-50"
           >
             {send.isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Gift className="h-4 w-4" aria-hidden />}
