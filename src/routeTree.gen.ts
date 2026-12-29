@@ -348,7 +348,6 @@ export interface FileRoutesByFullPath {
   '/articles': typeof ArticlesRoute
   '/auth': typeof AuthRoute
   '/coins': typeof CoinsRouteWithChildren
-  '/coins/': typeof CoinsIndexRoute
   '/delete-account': typeof DeleteAccountRoute
   '/marriage': typeof MarriageRouteWithChildren
   '/messages': typeof MessagesRoute
@@ -386,6 +385,7 @@ export interface FileRoutesByFullPath {
   '/marriage/edit': typeof MarriageEditRoute
   '/u/$id': typeof UIdRoute
   '/admin/': typeof AdminIndexRoute
+  '/coins/': typeof CoinsIndexRoute
   '/marriage/': typeof MarriageIndexRoute
   '/api/public/legal': typeof ApiPublicLegalRoute
   '/api/public/moderate': typeof ApiPublicModerateRoute
@@ -402,8 +402,6 @@ export interface FileRoutesByTo {
   '/app': typeof AppRoute
   '/articles': typeof ArticlesRoute
   '/auth': typeof AuthRoute
-  '/coins': typeof CoinsRouteWithChildren
-  '/coins/': typeof CoinsIndexRoute
   '/delete-account': typeof DeleteAccountRoute
   '/messages': typeof MessagesRoute
   '/notifications': typeof NotificationsRoute
@@ -440,6 +438,7 @@ export interface FileRoutesByTo {
   '/marriage/edit': typeof MarriageEditRoute
   '/u/$id': typeof UIdRoute
   '/admin': typeof AdminIndexRoute
+  '/coins': typeof CoinsIndexRoute
   '/marriage': typeof MarriageIndexRoute
   '/api/public/legal': typeof ApiPublicLegalRoute
   '/api/public/moderate': typeof ApiPublicModerateRoute
@@ -459,7 +458,6 @@ export interface FileRoutesById {
   '/articles': typeof ArticlesRoute
   '/auth': typeof AuthRoute
   '/coins': typeof CoinsRouteWithChildren
-  '/coins/': typeof CoinsIndexRoute
   '/delete-account': typeof DeleteAccountRoute
   '/marriage': typeof MarriageRouteWithChildren
   '/messages': typeof MessagesRoute
@@ -497,6 +495,7 @@ export interface FileRoutesById {
   '/marriage/edit': typeof MarriageEditRoute
   '/u/$id': typeof UIdRoute
   '/admin/': typeof AdminIndexRoute
+  '/coins/': typeof CoinsIndexRoute
   '/marriage/': typeof MarriageIndexRoute
   '/api/public/legal': typeof ApiPublicLegalRoute
   '/api/public/moderate': typeof ApiPublicModerateRoute
@@ -517,8 +516,6 @@ export interface FileRouteTypes {
     | '/articles'
     | '/auth'
     | '/coins'
-    | '/coins/'
-    | '/coins/'
     | '/delete-account'
     | '/marriage'
     | '/messages'
@@ -556,6 +553,7 @@ export interface FileRouteTypes {
     | '/marriage/edit'
     | '/u/$id'
     | '/admin/'
+    | '/coins/'
     | '/marriage/'
     | '/api/public/legal'
     | '/api/public/moderate'
@@ -572,8 +570,6 @@ export interface FileRouteTypes {
     | '/app'
     | '/articles'
     | '/auth'
-    | '/coins'
-    | '/coins/'
     | '/delete-account'
     | '/messages'
     | '/notifications'
@@ -610,6 +606,7 @@ export interface FileRouteTypes {
     | '/marriage/edit'
     | '/u/$id'
     | '/admin'
+    | '/coins'
     | '/marriage'
     | '/api/public/legal'
     | '/api/public/moderate'
@@ -628,7 +625,6 @@ export interface FileRouteTypes {
     | '/articles'
     | '/auth'
     | '/coins'
-    | '/coins/'
     | '/delete-account'
     | '/marriage'
     | '/messages'
@@ -666,6 +662,7 @@ export interface FileRouteTypes {
     | '/marriage/edit'
     | '/u/$id'
     | '/admin/'
+    | '/coins/'
     | '/marriage/'
     | '/api/public/legal'
     | '/api/public/moderate'
@@ -1130,21 +1127,21 @@ const AdminRouteChildren: AdminRouteChildren = {
 const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
 
 interface CoinsRouteChildren {
-  CoinsIndexRoute: typeof CoinsIndexRoute
   CoinsBalanceRoute: typeof CoinsBalanceRoute
   CoinsEarnRoute: typeof CoinsEarnRoute
   CoinsFreeRoute: typeof CoinsFreeRoute
   CoinsPurchasedRoute: typeof CoinsPurchasedRoute
   CoinsSpendRoute: typeof CoinsSpendRoute
+  CoinsIndexRoute: typeof CoinsIndexRoute
 }
 
 const CoinsRouteChildren: CoinsRouteChildren = {
-  CoinsIndexRoute: CoinsIndexRoute,
   CoinsBalanceRoute: CoinsBalanceRoute,
   CoinsEarnRoute: CoinsEarnRoute,
   CoinsFreeRoute: CoinsFreeRoute,
   CoinsPurchasedRoute: CoinsPurchasedRoute,
   CoinsSpendRoute: CoinsSpendRoute,
+  CoinsIndexRoute: CoinsIndexRoute,
 }
 
 const CoinsRouteWithChildren = CoinsRoute._addFileChildren(CoinsRouteChildren)
