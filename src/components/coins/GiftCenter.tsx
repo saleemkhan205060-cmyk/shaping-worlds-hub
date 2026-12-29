@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Gift, Loader2 } from "lucide-react";
@@ -21,6 +21,7 @@ export function SendGiftsCard({ userId, gifts, balance }: { userId: string; gift
   const [gift, setGift] = useState<CoinItem | null>(null);
   const [friend, setFriend] = useState<GiftFriend | null>(null);
   const [search, setSearch] = useState("");
+  const requestRef = useRef<{ id: string; giftId: string; recipientId: string } | null>(null);
 
   const friends = useQuery({
     queryKey: ["coins", "gift-friends", userId],
@@ -36,8 +37,10 @@ export function SendGiftsCard({ userId, gifts, balance }: { userId: string; gift
   };
 
   const send = useMutation({
-    mutationFn: (input: { gift: CoinItem; friend: GiftFriend }) => sendCoinGift(input.friend.id, input.gift.id),
+    mutationFn: (input: { gift: CoinItem; friend: GiftFriend; requestId: string }) =>
+      sendCoinGift(input.friend.id, input.gift.id, input.requestId),
     onSuccess: (_result, input) => {
+      requestRef.current = null;
       toast.success(`${input.gift.icon ? `${input.gift.icon} ` : ""}${input.gift.name} sent to ${input.friend.name}.`);
       close();
       void queryClient.invalidateQueries({ queryKey: ["coins"] });
@@ -140,7 +143,16 @@ export function SendGiftsCard({ userId, gifts, balance }: { userId: string; gift
           <button
             type="button"
             disabled={!gift || !friend || send.isPending}
-            onClick={() => { if (gift && friend && !send.isPending) send.mutate({ gift, friend }); }}
+            onClick={() => {
+              if (!gift || !friend || send.isPending) return;
+              const current = requestRef.current;
+              const requestId =
+                current?.giftId === gift.id && current.recipientId === friend.id
+                  ? current.id
+                  : crypto.randomUUID();
+              requestRef.current = { id: requestId, giftId: gift.id, recipientId: friend.id };
+              send.mutate({ gift, friend, requestId });
+            }}
             className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-amber-500 px-4 py-2 text-sm font-semibold text-amber-950 disabled:opacity-50"
           >
             {send.isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Gift className="h-4 w-4" aria-hidden />}
