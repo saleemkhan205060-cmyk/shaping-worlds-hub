@@ -49,6 +49,7 @@ import { Route as AdminUsersRouteImport } from './routes/admin.users'
 import { Route as AdminVideosRouteImport } from './routes/admin.videos'
 import { Route as AuthCallbackRouteImport } from './routes/auth_.callback'
 import { Route as AuthNativeCallbackRouteImport } from './routes/auth_.native-callback'
+import { Route as CoinsIndexRouteImport } from './routes/coins.index'
 import { Route as CoinsBalanceRouteImport } from './routes/coins.balance'
 import { Route as CoinsEarnRouteImport } from './routes/coins.earn'
 import { Route as CoinsFreeRouteImport } from './routes/coins.free'
@@ -264,6 +265,11 @@ const AuthNativeCallbackRoute = AuthNativeCallbackRouteImport.update({
   path: '/auth/native-callback',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CoinsIndexRoute = CoinsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => CoinsRoute,
+} as any)
 const CoinsBalanceRoute = CoinsBalanceRouteImport.update({
   id: '/balance',
   path: '/balance',
@@ -342,6 +348,9 @@ export interface FileRoutesByFullPath {
   '/articles': typeof ArticlesRoute
   '/auth': typeof AuthRoute
   '/coins': typeof CoinsRouteWithChildren
+  '/coins/': typeof CoinsIndexRoute
+  '/coins/': typeof CoinsIndexRoute
+  '/coins/': typeof CoinsIndexRoute
   '/delete-account': typeof DeleteAccountRoute
   '/marriage': typeof MarriageRouteWithChildren
   '/messages': typeof MessagesRoute
@@ -508,6 +517,9 @@ export interface FileRouteTypes {
     | '/articles'
     | '/auth'
     | '/coins'
+    | '/coins/'
+    | '/coins/'
+    | '/coins/'
     | '/delete-account'
     | '/marriage'
     | '/messages'
@@ -977,6 +989,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthNativeCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/coins/': {
+      id: '/coins/'
+      path: '/'
+      fullPath: '/coins/'
+      preLoaderRoute: typeof CoinsIndexRouteImport
+      parentRoute: typeof CoinsRoute
+    }
     '/coins/balance': {
       id: '/coins/balance'
       path: '/balance'
@@ -1110,6 +1129,7 @@ const AdminRouteChildren: AdminRouteChildren = {
 const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
 
 interface CoinsRouteChildren {
+  CoinsIndexRoute: typeof CoinsIndexRoute
   CoinsBalanceRoute: typeof CoinsBalanceRoute
   CoinsEarnRoute: typeof CoinsEarnRoute
   CoinsFreeRoute: typeof CoinsFreeRoute
@@ -1118,6 +1138,7 @@ interface CoinsRouteChildren {
 }
 
 const CoinsRouteChildren: CoinsRouteChildren = {
+  CoinsIndexRoute: CoinsIndexRoute,
   CoinsBalanceRoute: CoinsBalanceRoute,
   CoinsEarnRoute: CoinsEarnRoute,
   CoinsFreeRoute: CoinsFreeRoute,
