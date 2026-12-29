@@ -349,8 +349,6 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/coins': typeof CoinsRouteWithChildren
   '/coins/': typeof CoinsIndexRoute
-  '/coins/': typeof CoinsIndexRoute
-  '/coins/': typeof CoinsIndexRoute
   '/delete-account': typeof DeleteAccountRoute
   '/marriage': typeof MarriageRouteWithChildren
   '/messages': typeof MessagesRoute
@@ -405,6 +403,7 @@ export interface FileRoutesByTo {
   '/articles': typeof ArticlesRoute
   '/auth': typeof AuthRoute
   '/coins': typeof CoinsRouteWithChildren
+  '/coins/': typeof CoinsIndexRoute
   '/delete-account': typeof DeleteAccountRoute
   '/messages': typeof MessagesRoute
   '/notifications': typeof NotificationsRoute
@@ -460,6 +459,7 @@ export interface FileRoutesById {
   '/articles': typeof ArticlesRoute
   '/auth': typeof AuthRoute
   '/coins': typeof CoinsRouteWithChildren
+  '/coins/': typeof CoinsIndexRoute
   '/delete-account': typeof DeleteAccountRoute
   '/marriage': typeof MarriageRouteWithChildren
   '/messages': typeof MessagesRoute
@@ -519,7 +519,6 @@ export interface FileRouteTypes {
     | '/coins'
     | '/coins/'
     | '/coins/'
-    | '/coins/'
     | '/delete-account'
     | '/marriage'
     | '/messages'
@@ -574,6 +573,7 @@ export interface FileRouteTypes {
     | '/articles'
     | '/auth'
     | '/coins'
+    | '/coins/'
     | '/delete-account'
     | '/messages'
     | '/notifications'
@@ -628,6 +628,7 @@ export interface FileRouteTypes {
     | '/articles'
     | '/auth'
     | '/coins'
+    | '/coins/'
     | '/delete-account'
     | '/marriage'
     | '/messages'
