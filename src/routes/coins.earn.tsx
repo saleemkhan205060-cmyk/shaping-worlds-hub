@@ -7,7 +7,6 @@ import { useAuth } from "@/hooks/use-auth";
 import { claimDailyCoins, claimProfileReward, clearCoinPerksCache, fetchCoinOverview } from "@/lib/coins-member";
 import { formatCoins, referralLink } from "@/lib/coin-rules";
 
-// @ts-expect-error This file route is registered by the TanStack Vite plugin during build.
 export const Route = createFileRoute("/coins/earn")({
   component: EarnCoinDetails,
 });

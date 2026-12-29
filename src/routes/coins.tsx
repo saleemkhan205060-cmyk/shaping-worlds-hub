@@ -150,15 +150,12 @@ function CoinsWalletPage() {
 function WalletBalances({ total, free, purchased }: { total: number; free: number; purchased: number }) {
   return (
     <div className="wallet-balances" aria-label="Wallet balances">
-      {/* @ts-expect-error The TanStack Vite plugin registers this file route during build. */}
       <Link to="/coins/balance" className="wallet-total wallet-balance-link" aria-label="Open Total Coins balance details">
         <img src={walletCoinsArt.url} alt="Gold coin stacks with a crown" width="1472" height="1104" fetchPriority="high" />
         <div><p><Coins aria-hidden />Total Coins</p><strong data-testid="coins-balance">{formatCoins(total)} Coins</strong></div>
       </Link>
       <div className="wallet-split">
-        {/* @ts-expect-error The TanStack Vite plugin registers this file route during build. */}
         <Link to="/coins/free" className="wallet-balance-detail-link" aria-label="Open Free Coins details"><section aria-label="Free Coins Balance"><img src="/coin-designs/gift-gold-art.svg" alt="" width="100" height="100" /><div><p>Free Coins <Info aria-hidden /></p><strong>{formatCoins(free)} Coins</strong></div><ChevronRight aria-hidden /></section></Link>
-        {/* @ts-expect-error The TanStack Vite plugin registers this file route during build. */}
         <Link to="/coins/purchased" className="wallet-balance-detail-link" aria-label="Open Purchased Coins details"><section aria-label="Purchased Coins Balance"><img src="/coin-designs/cart-gold-art.svg" alt="" width="100" height="100" /><div><p>Purchased Coins <Info aria-hidden /></p><strong>{formatCoins(purchased)} Coins</strong></div><ChevronRight aria-hidden /></section></Link>
       </div>
     </div>

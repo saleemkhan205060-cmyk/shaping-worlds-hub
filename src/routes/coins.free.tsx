@@ -5,7 +5,6 @@ import { useAuth } from "@/hooks/use-auth";
 import { fetchCoinOverview } from "@/lib/coins-member";
 import { formatCoins } from "@/lib/coin-rules";
 
-// @ts-expect-error This file route is registered by the TanStack Vite plugin during build.
 export const Route = createFileRoute("/coins/free")({
   component: FreeCoinDetails,
 });
