@@ -74,10 +74,14 @@ export async function claimProfileReward(): Promise<void> {
   if (error) fail(error);
 }
 
-export async function sendCoinGift(recipientId: string, itemId: string): Promise<{ balance: number }> {
-  const { data, error } = await supabase.rpc("coin_send_gift", { _recipient: recipientId, _item: itemId });
+export async function sendCoinGift(recipientId: string, itemId: string, requestId: string): Promise<{ balance: number; gift_id: string; duplicate?: boolean }> {
+  const { data, error } = await supabase.rpc("coin_send_gift_once", {
+    _recipient: recipientId,
+    _item: itemId,
+    _request_id: requestId,
+  });
   if (error) fail(error);
-  return data as unknown as { balance: number };
+  return data as unknown as { balance: number; gift_id: string; duplicate?: boolean };
 }
 
 export async function buyCoinItem(itemId: string): Promise<{ effect: SpendEffect; ends_at: string; balance: number }> {
