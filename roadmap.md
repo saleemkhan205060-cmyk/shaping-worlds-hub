@@ -86,3 +86,8 @@
 ## Wallet screenshot match
 - [x] Match the supplied Wallet reference layout while retaining real balances, history and earning/spending/design actions; generated coin-stack artwork replaces the wallet illustration.
 - [x] Verify desktop and mobile appearance and read-only browser interactions; no publication or Android release. Earn, Spend, Explore, history expansion and information checked with no Coin mutations or browser errors.
+
+## Migration bookkeeping and gifts migration 0019
+- [x] Investigate why snapshots 0015, 0016 and 0019 do not chain in journal order (read-only); findings and exact proposed changes in `.lovable/reviews/migration-snapshot-chain.md`.
+- [ ] Repair the snapshot chain (waits for the owner's approval of the proposed changes).
+- [ ] Verify, then apply `0019_enable_vip_coin_gifts` and confirm gifts, settings and unchanged balances (waits for the repair and the owner's decision on the 5-coin daily reward).
