@@ -49,6 +49,11 @@ import { Route as AdminUsersRouteImport } from './routes/admin.users'
 import { Route as AdminVideosRouteImport } from './routes/admin.videos'
 import { Route as AuthCallbackRouteImport } from './routes/auth_.callback'
 import { Route as AuthNativeCallbackRouteImport } from './routes/auth_.native-callback'
+import { Route as CoinsBalanceRouteImport } from './routes/coins.balance'
+import { Route as CoinsEarnRouteImport } from './routes/coins.earn'
+import { Route as CoinsFreeRouteImport } from './routes/coins.free'
+import { Route as CoinsPurchasedRouteImport } from './routes/coins.purchased'
+import { Route as CoinsSpendRouteImport } from './routes/coins.spend'
 import { Route as MarriageIndexRouteImport } from './routes/marriage.index'
 import { Route as MarriageEditRouteImport } from './routes/marriage.edit'
 import { Route as UIdRouteImport } from './routes/u.$id'
@@ -259,6 +264,31 @@ const AuthNativeCallbackRoute = AuthNativeCallbackRouteImport.update({
   path: '/auth/native-callback',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CoinsBalanceRoute = CoinsBalanceRouteImport.update({
+  id: '/balance',
+  path: '/balance',
+  getParentRoute: () => CoinsRoute,
+} as any)
+const CoinsEarnRoute = CoinsEarnRouteImport.update({
+  id: '/earn',
+  path: '/earn',
+  getParentRoute: () => CoinsRoute,
+} as any)
+const CoinsFreeRoute = CoinsFreeRouteImport.update({
+  id: '/free',
+  path: '/free',
+  getParentRoute: () => CoinsRoute,
+} as any)
+const CoinsPurchasedRoute = CoinsPurchasedRouteImport.update({
+  id: '/purchased',
+  path: '/purchased',
+  getParentRoute: () => CoinsRoute,
+} as any)
+const CoinsSpendRoute = CoinsSpendRouteImport.update({
+  id: '/spend',
+  path: '/spend',
+  getParentRoute: () => CoinsRoute,
+} as any)
 const MarriageIndexRoute = MarriageIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -311,7 +341,7 @@ export interface FileRoutesByFullPath {
   '/app': typeof AppRoute
   '/articles': typeof ArticlesRoute
   '/auth': typeof AuthRoute
-  '/coins': typeof CoinsRoute
+  '/coins': typeof CoinsRouteWithChildren
   '/delete-account': typeof DeleteAccountRoute
   '/marriage': typeof MarriageRouteWithChildren
   '/messages': typeof MessagesRoute
@@ -341,6 +371,11 @@ export interface FileRoutesByFullPath {
   '/admin/videos': typeof AdminVideosRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/native-callback': typeof AuthNativeCallbackRoute
+  '/coins/balance': typeof CoinsBalanceRoute
+  '/coins/earn': typeof CoinsEarnRoute
+  '/coins/free': typeof CoinsFreeRoute
+  '/coins/purchased': typeof CoinsPurchasedRoute
+  '/coins/spend': typeof CoinsSpendRoute
   '/marriage/edit': typeof MarriageEditRoute
   '/u/$id': typeof UIdRoute
   '/admin/': typeof AdminIndexRoute
@@ -360,7 +395,7 @@ export interface FileRoutesByTo {
   '/app': typeof AppRoute
   '/articles': typeof ArticlesRoute
   '/auth': typeof AuthRoute
-  '/coins': typeof CoinsRoute
+  '/coins': typeof CoinsRouteWithChildren
   '/delete-account': typeof DeleteAccountRoute
   '/messages': typeof MessagesRoute
   '/notifications': typeof NotificationsRoute
@@ -389,6 +424,11 @@ export interface FileRoutesByTo {
   '/admin/videos': typeof AdminVideosRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/native-callback': typeof AuthNativeCallbackRoute
+  '/coins/balance': typeof CoinsBalanceRoute
+  '/coins/earn': typeof CoinsEarnRoute
+  '/coins/free': typeof CoinsFreeRoute
+  '/coins/purchased': typeof CoinsPurchasedRoute
+  '/coins/spend': typeof CoinsSpendRoute
   '/marriage/edit': typeof MarriageEditRoute
   '/u/$id': typeof UIdRoute
   '/admin': typeof AdminIndexRoute
@@ -410,7 +450,7 @@ export interface FileRoutesById {
   '/app': typeof AppRoute
   '/articles': typeof ArticlesRoute
   '/auth': typeof AuthRoute
-  '/coins': typeof CoinsRoute
+  '/coins': typeof CoinsRouteWithChildren
   '/delete-account': typeof DeleteAccountRoute
   '/marriage': typeof MarriageRouteWithChildren
   '/messages': typeof MessagesRoute
@@ -440,6 +480,11 @@ export interface FileRoutesById {
   '/admin/videos': typeof AdminVideosRoute
   '/auth_/callback': typeof AuthCallbackRoute
   '/auth_/native-callback': typeof AuthNativeCallbackRoute
+  '/coins/balance': typeof CoinsBalanceRoute
+  '/coins/earn': typeof CoinsEarnRoute
+  '/coins/free': typeof CoinsFreeRoute
+  '/coins/purchased': typeof CoinsPurchasedRoute
+  '/coins/spend': typeof CoinsSpendRoute
   '/marriage/edit': typeof MarriageEditRoute
   '/u/$id': typeof UIdRoute
   '/admin/': typeof AdminIndexRoute
@@ -492,6 +537,11 @@ export interface FileRouteTypes {
     | '/admin/videos'
     | '/auth/callback'
     | '/auth/native-callback'
+    | '/coins/balance'
+    | '/coins/earn'
+    | '/coins/free'
+    | '/coins/purchased'
+    | '/coins/spend'
     | '/marriage/edit'
     | '/u/$id'
     | '/admin/'
@@ -540,6 +590,11 @@ export interface FileRouteTypes {
     | '/admin/videos'
     | '/auth/callback'
     | '/auth/native-callback'
+    | '/coins/balance'
+    | '/coins/earn'
+    | '/coins/free'
+    | '/coins/purchased'
+    | '/coins/spend'
     | '/marriage/edit'
     | '/u/$id'
     | '/admin'
@@ -590,6 +645,11 @@ export interface FileRouteTypes {
     | '/admin/videos'
     | '/auth_/callback'
     | '/auth_/native-callback'
+    | '/coins/balance'
+    | '/coins/earn'
+    | '/coins/free'
+    | '/coins/purchased'
+    | '/coins/spend'
     | '/marriage/edit'
     | '/u/$id'
     | '/admin/'
@@ -611,7 +671,7 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRoute
   ArticlesRoute: typeof ArticlesRoute
   AuthRoute: typeof AuthRoute
-  CoinsRoute: typeof CoinsRoute
+  CoinsRoute: typeof CoinsRouteWithChildren
   DeleteAccountRoute: typeof DeleteAccountRoute
   MarriageRoute: typeof MarriageRouteWithChildren
   MessagesRoute: typeof MessagesRoute
@@ -917,6 +977,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthNativeCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/coins/balance': {
+      id: '/coins/balance'
+      path: '/balance'
+      fullPath: '/coins/balance'
+      preLoaderRoute: typeof CoinsBalanceRouteImport
+      parentRoute: typeof CoinsRoute
+    }
+    '/coins/earn': {
+      id: '/coins/earn'
+      path: '/earn'
+      fullPath: '/coins/earn'
+      preLoaderRoute: typeof CoinsEarnRouteImport
+      parentRoute: typeof CoinsRoute
+    }
+    '/coins/free': {
+      id: '/coins/free'
+      path: '/free'
+      fullPath: '/coins/free'
+      preLoaderRoute: typeof CoinsFreeRouteImport
+      parentRoute: typeof CoinsRoute
+    }
+    '/coins/purchased': {
+      id: '/coins/purchased'
+      path: '/purchased'
+      fullPath: '/coins/purchased'
+      preLoaderRoute: typeof CoinsPurchasedRouteImport
+      parentRoute: typeof CoinsRoute
+    }
+    '/coins/spend': {
+      id: '/coins/spend'
+      path: '/spend'
+      fullPath: '/coins/spend'
+      preLoaderRoute: typeof CoinsSpendRouteImport
+      parentRoute: typeof CoinsRoute
+    }
     '/marriage/': {
       id: '/marriage/'
       path: '/'
@@ -1014,6 +1109,24 @@ const AdminRouteChildren: AdminRouteChildren = {
 
 const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
 
+interface CoinsRouteChildren {
+  CoinsBalanceRoute: typeof CoinsBalanceRoute
+  CoinsEarnRoute: typeof CoinsEarnRoute
+  CoinsFreeRoute: typeof CoinsFreeRoute
+  CoinsPurchasedRoute: typeof CoinsPurchasedRoute
+  CoinsSpendRoute: typeof CoinsSpendRoute
+}
+
+const CoinsRouteChildren: CoinsRouteChildren = {
+  CoinsBalanceRoute: CoinsBalanceRoute,
+  CoinsEarnRoute: CoinsEarnRoute,
+  CoinsFreeRoute: CoinsFreeRoute,
+  CoinsPurchasedRoute: CoinsPurchasedRoute,
+  CoinsSpendRoute: CoinsSpendRoute,
+}
+
+const CoinsRouteWithChildren = CoinsRoute._addFileChildren(CoinsRouteChildren)
+
 interface MarriageRouteChildren {
   MarriageEditRoute: typeof MarriageEditRoute
   MarriageIndexRoute: typeof MarriageIndexRoute
@@ -1038,7 +1151,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRoute,
   ArticlesRoute: ArticlesRoute,
   AuthRoute: AuthRoute,
-  CoinsRoute: CoinsRoute,
+  CoinsRoute: CoinsRouteWithChildren,
   DeleteAccountRoute: DeleteAccountRoute,
   MarriageRoute: MarriageRouteWithChildren,
   MessagesRoute: MessagesRoute,
