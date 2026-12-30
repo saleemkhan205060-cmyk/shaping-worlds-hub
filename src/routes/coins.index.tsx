@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { ArrowLeft, Coins, Crown, Loader2, Rocket, Gift, Star, History as HistoryIcon, ChevronRight, Info, UserPlus } from "lucide-react";
+import { ArrowLeft, Coins, Crown, Loader2, Rocket, Gift, Star, History as HistoryIcon, ChevronRight, Info, UserPlus, Award } from "lucide-react";
 import { toast } from "sonner";
 import walletCoinsArt from "@/assets/vip-wallet-coins.png.asset.json";
 import { useAuth } from "@/hooks/use-auth";
@@ -19,6 +19,7 @@ import {
   clearCoinPerksCache,
   fetchCoinHistory,
   fetchCoinOverview,
+  fetchCreatorRewardsOverview,
   type CoinHistoryRow,
   type CoinItem,
 } from "@/lib/coins-member";
@@ -132,6 +133,7 @@ function CoinsWalletPage() {
       ) : null}
 
       <WalletBalances total={data.balance} free={data.free_balance} purchased={data.purchased_balance} />
+      <CreatorRewardsCard userId={user.id} />
       <div className="wallet-actions">
         <Link to={"/coins/earn" as any} className="wallet-tile wallet-earn" aria-label="Open Earn Coins details"><img src="/coin-designs/gift-gold-art.svg" alt="" width="80" height="80" /><span><strong>Earn Coins</strong><small>Daily Rewards · Referrals</small></span><ChevronRight aria-hidden /></Link>
         <Link to={"/coins/spend" as any} className="wallet-tile wallet-spend" aria-label="Open Spend Coins details"><Star aria-hidden className="wallet-star" /><span><strong>Spend Coins</strong><small>Send Gifts & More</small></span><ChevronRight aria-hidden /></Link>
@@ -144,6 +146,35 @@ function CoinsWalletPage() {
 
 
     </Shell>
+  );
+}
+
+
+function CreatorRewardsCard({ userId }: { userId: string }) {
+  const rewards = useQuery({
+    queryKey: ["creator-rewards", "overview", userId],
+    queryFn: fetchCreatorRewardsOverview,
+    staleTime: 30_000,
+  });
+
+  return (
+    <section className="wallet-card rounded-3xl p-5 text-wallet-foreground" aria-label="Creator Rewards" data-testid="creator-rewards">
+      <div className="flex items-center gap-3">
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-wallet-positive/15 text-wallet-positive">
+          <Award aria-hidden className="h-6 w-6" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 className="font-bold">Creator Rewards</h2>
+          <p className="text-xs text-wallet-foreground/70">Rewards from gifts paid with Purchased Coins</p>
+        </div>
+        <strong className="shrink-0 text-lg" data-testid="creator-rewards-balance">
+          {rewards.isLoading ? "…" : rewards.error ? "—" : formatCoins(rewards.data?.balance ?? 0)}
+        </strong>
+      </div>
+      <p className="mt-3 text-xs text-wallet-foreground/60">
+        {rewards.error ? "Creator Rewards could not be loaded. Please refresh." : "Creator Rewards are points. Cash withdrawal is not available yet."}
+      </p>
+    </section>
   );
 }
 
