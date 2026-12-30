@@ -37,3 +37,46 @@ test("purchase remains hard-disabled in the browser/native integration", async (
   const source = await read("../src/lib/vip-coins-billing.ts");
   assert.ok(source.includes("Native and database purchase switches remain"));
 });
+
+
+test("purchase verifier rejects non-purchased states and mismatched product quantities", async () => {
+  const source = await read("../src/lib/vip-coins-purchase.functions.ts");
+  assert.ok(source.includes('purchaseStateContext?.purchaseState !== "PURCHASED"'));
+  assert.ok(source.includes("purchasedLines.length !== 1"));
+  assert.ok(source.includes("purchasedLines[0].productId !== data.productId"));
+  assert.ok(source.includes("(purchasedLines[0].productOfferDetails?.quantity ?? 1) !== 1"));
+});
+
+test("purchase credit is idempotent and refuses cross-account token reuse", async () => {
+  const sql = await read("../drizzle/migrations/0015_vip_coins_google_play_purchases.sql");
+  assert.ok(sql.includes("purchase_token_hash text NOT NULL UNIQUE"));
+  assert.ok(sql.includes("ON CONFLICT DO NOTHING"));
+  assert.ok(sql.includes("v_purchase.user_id IS DISTINCT FROM _user_id"));
+  assert.ok(sql.includes("v_purchase.product_id IS DISTINCT FROM _product_id"));
+});
+
+test("consume retry schema and database state are consistent", async () => {
+  const migration = await read("../drizzle/migrations/0016_vip_coins_consume_retry.sql");
+  const source = await read("../src/lib/vip-coins-purchase.functions.ts");
+  assert.ok(migration.includes("consumption_state text NOT NULL DEFAULT 'pending'"));
+  assert.ok(migration.includes("coin_play_mark_consumed"));
+  assert.ok(source.includes('.select("user_id, product_id, status, consumption_state")'));
+  assert.ok(source.includes('row.consumption_state === "consumed"'));
+  assert.ok(source.includes('consumptionPending: true'));
+});
+
+test("purchase credit remains disabled at every activation gate", async () => {
+  const native = await read("../android/app/src/main/java/app/lovable/vip_life/twa/VipCoinsBillingPlugin.java");
+  const browser = await read("../src/lib/vip-coins-billing.ts");
+  const migration = await read("../drizzle/migrations/0015_vip_coins_google_play_purchases.sql");
+  assert.ok(native.includes("PURCHASES_ENABLED = false"));
+  assert.ok(browser.includes("Native and database purchase switches remain"));
+  assert.ok(migration.includes("NOT v_settings.purchases_enabled"));
+});
+
+test("duplicate purchase migration number has been removed", async () => {
+  const { access } = await import("node:fs/promises");
+  await assert.rejects(
+    access(new URL("../drizzle/migrations/0015_vip_coins_play_purchase_ledger.sql", import.meta.url)),
+  );
+});
