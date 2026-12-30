@@ -172,7 +172,9 @@ function CreatorRewardsCard({ userId }: { userId: string }) {
         </strong>
       </div>
       <p className="mt-3 text-xs text-wallet-foreground/60">
-        {rewards.error ? "Creator Rewards could not be loaded. Please refresh." : "Creator Rewards are points. Cash withdrawal is not available yet."}
+        {rewards.error
+          ? "Creator Rewards could not be loaded. Please refresh."
+          : `Lifetime earned: ${formatCoins(rewards.data?.lifetime_earned ?? 0)} points · Cash withdrawal is not available yet.`}
       </p>
     </section>
   );
