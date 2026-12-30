@@ -110,3 +110,29 @@ describe("gift-send idempotency migration", () => {
     expect(debit).toBeGreaterThan(duplicateLookup);
   });
 });
+
+
+describe("Creator Rewards migration", () => {
+  const sql = readFileSync("drizzle/migrations/0022_creator_rewards_from_purchased_gifts.sql", "utf8");
+
+  it("records only the Purchased Coins portion as Creator Rewards", () => {
+    expect(sql).toContain("v_purchased_spent := GREATEST(v_purchased_before - v_purchased_after, 0)");
+    expect(sql).toContain("v_reward_amount := v_purchased_spent");
+    expect(sql).toContain("purchased_cost, creator_reward_amount");
+  });
+
+  it("keeps retries idempotent and checks duplicates before spending", () => {
+    const duplicateLookup = sql.indexOf("WHERE g.sender_id = v_uid AND g.request_id = _request_id");
+    const debit = sql.indexOf("private.coin_apply(v_uid, -v_item.cost");
+    expect(sql).toContain("pg_catalog.pg_advisory_xact_lock");
+    expect(duplicateLookup).toBeGreaterThan(-1);
+    expect(debit).toBeGreaterThan(duplicateLookup);
+    expect(sql).toContain("gift_id uuid NOT NULL UNIQUE");
+  });
+
+  it("does not enable cash withdrawal or a cash conversion rate", () => {
+    expect(sql).toContain("'cashout_enabled', false");
+    expect(sql).toContain("'cashout_status', 'not_available'");
+    expect(sql).not.toMatch(/exchange_rate|sar_per_reward|withdrawal_request/i);
+  });
+});
