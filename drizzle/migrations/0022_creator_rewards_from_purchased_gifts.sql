@@ -1,5 +1,15 @@
 -- Creator Rewards: only the Purchased Coins portion of a gift can earn points.
 -- Historical gifts receive zero rewards. No cash conversion or payout is enabled.
+--
+-- REVIEW COPY - not applied. This file lives outside drizzle/migrations on purpose;
+-- it becomes migration 0022 only when the owner approves applying it.
+--
+-- Deletion rules:
+--   * member -> reward wallet / reward history: ON DELETE CASCADE (owner, 30 Dec 2026:
+--     reward history is removed with the member's account, like the coin history).
+--   * gift -> reward history: ON DELETE SET NULL. A gift row disappears when its
+--     SENDER deletes their account; the recipient's reward entry must survive so
+--     the recipient's history still adds up to their reward balance.
 
 ALTER TABLE public.coin_gifts
   ADD COLUMN purchased_cost integer NOT NULL DEFAULT 0 CHECK (purchased_cost >= 0 AND purchased_cost <= cost),
@@ -20,7 +30,8 @@ CREATE TABLE public.creator_reward_wallets (
 CREATE TABLE public.creator_reward_transactions (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
-  gift_id uuid NOT NULL UNIQUE REFERENCES public.coin_gifts(id) ON DELETE CASCADE,
+  -- NULL only after the gift row was removed with its sender's account.
+  gift_id uuid UNIQUE REFERENCES public.coin_gifts(id) ON DELETE SET NULL,
   amount bigint NOT NULL CHECK (amount > 0),
   balance_after bigint NOT NULL CHECK (balance_after >= amount),
   reason text NOT NULL DEFAULT 'Gift received',
@@ -46,12 +57,26 @@ CREATE POLICY "Members read own Creator Reward history, admins read all"
 CREATE FUNCTION public.creator_reward_transactions_immutable()
 RETURNS trigger LANGUAGE plpgsql SET search_path = '' AS $$
 BEGIN
+  -- pg_trigger_depth() > 1 means the change comes from a foreign-key action,
+  -- never from a statement aimed at this table.
   IF TG_OP = 'DELETE' AND pg_trigger_depth() > 1 THEN
+    -- Only the cascade from deleting the member's account removes history.
     RETURN OLD;
+  END IF;
+  IF TG_OP = 'UPDATE' AND pg_trigger_depth() > 1
+     AND OLD.gift_id IS NOT NULL AND NEW.gift_id IS NULL
+     AND (NEW.id, NEW.user_id, NEW.amount, NEW.balance_after, NEW.reason, NEW.created_at)
+         IS NOT DISTINCT FROM
+         (OLD.id, OLD.user_id, OLD.amount, OLD.balance_after, OLD.reason, OLD.created_at) THEN
+    -- Only the gift link may be cleared, and only because the gift row was
+    -- removed with its sender's account. Every other column must be untouched.
+    RETURN NEW;
   END IF;
   RAISE EXCEPTION 'Creator Reward transactions cannot be changed or deleted'
     USING ERRCODE = 'check_violation';
 END $$;
+REVOKE ALL ON FUNCTION public.creator_reward_transactions_immutable()
+  FROM PUBLIC, anon, authenticated;
 CREATE TRIGGER creator_reward_transactions_immutable
   BEFORE UPDATE OR DELETE ON public.creator_reward_transactions
   FOR EACH ROW EXECUTE FUNCTION public.creator_reward_transactions_immutable();
@@ -107,7 +132,6 @@ DECLARE
   v_purchased_after bigint;
   v_purchased_spent bigint;
   v_reward_amount bigint;
-  v_reward_balance bigint;
 BEGIN
   IF v_uid IS NULL THEN
     RAISE EXCEPTION 'Sign in first' USING ERRCODE = 'insufficient_privilege';
@@ -189,17 +213,16 @@ BEGIN
   )
   RETURNING id INTO v_gift;
 
+  -- The recipient's reward balance is private to the recipient, so it is
+  -- never returned to the sender.
   IF v_reward_amount > 0 THEN
-    v_reward_balance := private.creator_reward_credit(_recipient, v_gift, v_reward_amount);
-  ELSE
-    v_reward_balance := NULL;
+    PERFORM private.creator_reward_credit(_recipient, v_gift, v_reward_amount);
   END IF;
 
   RETURN jsonb_build_object(
     'gift_id', v_gift,
     'balance', v_tx.balance_after,
     'creator_reward_amount', v_reward_amount,
-    'recipient_reward_balance', v_reward_balance,
     'duplicate', false
   );
 END $$;
