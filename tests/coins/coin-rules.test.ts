@@ -140,3 +140,16 @@ describe("Creator Rewards migration", () => {
     expect(sql).not.toMatch(/exchange_rate|sar_per_reward|withdrawal_request/i);
   });
 });
+
+
+describe("Creator Rewards migration registration", () => {
+  it("registers migration 0022 in the Drizzle journal", () => {
+    const journal = readFileSync("drizzle/migrations/meta/_journal.json", "utf8");
+    expect(journal).toContain('"tag": "0022_creator_rewards_from_purchased_gifts"');
+  });
+
+  it("documents that the registered migration still requires owner approval", () => {
+    const sql = readFileSync("drizzle/migrations/0022_creator_rewards_from_purchased_gifts.sql", "utf8");
+    expect(sql).toContain("Do not apply to production until the owner explicitly approves the migration.");
+  });
+});
