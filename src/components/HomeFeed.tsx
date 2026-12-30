@@ -890,17 +890,11 @@ export function HomeFeed() {
       `}</style>
        {/* Suggested People For You */}
       <div className="bg-[#005A35] rounded-2xl border border-[#19D66B] p-3 mt-2 mx-[-8px] shadow-sm">
-        <div className="flex items-center justify-between mb-3">
+        <div className="mb-3">
           <h2 className="text-sm font-bold text-white">
             Suggested People For You
           </h2>
-             <Link
-             to="/all-users"
-             className="inline-flex items-center gap-1 px-2 py-1 text-white text-sm font-bold hover:text-[#7CFF3B] transition-colors"            >
-            ALL
-          <ArrowRight className="h-5 w-5 text-white" />
-        </Link>
-         </div>
+        </div>
 
         {suggestedProfiles.length > 0 ? (
           <div
