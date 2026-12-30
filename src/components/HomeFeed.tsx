@@ -14,7 +14,7 @@ import {
   Plus,
   Check,
   ArrowRight,
-  CircleArrowRight,
+  UsersRound,
 } from "lucide-react";
 import { SearchContext, FullscreenContext } from "@/components/Layout";
 import { supabase } from "@/integrations/supabase/client";
@@ -951,7 +951,7 @@ export function HomeFeed() {
               className="shrink-0 w-[calc((100%-40px)/6)] min-w-[calc((100%-40px)/6)] snap-start flex flex-col items-center justify-center"
             >
               <span className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-[#19D66B] bg-[#003D25] text-[#7CFF3B] shadow-md">
-                <CircleArrowRight className="h-8 w-8" strokeWidth={2.5} />
+                <UsersRound className="h-8 w-8" strokeWidth={2.5} />
               </span>
             </Link>
           </div>
