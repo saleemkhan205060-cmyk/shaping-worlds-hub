@@ -232,8 +232,8 @@ function GeneralTab({ settings, totals }: { settings: Settings; totals: Totals }
         <Field label="Referral daily limit" hint="Maximum successful referral rewards per day.">
           <input
             type="number"
-            min={0}
-            max={100000}
+            min={1}
+            max={1000}
             step={1}
             value={referralLimit}
             onChange={(e) => setReferralLimit(e.target.value)}
