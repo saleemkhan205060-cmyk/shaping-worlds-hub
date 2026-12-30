@@ -14,6 +14,7 @@ import {
   Plus,
   Check,
   ArrowRight,
+  CircleArrowRight,
 } from "lucide-react";
 import { SearchContext, FullscreenContext } from "@/components/Layout";
 import { supabase } from "@/integrations/supabase/client";
@@ -906,7 +907,7 @@ export function HomeFeed() {
             ref={suggestedCarouselRef}
             className="flex gap-2 overflow-x-auto snap-x snap-mandatory scrollbar-hide"
           >
-            {suggestedProfiles.map((p) => {
+            {suggestedProfiles.slice(0, 5).map((p) => {
               const name = p.display_name || p.username || "VIP Member";
               const isFollowed = suggestedFollows.userId === user?.id && suggestedFollows.ids.has(p.id);
               const isBusy = suggestedFollowBusyIds.has(p.id);
@@ -960,6 +961,16 @@ export function HomeFeed() {
                 </div>
               );
             })}
+            <Link
+              to="/all-users"
+              aria-label="See all users"
+              title="See all users"
+              className="shrink-0 w-[calc((100%-40px)/6)] min-w-[calc((100%-40px)/6)] snap-start flex flex-col items-center justify-center"
+            >
+              <span className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-[#19D66B] bg-[#003D25] text-[#7CFF3B] shadow-md">
+                <CircleArrowRight className="h-8 w-8" strokeWidth={2.5} />
+              </span>
+            </Link>
           </div>
         ) : (
           <p className="text-xs text-white/70 text-center py-4">
