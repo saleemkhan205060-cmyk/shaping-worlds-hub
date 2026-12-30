@@ -889,7 +889,7 @@ export function HomeFeed() {
         }
       `}</style>
        {/* Suggested People For You */}
-      <div className="bg-[#005A35] rounded-2xl border border-[#19D66B] p-3 mt-2 mx-[-8px] shadow-sm">
+      <div className="bg-[#005A35] rounded-2xl border border-[#19D66B] p-2 mt-2 mx-[-8px] shadow-sm">
 
 
         {suggestedProfiles.length > 0 ? (
