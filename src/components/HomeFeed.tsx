@@ -14,6 +14,7 @@ import {
   Plus,
   Check,
   ArrowRight,
+  UsersRound,
 } from "lucide-react";
 import { SearchContext, FullscreenContext } from "@/components/Layout";
 import { supabase } from "@/integrations/supabase/client";
@@ -888,25 +889,15 @@ export function HomeFeed() {
         }
       `}</style>
        {/* Suggested People For You */}
-      <div className="bg-[#005A35] rounded-2xl border border-[#19D66B] p-3 mt-2 mx-[-8px] shadow-sm">
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="text-sm font-bold text-white">
-            Suggested People For You
-          </h2>
-             <Link
-             to="/all-users"
-             className="inline-flex items-center gap-1 px-2 py-1 text-white text-sm font-bold hover:text-[#7CFF3B] transition-colors"            >
-            ALL
-          <ArrowRight className="h-5 w-5 text-white" />
-        </Link>
-         </div>
+      <div className="bg-[#005A35] rounded-2xl border border-[#19D66B] p-2 mt-2 mx-[-8px] shadow-sm">
+
 
         {suggestedProfiles.length > 0 ? (
           <div
             ref={suggestedCarouselRef}
             className="flex gap-2 overflow-x-auto snap-x snap-mandatory scrollbar-hide"
           >
-            {suggestedProfiles.map((p) => {
+            {suggestedProfiles.slice(0, 5).map((p) => {
               const name = p.display_name || p.username || "VIP Member";
               const isFollowed = suggestedFollows.userId === user?.id && suggestedFollows.ids.has(p.id);
               const isBusy = suggestedFollowBusyIds.has(p.id);
@@ -950,16 +941,19 @@ export function HomeFeed() {
                     {name}
                   </Link>
 
-                  <Link
-                    to="/u/$id"
-                    params={{ id: p.id }}
-                    className="mt-1 sm:mt-0.5 inline-block max-w-full truncate text-[clamp(6px,1.75vw,8px)] leading-tight sm:leading-normal font-bold text-white bg-[#19D66B] rounded-full px-0.5 py-0.5 sm:px-1 sm:py-0 whitespace-nowrap"
-                  >
-                    View Profile
-                  </Link>
                 </div>
               );
             })}
+            <Link
+              to="/all-users"
+              aria-label="See all users"
+              title="See all users"
+              className="shrink-0 w-[calc((100%-40px)/6)] min-w-[calc((100%-40px)/6)] snap-start flex flex-col items-center justify-center"
+            >
+              <span className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-[#19D66B] bg-[#003D25] text-[#7CFF3B] shadow-md">
+                <UsersRound className="h-8 w-8" strokeWidth={2.5} />
+              </span>
+            </Link>
           </div>
         ) : (
           <p className="text-xs text-white/70 text-center py-4">
