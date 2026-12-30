@@ -44,6 +44,7 @@ export function SendGiftsCard({ userId, gifts, balance }: { userId: string; gift
       toast.success(`${input.gift.icon ? `${input.gift.icon} ` : ""}${input.gift.name} sent to ${input.friend.name}.`);
       close();
       void queryClient.invalidateQueries({ queryKey: ["coins"] });
+      void queryClient.invalidateQueries({ queryKey: ["creator-rewards"] });
     },
     onError: (error) => toast.error(error instanceof Error ? error.message : "The gift was not sent."),
   });
