@@ -63,6 +63,27 @@ export async function fetchCoinOverview(): Promise<CoinOverview> {
   return overview && overview.active ? overview : { active: false };
 }
 
+export type CreatorRewardsOverview = {
+  balance: number;
+  lifetime_earned: number;
+  cashout_enabled: false;
+  cashout_status: "not_available";
+};
+
+const creatorRewardsDb = supabase as unknown as SupabaseClient;
+
+export async function fetchCreatorRewardsOverview(): Promise<CreatorRewardsOverview> {
+  const { data, error } = await creatorRewardsDb.rpc("creator_rewards_member_overview");
+  if (error) fail(error);
+  const result = data as unknown as CreatorRewardsOverview | null;
+  return {
+    balance: Number(result?.balance ?? 0),
+    lifetime_earned: Number(result?.lifetime_earned ?? 0),
+    cashout_enabled: false,
+    cashout_status: "not_available",
+  };
+}
+
 export async function claimDailyCoins(): Promise<{ amount: number; balance: number }> {
   const { data, error } = await supabase.rpc("coin_claim_daily_login");
   if (error) fail(error);
