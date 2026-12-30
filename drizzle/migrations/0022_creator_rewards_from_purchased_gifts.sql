@@ -1,8 +1,8 @@
 -- Creator Rewards: only the Purchased Coins portion of a gift can earn points.
 -- Historical gifts receive zero rewards. No cash conversion or payout is enabled.
 --
--- REVIEW COPY - not applied. This file lives outside drizzle/migrations on purpose;
--- it becomes migration 0022 only when the owner approves applying it.
+-- REVIEW COPY - registered as migration 0022 in drizzle/migrations/meta/_journal.json.
+-- Do not apply to production until the owner explicitly approves the migration.
 --
 -- Deletion rules:
 --   * member -> reward wallet / reward history: ON DELETE CASCADE (owner, 30 Dec 2026:
