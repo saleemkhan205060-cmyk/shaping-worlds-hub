@@ -168,13 +168,13 @@ function CreatorRewardsCard({ userId }: { userId: string }) {
           <p className="text-xs text-wallet-foreground/70">Rewards from gifts paid with Purchased Coins</p>
         </div>
         <strong className="shrink-0 text-lg" data-testid="creator-rewards-balance">
-          {rewards.isLoading ? "…" : rewards.error ? "—" : formatCoins(rewards.data?.balance ?? 0)}
+          {rewards.isLoading ? "…" : rewards.error ? "—" : `${Number(rewards.data?.balance ?? 0).toLocaleString()} pts`}
         </strong>
       </div>
       <p className="mt-3 text-xs text-wallet-foreground/60">
         {rewards.error
           ? "Creator Rewards could not be loaded. Please refresh."
-          : `Lifetime earned: ${formatCoins(rewards.data?.lifetime_earned ?? 0)} points · Cash withdrawal is not available yet.`}
+          : `Lifetime earned: ${Number(rewards.data?.lifetime_earned ?? 0).toLocaleString()} points · Cash withdrawal is not available yet.`}
       </p>
     </section>
   );
