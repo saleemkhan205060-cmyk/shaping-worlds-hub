@@ -127,7 +127,11 @@ describe("Creator Rewards migration", () => {
     expect(sql).toContain("pg_catalog.pg_advisory_xact_lock");
     expect(duplicateLookup).toBeGreaterThan(-1);
     expect(debit).toBeGreaterThan(duplicateLookup);
-    expect(sql).toContain("gift_id uuid NOT NULL UNIQUE");
+    expect(sql).toContain("gift_id uuid UNIQUE REFERENCES public.coin_gifts(id) ON DELETE SET NULL");
+    expect(sql).toContain("user_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE");
+    expect(sql).toContain("OLD.gift_id IS NOT NULL AND NEW.gift_id IS NULL");
+    expect(sql).toContain("pg_trigger_depth() > 1");
+    expect(sql).not.toContain("recipient_reward_balance");
   });
 
   it("does not enable cash withdrawal or a cash conversion rate", () => {
