@@ -10,7 +10,7 @@ on:
       - "src/lib/vip-coins-billing.ts"
       - "src/lib/vip-coins-purchase.functions.ts"
       - "drizzle/migrations/001[2-9]_*.sql"
-      - "drizzle/migrations/002[0-7]_*.sql"
+      - "drizzle/migrations/002[0-9]_*.sql"
       - "supabase/migrations/**"
       - "scripts/test-vip-coins-migrations.sh"
       - "scripts/vip-coins-migration-smoke.sql"
