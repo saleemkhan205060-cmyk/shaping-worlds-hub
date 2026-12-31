@@ -16,6 +16,18 @@ type PlayPurchase = {
   obfuscatedExternalAccountId?: string;
 };
 
+async function encryptPurchaseToken(token: string): Promise<{ ciphertext: string; nonce: string; keyVersion: number }> {
+  const keyHex = process.env.VIP_PLAY_TOKEN_ENCRYPTION_KEY;
+  if (!keyHex || !/^[a-f0-9]{64}$/i.test(keyHex)) {
+    throw new Error("Secure Google Play consume retry is not configured");
+  }
+  const { createCipheriv, randomBytes } = await import("node:crypto");
+  const nonce = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", Buffer.from(keyHex, "hex"), nonce);
+  const encrypted = Buffer.concat([cipher.update(token, "utf8"), cipher.final(), cipher.getAuthTag()]);
+  return { ciphertext: encrypted.toString("hex"), nonce: nonce.toString("hex"), keyVersion: 1 };
+}
+
 function base64url(value: string | Buffer) {
   return Buffer.from(value).toString("base64url");
 }
@@ -136,6 +148,25 @@ export const verifyVipCoinPlayPurchase = createServerFn({ method: "POST" })
       } as never,
     );
     if (creditError) throw new Error("Purchase verified but coin credit was not completed; contact support before retrying");
+
+    // Persist an encrypted token for the scheduled worker. The plaintext token
+    // is never written to the database or logs.
+    try {
+      const encrypted = await encryptPurchaseToken(data.purchaseToken);
+      const { error: tokenStoreError } = await supabaseAdmin.from("coin_play_purchases")
+        .update({
+          purchase_token_ciphertext: encrypted.ciphertext,
+          purchase_token_nonce: encrypted.nonce,
+          purchase_token_key_version: encrypted.keyVersion,
+        })
+        .eq("purchase_token_hash", tokenHash)
+        .eq("user_id", context.userId)
+        .eq("status", "credited");
+      if (tokenStoreError) throw new Error("Encrypted purchase token could not be stored");
+    } catch {
+      // Credit is already idempotently recorded; client retry remains available.
+      return { ...(credited as Record<string, unknown>), consumptionPending: true, automaticRetryConfigured: false };
+    }
 
     // Consume only after the database confirms the idempotent credit operation.
     // A failed consume is retryable and must not trigger another wallet credit.
