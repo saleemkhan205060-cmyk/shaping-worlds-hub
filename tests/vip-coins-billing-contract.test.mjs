@@ -143,3 +143,27 @@ test("refund confirmation requires an admin and Google's voided-purchase API", a
   assert.ok(source.includes("item.productId === event.product_id"));
   assert.ok(source.includes("coin_play_apply_confirmed_refund"));
 });
+
+
+test("refund review queue is admin-only and never exposes purchase token material", async () => {
+  const source = await read("../src/lib/vip-coins-purchase.functions.ts");
+  const start = source.indexOf("export const listVipCoinRefundReviews");
+  assert.ok(start >= 0);
+  const action = source.slice(start);
+  assert.ok(action.includes("assertCoinAdmin(context.supabase, context.userId)"));
+  assert.ok(action.includes('notification_kind", "voided_purchase"'));
+  assert.ok(action.includes('processing_state", "review_required"'));
+  assert.ok(action.includes("purchase_token_hash"));
+  assert.ok(!action.includes("purchase_token_ciphertext"));
+  assert.ok(!action.includes("purchase_token_nonce"));
+  assert.ok(!action.includes("purchase_token_key_version"));
+});
+
+test("admin coins screen exposes a guarded Play Refunds review tab", async () => {
+  const route = await read("../src/routes/admin.coins.tsx");
+  assert.ok(route.includes('{ id: "refunds", label: "Play Refunds" }'));
+  assert.ok(route.includes("<RefundReviewsTab />"));
+  assert.ok(route.includes("Verify with Google Play"));
+  assert.ok(route.includes("confirmVipCoinPlayRefund"));
+  assert.ok(route.includes("ConfirmDialog"));
+});
