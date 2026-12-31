@@ -65,7 +65,7 @@ test("RTDN refund notifications never directly debit coin wallets", async () => 
 
 test("migration 0027 adds an immutable, idempotent refund reversal ledger", async () => {
   const journal = JSON.parse(await read("../drizzle/migrations/meta/_journal.json"));
-  assert.equal(journal.entries.at(-1).tag, "0027_vip_coins_refund_reversal_ledger");
+  assert.equal(journal.entries.find((entry) => entry.tag === "0027_vip_coins_refund_reversal_ledger")?.idx, 27);
   const migration = await read("../drizzle/migrations/0027_vip_coins_refund_reversal_ledger.sql");
   assert.ok(migration.includes("coin_play_refund_reversals"));
   assert.ok(migration.includes("purchase_id uuid NOT NULL UNIQUE"));
