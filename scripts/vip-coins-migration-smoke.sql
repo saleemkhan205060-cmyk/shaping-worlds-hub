@@ -40,17 +40,21 @@ BEGIN
     RAISE EXCEPTION 'Refund reversal RPC must not be executable by anon/authenticated';
   END IF;
 
-  IF EXISTS (
-    SELECT 1
-    FROM pg_constraint c
-    JOIN pg_class t ON t.oid = c.conrelid
-    JOIN pg_namespace n ON n.oid = t.relnamespace
-    WHERE n.nspname = 'public'
-      AND t.relname = 'coin_play_refund_reversals'
-      AND c.contype = 'f'
-      AND c.confdeltype <> 'r'
+  IF (
+    SELECT count(*) FROM pg_constraint c
+    WHERE c.conrelid = 'public.coin_play_refund_reversals'::regclass
+      AND c.contype = 'f' AND c.confdeltype = 'n'
+  ) <> 3 THEN
+    RAISE EXCEPTION 'Refund reversal member/purchase/transaction links must use ON DELETE SET NULL';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint c
+    WHERE c.conrelid = 'public.coin_profile_design_ownership'::regclass
+      AND c.conname = 'coin_profile_design_ownership_transaction_id_fkey'
+      AND c.contype = 'f' AND c.confdeltype = 'c'
   ) THEN
-    RAISE EXCEPTION 'Refund reversal foreign keys must use ON DELETE RESTRICT';
+    RAISE EXCEPTION 'Profile design ownership transaction link must use ON DELETE CASCADE';
   END IF;
 
   SELECT pg_get_functiondef(p.oid) INTO v_function_def
