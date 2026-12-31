@@ -1,10 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
-import { ArrowLeft, Coins, Crown, Loader2, Rocket, Gift, Star, History as HistoryIcon, ChevronRight, Info, UserPlus } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, Coins, Crown, Loader2, Rocket, Gift, Star, History as HistoryIcon, ChevronRight, Info, UserPlus, Award } from "lucide-react";
 import { toast } from "sonner";
 import walletCoinsArt from "@/assets/vip-wallet-coins.png.asset.json";
 import { useAuth } from "@/hooks/use-auth";
+import { recoverVipCoinPlayPurchases } from "@/lib/vip-coins-billing";
 import { ProfileDesignShop } from "@/components/coins/ProfileCoinPerks";
 import {
   canAfford,
@@ -19,6 +20,7 @@ import {
   clearCoinPerksCache,
   fetchCoinHistory,
   fetchCoinOverview,
+  fetchCreatorRewardsOverview,
   type CoinHistoryRow,
   type CoinItem,
 } from "@/lib/coins-member";
@@ -65,6 +67,23 @@ function CoinsWalletPage() {
   const { user, loading } = useAuth();
   const [openSection, setOpenSection] = useState<"spend" | "designs" | null>(null);
   const queryClient = useQueryClient();
+
+  // Re-check Google Play owned purchases after app restart; server remains authoritative.
+  const recoveryUser = useRef<string | null>(null);
+  useEffect(() => {
+    if (!user?.id || recoveryUser.current === user.id) return;
+    recoveryUser.current = user.id;
+    void recoverVipCoinPlayPurchases()
+      .then((count) => {
+        if (count > 0) {
+          clearCoinPerksCache();
+          return queryClient.invalidateQueries({ queryKey: ["coins"] });
+        }
+      })
+      .catch(() => {
+        // Recovery is best-effort; verification and credit remain server-authoritative.
+      });
+  }, [user?.id, queryClient]);
   const overview = useQuery({
     queryKey: ["coins", "overview", user?.id ?? null],
     queryFn: fetchCoinOverview,
@@ -132,6 +151,7 @@ function CoinsWalletPage() {
       ) : null}
 
       <WalletBalances total={data.balance} free={data.free_balance} purchased={data.purchased_balance} />
+      <CreatorRewardsCard userId={user.id} />
       <div className="wallet-actions">
         <Link to={"/coins/earn" as any} className="wallet-tile wallet-earn" aria-label="Open Earn Coins details"><img src="/coin-designs/gift-gold-art.svg" alt="" width="80" height="80" /><span><strong>Earn Coins</strong><small>Daily Rewards · Referrals</small></span><ChevronRight aria-hidden /></Link>
         <Link to={"/coins/spend" as any} className="wallet-tile wallet-spend" aria-label="Open Spend Coins details"><Star aria-hidden className="wallet-star" /><span><strong>Spend Coins</strong><small>Send Gifts & More</small></span><ChevronRight aria-hidden /></Link>
@@ -144,6 +164,37 @@ function CoinsWalletPage() {
 
 
     </Shell>
+  );
+}
+
+
+function CreatorRewardsCard({ userId }: { userId: string }) {
+  const rewards = useQuery({
+    queryKey: ["creator-rewards", "overview", userId],
+    queryFn: fetchCreatorRewardsOverview,
+    staleTime: 30_000,
+  });
+
+  return (
+    <section className="wallet-card rounded-3xl p-5 text-wallet-foreground" aria-label="Creator Rewards" data-testid="creator-rewards">
+      <div className="flex items-center gap-3">
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-wallet-positive/15 text-wallet-positive">
+          <Award aria-hidden className="h-6 w-6" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 className="font-bold">Creator Rewards</h2>
+          <p className="text-xs text-wallet-foreground/70">Rewards from gifts paid with Purchased Coins</p>
+        </div>
+        <strong className="shrink-0 text-lg" data-testid="creator-rewards-balance">
+          {rewards.isLoading ? "…" : rewards.error ? "—" : `${Number(rewards.data?.balance ?? 0).toLocaleString()} pts`}
+        </strong>
+      </div>
+      <p className="mt-3 text-xs text-wallet-foreground/60">
+        {rewards.error
+          ? "Creator Rewards could not be loaded. Please refresh."
+          : `Lifetime earned: ${Number(rewards.data?.lifetime_earned ?? 0).toLocaleString()} points · Cash withdrawal is not available yet.`}
+      </p>
+    </section>
   );
 }
 
