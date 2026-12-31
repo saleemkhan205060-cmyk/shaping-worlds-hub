@@ -68,6 +68,10 @@ async function normalizeCatastrophicSsrResponse(response: Response): Promise<Res
 
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
+    if (new URL(request.url).pathname === "/api/google-play/rtdn") {
+      const { handleGooglePlayRtdn } = await import("./lib/google-play-rtdn");
+      return handleGooglePlayRtdn(request, env as Parameters<typeof handleGooglePlayRtdn>[1]);
+    }
     try {
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
