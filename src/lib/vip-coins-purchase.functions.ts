@@ -1,5 +1,4 @@
 import { createServerFn } from "@tanstack/react-start";
-import { createHash, createSign } from "node:crypto";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
@@ -22,6 +21,7 @@ function base64url(value: string | Buffer) {
 }
 
 async function getGoogleAccessToken(account: ServiceAccount): Promise<string> {
+  const { createSign } = await import("node:crypto");
   const now = Math.floor(Date.now() / 1000);
   const header = base64url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
   const claim = base64url(JSON.stringify({
@@ -60,6 +60,7 @@ export const verifyVipCoinPlayPurchase = createServerFn({ method: "POST" })
   .inputValidator((input) => inputSchema.parse(input))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { createHash } = await import("node:crypto");
 
     const { data: settings, error: settingsError } = await supabaseAdmin
       .from("coin_settings").select("enabled, purchases_enabled").eq("id", 1).single();
@@ -189,6 +190,7 @@ export const retryVipCoinPlayConsumption = createServerFn({ method: "POST" })
   .inputValidator((input) => consumeRetrySchema.parse(input))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { createHash } = await import("node:crypto");
     const tokenHash = createHash("sha256").update(data.purchaseToken).digest("hex");
     const { data: row, error: rowError } = await supabaseAdmin
       .from("coin_play_purchases")
