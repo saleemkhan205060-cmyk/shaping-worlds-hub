@@ -1151,6 +1151,9 @@ function RefundReviewsTab() {
             </div>
             <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800 dark:bg-amber-950 dark:text-amber-200">Manual review</span>
           </div>
+          {review.notification_type === 2 ? (
+            <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-950 dark:text-amber-200">Quantity-based partial refund detected. Automatic full-coin reversal is disabled; review the remaining product quantity and Creator Rewards impact manually.</p>
+          ) : null}
           {review.purchase ? (
             <div className="grid gap-2 text-sm sm:grid-cols-2">
               <div><span className="text-slate-500">Member ID</span><div className="break-all font-mono text-xs">{review.purchase.user_id}</div></div>
@@ -1164,10 +1167,10 @@ function RefundReviewsTab() {
           <div className="flex justify-end">
             <button
               className={btn}
-              disabled={!review.purchase || review.purchase.status !== "credited" || mutation.isPending}
+              disabled={!review.purchase || review.purchase.status !== "credited" || review.notification_type === 2 || mutation.isPending}
               onClick={() => setSelected(review)}
             >
-              Verify with Google Play
+              {review.notification_type === 2 ? "Manual review required" : "Verify with Google Play"}
             </button>
           </div>
         </Card>
