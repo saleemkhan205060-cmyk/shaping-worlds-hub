@@ -304,6 +304,7 @@ export const confirmVipCoinPlayRefund = createServerFn({ method: "POST" })
       .maybeSingle();
     if (eventError || !event ||
         event.notification_kind !== "voided_purchase" ||
+        event.processing_state !== "review_required" ||
         !event.purchase_token_hash || !event.product_id) {
       throw new Error("No matching Google Play voided-purchase review is available");
     }
