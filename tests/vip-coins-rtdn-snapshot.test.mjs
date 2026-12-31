@@ -4,7 +4,7 @@ import { readFile, access } from "node:fs/promises";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
-test("Drizzle journal and snapshot chain cover migrations 0023-0027", async () => {
+test("Drizzle journal and snapshot chain cover migrations 0023-0029", async () => {
   const journal = JSON.parse(await read("../drizzle/migrations/meta/_journal.json"));
   const entries = journal.entries.filter((entry) => entry.idx >= 23);
   assert.deepEqual(entries.map((entry) => entry.tag), [
@@ -13,9 +13,11 @@ test("Drizzle journal and snapshot chain cover migrations 0023-0027", async () =
     "0025_vip_coins_encrypted_consume_retry",
     "0026_vip_coins_google_play_rtdn_intake",
     "0027_vip_coins_refund_reversal_ledger",
+    "0028_refund_reversal_account_deletion",
+    "0029_profile_design_account_deletion",
   ]);
   let previous = "c7d9e4b2-2b8e-4a71-9f3c-2a6d8b5e1f44";
-  for (const index of [23, 24, 25, 26, 27]) {
+  for (const index of [23, 24, 25, 26, 27, 28, 29]) {
     const snapshot = JSON.parse(await read(`../drizzle/migrations/meta/00${index}_snapshot.json`));
     assert.equal(snapshot.version, "7");
     assert.equal(snapshot.dialect, "postgresql");
@@ -34,7 +36,7 @@ test("Drizzle journal and snapshot chain cover migrations 0023-0027", async () =
 test("Drizzle schema remains intentionally blank; snapshots accurately reflect that convention", async () => {
   const schema = (await read("../drizzle/schema.ts")).trim();
   assert.match(schema, /intentionally left blank/);
-  for (const index of [23, 24, 25, 26]) {
+  for (const index of [23, 24, 25, 26, 27, 28, 29]) {
     const snapshot = JSON.parse(await read(`../drizzle/migrations/meta/00${index}_snapshot.json`));
     assert.deepEqual(snapshot.tables, {});
     assert.deepEqual(snapshot.enums, {});
@@ -87,4 +89,17 @@ test("refund reversal migration is chained after the RTDN intake snapshot", asyn
   assert.equal(snapshot.dialect, "postgresql");
   assert.equal(snapshot.prevId, "c7d9e4b2-2b8e-4a71-9f3c-2a6d8b5e1f48");
   assert.deepEqual(snapshot.tables, {});
+});
+
+test("account-deletion migrations preserve reversal facts and remove profile-design ownership safely", async () => {
+  const refund = await read("../drizzle/migrations/0028_refund_reversal_account_deletion.sql");
+  assert.ok(refund.includes("ON DELETE SET NULL"));
+  assert.ok(refund.includes("pg_trigger_depth() > 1"));
+  assert.ok(refund.includes("NEW.coins_due"));
+  assert.ok(refund.includes("coin_play_refund_reversals_insert_guard"));
+  assert.ok(refund.includes("Could not find the original refund reversal transaction consistency CHECK"));
+
+  const designs = await read("../drizzle/migrations/0029_profile_design_account_deletion.sql");
+  assert.ok(designs.includes("coin_profile_design_ownership_transaction_id_fkey"));
+  assert.ok(designs.includes("ON DELETE CASCADE"));
 });
