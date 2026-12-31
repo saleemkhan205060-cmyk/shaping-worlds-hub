@@ -225,3 +225,23 @@ test("encrypted purchase-token fields must be either all null or a complete vali
   assert.ok(sql.includes("purchase_token_key_version IS NOT NULL"));
   assert.ok(sql.includes("purchase_token_key_version > 0"));
 });
+
+
+test("consume retry worker rotates failed rows behind untouched pending purchases", async () => {
+  const worker = await read("../src/lib/vip-coins-consume-worker.ts");
+  assert.ok(worker.includes('.order("updated_at", { ascending: true })'));
+  assert.ok(worker.includes('.order("purchase_token_hash", { ascending: true })'));
+  assert.ok(worker.includes("if (!markedConsumed)"));
+  assert.ok(worker.includes("Date.now() + index * 1000"));
+  assert.ok(worker.includes('.eq("consumption_state", "pending")'));
+});
+
+test("refund reversal audit rows cannot be removed through cascading foreign keys", async () => {
+  const sql = await read("../drizzle/migrations/0027_vip_coins_refund_reversal_ledger.sql");
+  assert.ok(sql.includes("REFERENCES public.coin_play_purchases(id) ON DELETE RESTRICT"));
+  assert.ok(sql.includes("REFERENCES public.profiles(id) ON DELETE RESTRICT"));
+  assert.ok(sql.includes("REFERENCES public.coin_transactions(id) ON DELETE RESTRICT"));
+  assert.ok(!sql.includes("ON DELETE CASCADE"));
+  assert.ok(!sql.includes("pg_trigger_depth()"));
+  assert.ok(sql.includes("RAISE EXCEPTION 'Google Play refund reversal records cannot be changed or deleted'"));
+});
