@@ -10,7 +10,10 @@ ALTER TABLE public.coin_play_purchases
   CHECK (
     (purchase_token_ciphertext IS NULL AND purchase_token_nonce IS NULL AND purchase_token_key_version IS NULL)
     OR
-    (purchase_token_ciphertext ~ '^[a-f0-9]+$'
+    (purchase_token_ciphertext IS NOT NULL
+      AND purchase_token_nonce IS NOT NULL
+      AND purchase_token_key_version IS NOT NULL
+      AND purchase_token_ciphertext ~ '^[a-f0-9]+$'
       AND purchase_token_nonce ~ '^[a-f0-9]{24}$'
       AND purchase_token_key_version > 0)
   );
