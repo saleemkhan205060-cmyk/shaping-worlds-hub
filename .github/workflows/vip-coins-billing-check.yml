@@ -13,6 +13,7 @@ on:
       - "drizzle/migrations/0024_vip_coins_consume_retry.sql"
       - "drizzle/migrations/0025_vip_coins_encrypted_consume_retry.sql"
       - "drizzle/migrations/0026_vip_coins_google_play_rtdn_intake.sql"
+      - "drizzle/migrations/0027_vip_coins_refund_reversal_ledger.sql"
       - "drizzle/migrations/meta/**"
       - "tests/vip-coins-rtdn-snapshot.test.mjs"
       - "src/lib/google-play-rtdn.ts"
