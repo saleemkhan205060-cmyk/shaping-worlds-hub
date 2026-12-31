@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { assertCoinAdmin } from "@/lib/coins.server";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 const inputSchema = z.object({
   purchaseToken: z.string().min(20).max(4096),
@@ -73,6 +74,7 @@ export const verifyVipCoinPlayPurchase = createServerFn({ method: "POST" })
   .inputValidator((input) => inputSchema.parse(input))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const billingDb = supabaseAdmin as unknown as SupabaseClient;
     const { createHash } = await import("node:crypto");
 
     const { data: settings, error: settingsError } = await supabaseAdmin
@@ -154,7 +156,7 @@ export const verifyVipCoinPlayPurchase = createServerFn({ method: "POST" })
     // is never written to the database or logs.
     try {
       const encrypted = await encryptPurchaseToken(data.purchaseToken);
-      const { error: tokenStoreError } = await supabaseAdmin.from("coin_play_purchases")
+      const { error: tokenStoreError } = await billingDb.from("coin_play_purchases")
         .update({
           purchase_token_ciphertext: encrypted.ciphertext,
           purchase_token_nonce: encrypted.nonce,
@@ -222,6 +224,7 @@ export const retryVipCoinPlayConsumption = createServerFn({ method: "POST" })
   .inputValidator((input) => consumeRetrySchema.parse(input))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const billingDb = supabaseAdmin as unknown as SupabaseClient;
     const { createHash } = await import("node:crypto");
     const tokenHash = createHash("sha256").update(data.purchaseToken).digest("hex");
     const { data: row, error: rowError } = await supabaseAdmin
@@ -290,6 +293,7 @@ export const confirmVipCoinPlayRefund = createServerFn({ method: "POST" })
   .inputValidator((input) => confirmRefundSchema.parse(input))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const billingDb = supabaseAdmin as unknown as SupabaseClient;
     const { createDecipheriv } = await import("node:crypto");
     await assertCoinAdmin(context.supabase, context.userId);
 
@@ -364,7 +368,7 @@ export const confirmVipCoinPlayRefund = createServerFn({ method: "POST" })
       throw new Error("Google Play has not confirmed this purchase as voided");
     }
 
-    const { data: reversal, error: reversalError } = await supabaseAdmin.rpc(
+    const { data: reversal, error: reversalError } = await billingDb.rpc(
       "coin_play_apply_confirmed_refund" as never,
       {
         _purchase_token_hash: event.purchase_token_hash,
