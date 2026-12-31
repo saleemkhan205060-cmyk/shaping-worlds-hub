@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, CalendarCheck, Coins, Copy, Crown, Loader2, Rocket, UserPlus, UserRoundCheck } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/use-auth";
@@ -82,6 +82,20 @@ function CoinsWalletPage() {
     clearCoinPerksCache();
     return queryClient.invalidateQueries({ queryKey: ["coins"] });
   };
+
+  const recoveryUser = useRef<string | null>(null);
+  useEffect(() => {
+    if (!user?.id || recoveryUser.current === user.id) return;
+    recoveryUser.current = user.id;
+    void recoverVipCoinPlayPurchases()
+      .then((count) => {
+        if (count > 0) return refresh();
+      })
+      .catch(() => {
+        // Recovery is best-effort while Play purchase activation is staged.
+        // The server remains the only authority for verification and coin credit.
+      });
+  }, [user?.id]);
 
   const daily = useMutation({
     mutationFn: claimDailyCoins,
