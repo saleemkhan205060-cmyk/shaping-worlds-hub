@@ -1,10 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Coins, Crown, Loader2, Rocket, Gift, Star, History as HistoryIcon, ChevronRight, Info, UserPlus, Award } from "lucide-react";
 import { toast } from "sonner";
 import walletCoinsArt from "@/assets/vip-wallet-coins.png.asset.json";
 import { useAuth } from "@/hooks/use-auth";
+import { recoverVipCoinPlayPurchases } from "@/lib/vip-coins-billing";
 import { ProfileDesignShop } from "@/components/coins/ProfileCoinPerks";
 import {
   canAfford,
@@ -66,6 +67,23 @@ function CoinsWalletPage() {
   const { user, loading } = useAuth();
   const [openSection, setOpenSection] = useState<"spend" | "designs" | null>(null);
   const queryClient = useQueryClient();
+
+  // Re-check Google Play owned purchases after app restart; server remains authoritative.
+  const recoveryUser = useRef<string | null>(null);
+  useEffect(() => {
+    if (!user?.id || recoveryUser.current === user.id) return;
+    recoveryUser.current = user.id;
+    void recoverVipCoinPlayPurchases()
+      .then((count) => {
+        if (count > 0) {
+          clearCoinPerksCache();
+          return queryClient.invalidateQueries({ queryKey: ["coins"] });
+        }
+      })
+      .catch(() => {
+        // Recovery is best-effort; verification and credit remain server-authoritative.
+      });
+  }, [user?.id, queryClient]);
   const overview = useQuery({
     queryKey: ["coins", "overview", user?.id ?? null],
     queryFn: fetchCoinOverview,
