@@ -12,6 +12,11 @@ on:
       - "drizzle/migrations/0023_vip_coins_google_play_purchases.sql"
       - "drizzle/migrations/0024_vip_coins_consume_retry.sql"
       - "drizzle/migrations/0025_vip_coins_encrypted_consume_retry.sql"
+      - "drizzle/migrations/0026_vip_coins_google_play_rtdn_intake.sql"
+      - "drizzle/migrations/meta/**"
+      - "tests/vip-coins-rtdn-snapshot.test.mjs"
+      - "src/lib/google-play-rtdn.ts"
+      - "src/server.ts"
       - "src/lib/vip-coins-consume-worker.ts"
       - "tests/vip-coins-billing-contract.test.mjs"
       - ".github/workflows/vip-coins-billing-check.yml"
@@ -32,8 +37,8 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - name: Run billing safety contract tests
-        run: node --test tests/vip-coins-billing-contract.test.mjs
+      - name: Run billing and RTDN safety tests
+        run: node --test tests/vip-coins-billing-contract.test.mjs tests/vip-coins-rtdn-snapshot.test.mjs
       - name: Install dependencies
         run: npm install --legacy-peer-deps --no-audit --no-fund
       - name: Build web bundle
