@@ -305,6 +305,7 @@ export const confirmVipCoinPlayRefund = createServerFn({ method: "POST" })
     if (eventError || !event ||
         event.notification_kind !== "voided_purchase" ||
         event.processing_state !== "review_required" ||
+        event.notification_type === 2 ||
         !event.purchase_token_hash || !event.product_id) {
       throw new Error("No matching Google Play voided-purchase review is available");
     }
@@ -355,13 +356,14 @@ export const confirmVipCoinPlayRefund = createServerFn({ method: "POST" })
       `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${encodeURIComponent(packageName)}/purchases/voidedpurchases`,
     );
     voidedUrl.searchParams.set("maxResults", "1000");
+    voidedUrl.searchParams.set("includeQuantityBasedPartialRefund", "true");
     const purchasedAt = new Date(purchase.purchased_at).getTime();
     if (Number.isFinite(purchasedAt) && purchasedAt > 0) {
       voidedUrl.searchParams.set("startTime", String(Math.max(0, purchasedAt - 86_400_000)));
     }
     voidedUrl.searchParams.set("endTime", String(Date.now()));
     type VoidedPurchasePage = {
-      voidedPurchases?: Array<{ purchaseToken?: string; productId?: string; orderId?: string }>;
+      voidedPurchases?: Array<{ purchaseToken?: string; productId?: string; orderId?: string; voidedQuantity?: number }>;
       tokenPagination?: { nextPageToken?: string };
     };
     let verifiedVoid = false;
@@ -376,6 +378,7 @@ export const confirmVipCoinPlayRefund = createServerFn({ method: "POST" })
       verifiedVoid = (voidedPayload.voidedPurchases ?? []).some((item) =>
         item.purchaseToken === token &&
         item.productId === event.product_id &&
+        item.voidedQuantity == null &&
         (!purchase.order_id || !item.orderId || item.orderId === purchase.order_id)
       );
       const nextPageToken = voidedPayload.tokenPagination?.nextPageToken;
@@ -383,7 +386,7 @@ export const confirmVipCoinPlayRefund = createServerFn({ method: "POST" })
       else break;
     }
     if (!verifiedVoid) {
-      throw new Error("Google Play has not confirmed this purchase as voided");
+      throw new Error("Google Play has not confirmed a full void. Partial quantity refunds require manual review.");
     }
 
     const { data: reversal, error: reversalError } = await billingDb.rpc(
@@ -423,7 +426,7 @@ export const listVipCoinRefundReviews = createServerFn({ method: "GET" })
     const billingDb = supabaseAdmin as unknown as SupabaseClient;
     const { data: events, error: eventsError } = await billingDb
       .from("coin_play_rtdn_events")
-      .select("pubsub_message_id, product_id, event_time_millis, received_at, purchase_token_hash")
+      .select("pubsub_message_id, product_id, notification_type, event_time_millis, received_at, purchase_token_hash")
       .eq("notification_kind", "voided_purchase")
       .eq("processing_state", "review_required")
       .order("received_at", { ascending: false })
@@ -444,6 +447,7 @@ export const listVipCoinRefundReviews = createServerFn({ method: "GET" })
       return {
         pubsub_message_id: event.pubsub_message_id,
         product_id: event.product_id,
+        notification_type: event.notification_type,
         event_time_millis: event.event_time_millis,
         received_at: event.received_at,
         purchase: purchase ? {
