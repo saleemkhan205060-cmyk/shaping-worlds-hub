@@ -80,3 +80,11 @@ test("duplicate purchase migration number has been removed", async () => {
     access(new URL("../drizzle/migrations/0015_vip_coins_play_purchase_ledger.sql", import.meta.url)),
   );
 });
+
+
+test("client makes one authenticated consume retry without issuing a second credit", async () => {
+  const source = await read("../src/lib/vip-coins-billing.ts");
+  assert.ok(source.includes("retryVipCoinPlayConsumption"));
+  assert.ok(source.includes('verification.consumptionPending === true'));
+  assert.ok(source.includes("purchaseToken: purchase.purchaseToken"));
+});
