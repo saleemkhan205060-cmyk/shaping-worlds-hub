@@ -58,7 +58,7 @@ Replace `PUBSUB_PUSH_SERVICE_ACCOUNT_EMAIL` with the dedicated service account e
 
 Migrations 0023–0027 are staged in this branch. Before any production migration:
 - Apply the complete ordered migration chain to a disposable Supabase project matching the production schema.
-- Confirm all prerequisites exist, especially the Creator Rewards gift ledger and the `purchased_cost` column.
+- Confirm all prerequisites exist, including the existing `coin_gifts` sender ledger. Because that table does not split free-funded and purchased-funded gifts, any prior gift by the refunded buyer is conservatively flagged for Creator Rewards manual review.
 - Verify that purchase activation remains false.
 - Test duplicate purchase tokens, account mismatch, purchase credit idempotency, consume retry, RTDN duplicate delivery, full refund reversal, partial spent-coin deficit, duplicate refund event, and non-admin rejection.
 - Verify the reversal only debits `purchased_balance`; `free_balance` is unchanged.
