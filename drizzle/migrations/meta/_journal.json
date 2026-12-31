@@ -197,6 +197,20 @@
       "when": 1798739040000,
       "tag": "0027_vip_coins_refund_reversal_ledger",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1798739100000,
+      "tag": "0028_refund_reversal_account_deletion",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1798739160000,
+      "tag": "0029_profile_design_account_deletion",
+      "breakpoints": true
     }
   ]
 }
