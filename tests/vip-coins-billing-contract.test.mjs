@@ -215,3 +215,13 @@ test("refund confirmation verifies product via Productsv2 and never auto-reverse
   assert.ok(source.includes("Date.now() - 30 * 86_400_000"));
   assert.ok(!source.includes("item.productId === event.product_id &&\n        item.voidedQuantity"));
 });
+
+
+test("encrypted purchase-token fields must be either all null or a complete valid triplet", async () => {
+  const sql = await read("../drizzle/migrations/0025_vip_coins_encrypted_consume_retry.sql");
+  assert.ok(sql.includes("purchase_token_ciphertext IS NULL AND purchase_token_nonce IS NULL AND purchase_token_key_version IS NULL"));
+  assert.ok(sql.includes("purchase_token_ciphertext IS NOT NULL"));
+  assert.ok(sql.includes("purchase_token_nonce IS NOT NULL"));
+  assert.ok(sql.includes("purchase_token_key_version IS NOT NULL"));
+  assert.ok(sql.includes("purchase_token_key_version > 0"));
+});
