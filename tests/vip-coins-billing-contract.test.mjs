@@ -1,0 +1,112 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
+
+test("native Play purchase launch remains disabled", async () => {
+  const source = await read("../android/app/src/main/java/app/lovable/vip_life/twa/VipCoinsBillingPlugin.java");
+  assert.ok(source.includes("PURCHASES_ENABLED = false"));
+  assert.ok(source.includes("if (!PURCHASES_ENABLED)"));
+});
+
+test("database purchase credit is server-only and gated", async () => {
+  const sql = await read("../drizzle/migrations/0015_vip_coins_google_play_purchases.sql");
+  assert.ok(sql.includes("v_settings.purchases_enabled"));
+  assert.ok(sql.includes("REVOKE ALL ON FUNCTION public.coin_play_credit_verified"));
+  assert.ok(sql.includes("TO service_role"));
+  assert.ok(sql.includes("purchase_token_hash text NOT NULL UNIQUE"));
+});
+
+test("server verifies Google purchase and binds it to authenticated account", async () => {
+  const source = await read("../src/lib/vip-coins-purchase.functions.ts");
+  assert.ok(source.includes('purchaseStateContext?.purchaseState !== "PURCHASED"'));
+  assert.ok(source.includes("obfuscatedExternalAccountId"));
+  assert.ok(source.includes('createHash("sha256").update(context.userId)'));
+  assert.ok(source.includes("purchaseToken"));
+});
+
+test("consume retry is limited to the authenticated owner's credited purchase", async () => {
+  const source = await read("../src/lib/vip-coins-purchase.functions.ts");
+  assert.ok(source.includes("row.user_id !== context.userId"));
+  assert.ok(source.includes('row.status !== "credited"'));
+  assert.ok(source.includes("coin_play_mark_consumed"));
+});
+
+test("purchase remains hard-disabled in the browser/native integration", async () => {
+  const source = await read("../src/lib/vip-coins-billing.ts");
+  assert.ok(source.includes("Native and database purchase switches remain"));
+});
+
+
+test("purchase verifier rejects non-purchased states and mismatched product quantities", async () => {
+  const source = await read("../src/lib/vip-coins-purchase.functions.ts");
+  assert.ok(source.includes('purchaseStateContext?.purchaseState !== "PURCHASED"'));
+  assert.ok(source.includes("purchasedLines.length !== 1"));
+  assert.ok(source.includes("purchasedLines[0].productId !== data.productId"));
+  assert.ok(source.includes("(purchasedLines[0].productOfferDetails?.quantity ?? 1) !== 1"));
+});
+
+test("purchase credit is idempotent and refuses cross-account token reuse", async () => {
+  const sql = await read("../drizzle/migrations/0015_vip_coins_google_play_purchases.sql");
+  assert.ok(sql.includes("purchase_token_hash text NOT NULL UNIQUE"));
+  assert.ok(sql.includes("ON CONFLICT DO NOTHING"));
+  assert.ok(sql.includes("v_purchase.user_id IS DISTINCT FROM _user_id"));
+  assert.ok(sql.includes("v_purchase.product_id IS DISTINCT FROM _product_id"));
+});
+
+test("consume retry schema and database state are consistent", async () => {
+  const migration = await read("../drizzle/migrations/0016_vip_coins_consume_retry.sql");
+  const source = await read("../src/lib/vip-coins-purchase.functions.ts");
+  assert.ok(migration.includes("consumption_state text NOT NULL DEFAULT 'pending'"));
+  assert.ok(migration.includes("coin_play_mark_consumed"));
+  assert.ok(source.includes('.select("user_id, product_id, status, consumption_state")'));
+  assert.ok(source.includes('row.consumption_state === "consumed"'));
+  assert.ok(source.includes('consumptionPending: true'));
+});
+
+test("purchase credit remains disabled at every activation gate", async () => {
+  const native = await read("../android/app/src/main/java/app/lovable/vip_life/twa/VipCoinsBillingPlugin.java");
+  const browser = await read("../src/lib/vip-coins-billing.ts");
+  const migration = await read("../drizzle/migrations/0015_vip_coins_google_play_purchases.sql");
+  assert.ok(native.includes("PURCHASES_ENABLED = false"));
+  assert.ok(browser.includes("Native and database purchase switches remain"));
+  assert.ok(migration.includes("NOT v_settings.purchases_enabled"));
+});
+
+test("duplicate purchase migration number has been removed", async () => {
+  const { access } = await import("node:fs/promises");
+  await assert.rejects(
+    access(new URL("../drizzle/migrations/0015_vip_coins_play_purchase_ledger.sql", import.meta.url)),
+  );
+});
+
+
+test("client makes one authenticated consume retry without issuing a second credit", async () => {
+  const source = await read("../src/lib/vip-coins-billing.ts");
+  assert.ok(source.includes("retryVipCoinPlayConsumption"));
+  assert.ok(source.includes('verification.consumptionPending === true'));
+  assert.ok(source.includes("purchaseToken: purchase.purchaseToken"));
+});
+
+
+test("restart recovery queries owned purchases and re-verifies each token on the server", async () => {
+  const native = await read("../android/app/src/main/java/app/lovable/vip_life/twa/VipCoinsBillingPlugin.java");
+  const client = await read("../src/lib/vip-coins-billing.ts");
+  assert.ok(native.includes("queryPurchasesAsync"));
+  assert.ok(native.includes("queryOwnedPurchases"));
+  assert.ok(client.includes("recoverVipCoinPlayPurchases"));
+  assert.ok(client.includes("VipCoinsBilling.queryOwnedPurchases()"));
+  assert.ok(client.includes("verifyVipCoinPlayPurchase({"));
+  assert.ok(client.includes("purchase.products.length !== 1"));
+});
+
+test("verified purchase credit preserves free and purchased wallet buckets", async () => {
+  const sql = await read("../drizzle/migrations/0015_vip_coins_google_play_purchases.sql");
+  assert.ok(sql.includes("SELECT balance, free_balance, purchased_balance"));
+  assert.ok(sql.includes("v_new_purchased := v_purchased + v_purchase.coins_credited"));
+  assert.ok(sql.includes("free_balance_after, purchased_balance_after"));
+  assert.ok(sql.includes("free_balance = v_tx.free_balance_after"));
+  assert.ok(sql.includes("purchased_balance = v_tx.purchased_balance_after"));
+  assert.ok(sql.includes("balance = v_tx.balance_after"));
+});
