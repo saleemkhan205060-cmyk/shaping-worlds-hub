@@ -14,7 +14,7 @@ test("Drizzle journal and snapshot chain cover migrations 0023-0026", async () =
     "0026_vip_coins_google_play_rtdn_intake",
   ]);
   let previous = "c7d9e4b2-2b8e-4a71-9f3c-2a6d8b5e1f44";
-  for (const index of [23, 24, 25, 26]) {
+  for (const index of [23, 24, 25, 26, 27]) {
     const snapshot = JSON.parse(await read(`../drizzle/migrations/meta/00${index}_snapshot.json`));
     assert.equal(snapshot.version, "7");
     assert.equal(snapshot.dialect, "postgresql");
