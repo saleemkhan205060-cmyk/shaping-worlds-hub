@@ -47,7 +47,8 @@ async function verifyPubSubOidc(token: string, env: Env): Promise<void> {
       claims.email !== env.GOOGLE_PUBSUB_SERVICE_ACCOUNT_EMAIL ||
       claims.email_verified !== true ||
       typeof claims.exp !== "number" || claims.exp <= Math.floor(Date.now() / 1000) ||
-      typeof claims.iat !== "number" || claims.iat > Math.floor(Date.now() / 1000) + 60) {
+      typeof claims.iat !== "number" || claims.iat > Math.floor(Date.now() / 1000) + 60 ||
+      claims.iat < Math.floor(Date.now() / 1000) - 3600) {
     throw new Error("OIDC claims did not match configured Pub/Sub identity");
   }
   const jwksResponse = await fetch("https://www.googleapis.com/oauth2/v3/certs");
@@ -95,7 +96,7 @@ export async function handleGooglePlayRtdn(request: Request, env: Env): Promise<
     const { error: insertError } = await db.from("coin_play_rtdn_events").insert({
       pubsub_message_id: message.messageId,
       notification_kind: kind,
-      notification_type: oneTime?.notificationType ?? null,
+      notification_type: oneTime?.notificationType ?? (voided ? voided.refundType ?? null : null),
       purchase_token_hash: tokenHash,
       product_id: productId,
       event_time_millis: payload.eventTimeMillis ? Number(payload.eventTimeMillis) : null,
