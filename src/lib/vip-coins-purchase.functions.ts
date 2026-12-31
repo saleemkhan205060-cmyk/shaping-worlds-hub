@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { assertCoinAdmin } from "@/lib/coins.server";
 
 const inputSchema = z.object({
   purchaseToken: z.string().min(20).max(4096),
@@ -272,4 +273,105 @@ export const retryVipCoinPlayConsumption = createServerFn({ method: "POST" })
     );
     if (markError) throw new Error("Consumption completed but status could not be saved");
     return { consumptionPending: false };
+  });
+
+
+const confirmRefundSchema = z.object({
+  pubsubMessageId: z.string().trim().min(1).max(200),
+});
+
+/**
+ * Admin review action for a queued Google Play void notification.
+ * The purchase token is decrypted server-side and independently checked
+ * against Android Publisher's voided-purchases API before any wallet reversal.
+ */
+export const confirmVipCoinPlayRefund = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => confirmRefundSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { createDecipheriv } = await import("node:crypto");
+    await assertCoinAdmin(context.supabase, context.userId);
+
+    const { data: event, error: eventError } = await supabaseAdmin
+      .from("coin_play_rtdn_events")
+      .select("pubsub_message_id, notification_kind, purchase_token_hash, product_id, processing_state")
+      .eq("pubsub_message_id", data.pubsubMessageId)
+      .maybeSingle();
+    if (eventError || !event ||
+        event.notification_kind !== "voided_purchase" ||
+        !event.purchase_token_hash || !event.product_id) {
+      throw new Error("No matching Google Play voided-purchase review is available");
+    }
+
+    const { data: purchase, error: purchaseError } = await supabaseAdmin
+      .from("coin_play_purchases")
+      .select("purchase_token_ciphertext, purchase_token_nonce, purchase_token_key_version, status")
+      .eq("purchase_token_hash", event.purchase_token_hash)
+      .eq("product_id", event.product_id)
+      .maybeSingle();
+    if (purchaseError || !purchase || purchase.status !== "credited" ||
+        !purchase.purchase_token_ciphertext || !purchase.purchase_token_nonce ||
+        purchase.purchase_token_key_version !== 1) {
+      throw new Error("The purchase is unavailable for secure refund verification");
+    }
+
+    const keyHex = process.env.VIP_PLAY_TOKEN_ENCRYPTION_KEY;
+    if (!keyHex || !/^[a-f0-9]{64}$/i.test(keyHex)) {
+      throw new Error("Secure Google Play token decryption is not configured");
+    }
+    const packed = Buffer.from(purchase.purchase_token_ciphertext, "hex");
+    if (packed.length <= 16) throw new Error("Encrypted purchase token is invalid");
+    const decipher = createDecipheriv(
+      "aes-256-gcm",
+      Buffer.from(keyHex, "hex"),
+      Buffer.from(purchase.purchase_token_nonce, "hex"),
+    );
+    decipher.setAuthTag(packed.subarray(packed.length - 16));
+    const token = Buffer.concat([
+      decipher.update(packed.subarray(0, packed.length - 16)),
+      decipher.final(),
+    ]).toString("utf8");
+
+    const rawCredentials = process.env.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON;
+    const packageName = process.env.GOOGLE_PLAY_PACKAGE_NAME;
+    if (!rawCredentials || packageName !== "app.lovable.vip_life.twa") {
+      throw new Error("Google Play server credentials are not configured correctly");
+    }
+    let account: ServiceAccount;
+    try { account = JSON.parse(rawCredentials) as ServiceAccount; }
+    catch { throw new Error("Google Play service account secret is invalid JSON"); }
+    if (!account.client_email || !account.private_key) {
+      throw new Error("Google Play service account secret is incomplete");
+    }
+
+    const accessToken = await getGoogleAccessToken(account);
+    const voidedUrl = new URL(
+      `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${encodeURIComponent(packageName)}/purchases/voidedpurchases`,
+    );
+    voidedUrl.searchParams.set("token", token);
+    const googleResponse = await fetch(voidedUrl, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    if (!googleResponse.ok) throw new Error("Google Play could not confirm the voided purchase");
+    const voidedPayload = await googleResponse.json() as {
+      voidedPurchases?: Array<{ purchaseToken?: string; productId?: string }>;
+    };
+    const verifiedVoid = voidedPayload.voidedPurchases?.some((item) =>
+      item.purchaseToken === token && item.productId === event.product_id
+    );
+    if (!verifiedVoid) {
+      throw new Error("Google Play has not confirmed this purchase as voided");
+    }
+
+    const { data: reversal, error: reversalError } = await supabaseAdmin.rpc(
+      "coin_play_apply_confirmed_refund" as never,
+      {
+        _purchase_token_hash: event.purchase_token_hash,
+        _pubsub_message_id: event.pubsub_message_id,
+        _confirmed_by: context.userId,
+      } as never,
+    );
+    if (reversalError) throw new Error("Verified refund could not be recorded in the reversal ledger");
+    return reversal;
   });
