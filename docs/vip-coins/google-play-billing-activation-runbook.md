@@ -8,7 +8,7 @@
 2. Create each product ID to exactly match the corresponding enabled row in VIP Coins → Packages → Play product ID.
 3. Keep the products inactive/unavailable to production users until the internal test is approved.
 4. Add a license tester account and ensure the account is enrolled in the internal testing track.
-5. In Play Console → Setup → API access, link the Google Cloud project and grant the dedicated service account only the permissions needed to read product purchase state, consume purchases, and inspect voided purchases.
+5. In Play Console → Setup → API access, link the Google Cloud project and grant the dedicated service account the required Android Publisher access, including **View financial reports** for the Voided Purchases API. Confirm the service account can read product purchase state, consume purchases, and inspect voided purchases.
 6. Do not paste the service-account JSON key into GitHub, source files, issues, or chat.
 
 ## 2. Cloudflare Worker secrets
@@ -77,6 +77,7 @@ Do not run these migrations against production as a substitute for disposable-pr
 6. Confirm exactly one purchased-balance credit, successful consume, restart recovery, and duplicate-token rejection.
 7. Test a refund/void using the Play Console test process; verify the Play Refunds admin tab queues it and only a Google-confirmed void can reverse purchased coins.
 8. Recheck the wallet ledger, refund reversal audit row, and Creator Rewards review flag.
+9. Test a quantity-based partial refund separately. The automatic reversal path deliberately blocks partial-quantity refunds; reconcile the exact refunded quantity and associated Creator Rewards impact manually before making any adjustment.
 
 ## Current safeguards
 
