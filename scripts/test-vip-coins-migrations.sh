@@ -20,11 +20,11 @@ fi
 
 # Apply the complete VIP Coins Drizzle migration chain in order, including
 # the profile, baseline wallet/gift migrations required by 0012–0027.
-for migration in drizzle/migrations/001[0-9]_*.sql drizzle/migrations/002[0-7]_*.sql; do
+for migration in drizzle/migrations/001[0-9]_*.sql drizzle/migrations/002[0-9]_*.sql; do
   [[ -f "$migration" ]] || continue
   echo "Applying $migration"
   psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$migration"
 done
 
 psql "$DB_URL" -v ON_ERROR_STOP=1 -f scripts/vip-coins-migration-smoke.sql
-echo "VIP Coins migrations 0012–0027 passed on disposable local Supabase."
+echo "VIP Coins migrations 0012–0029 passed on disposable local Supabase."
