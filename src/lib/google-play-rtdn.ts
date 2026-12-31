@@ -98,7 +98,7 @@ export async function handleGooglePlayRtdn(request: Request, env: Env): Promise<
     const { error: insertError } = await db.from("coin_play_rtdn_events").insert({
       pubsub_message_id: message.messageId,
       notification_kind: kind,
-      notification_type: oneTime?.notificationType ?? (voided ? voided.refundType ?? null : null),
+      notification_type: voided?.refundType ?? null,
       purchase_token_hash: tokenHash,
       product_id: productId,
       event_time_millis: payload.eventTimeMillis ? Number(payload.eventTimeMillis) : null,
