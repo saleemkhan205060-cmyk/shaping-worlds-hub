@@ -354,17 +354,34 @@ export const confirmVipCoinPlayRefund = createServerFn({ method: "POST" })
     const voidedUrl = new URL(
       `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${encodeURIComponent(packageName)}/purchases/voidedpurchases`,
     );
-    voidedUrl.searchParams.set("token", token);
-    const googleResponse = await fetch(voidedUrl, {
-      headers: { Authorization: `Bearer ${accessToken}` },
-    });
-    if (!googleResponse.ok) throw new Error("Google Play could not confirm the voided purchase");
-    const voidedPayload = await googleResponse.json() as {
-      voidedPurchases?: Array<{ purchaseToken?: string; productId?: string }>;
+    voidedUrl.searchParams.set("maxResults", "1000");
+    const purchasedAt = new Date(purchase.purchased_at).getTime();
+    if (Number.isFinite(purchasedAt) && purchasedAt > 0) {
+      voidedUrl.searchParams.set("startTime", String(Math.max(0, purchasedAt - 86_400_000)));
+    }
+    voidedUrl.searchParams.set("endTime", String(Date.now()));
+    type VoidedPurchasePage = {
+      voidedPurchases?: Array<{ purchaseToken?: string; productId?: string; orderId?: string }>;
+      tokenPagination?: { nextPageToken?: string };
     };
-    const verifiedVoid = voidedPayload.voidedPurchases?.some((item) =>
-      item.purchaseToken === token && item.productId === event.product_id
-    );
+    let verifiedVoid = false;
+    // The token query parameter is the API pagination cursor, not a purchase-token filter.
+    // Walk a bounded number of pages and compare the exact token and product.
+    for (let page = 0; page < 5 && !verifiedVoid; page += 1) {
+      const googleResponse = await fetch(voidedUrl, {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      if (!googleResponse.ok) throw new Error("Google Play could not confirm the voided purchase");
+      const voidedPayload = await googleResponse.json() as VoidedPurchasePage;
+      verifiedVoid = (voidedPayload.voidedPurchases ?? []).some((item) =>
+        item.purchaseToken === token &&
+        item.productId === event.product_id &&
+        (!purchase.order_id || !item.orderId || item.orderId === purchase.order_id)
+      );
+      const nextPageToken = voidedPayload.tokenPagination?.nextPageToken;
+      if (!verifiedVoid && nextPageToken) voidedUrl.searchParams.set("token", nextPageToken);
+      else break;
+    }
     if (!verifiedVoid) {
       throw new Error("Google Play has not confirmed this purchase as voided");
     }
