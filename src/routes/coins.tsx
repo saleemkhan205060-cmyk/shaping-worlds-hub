@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, CalendarCheck, Coins, Copy, Crown, Loader2, Rocket, UserPlus, UserRoundCheck } from "lucide-react";
 import { toast } from "sonner";
+import { recoverVipCoinPlayPurchases } from "@/lib/vip-coins-billing";
 import { useAuth } from "@/hooks/use-auth";
 import {
   canAfford,
@@ -14,7 +15,6 @@ import {
   type CoinKind,
 } from "@/lib/coin-rules";
 import {
-  recoverVipCoinPlayPurchases,
   buyCoinItem,
   claimDailyCoins,
   claimProfileReward,
