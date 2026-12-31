@@ -15,9 +15,9 @@ CREATE TABLE public.coin_play_refund_reversals (
   coins_due bigint NOT NULL CHECK (coins_due > 0),
   coins_reversed bigint NOT NULL CHECK (coins_reversed >= 0 AND coins_reversed <= coins_due),
   coins_deficit bigint NOT NULL CHECK (coins_deficit = coins_due - coins_reversed),
-  transaction_id uuid REFERENCES public.coin_transactions(id),
+  transaction_id uuid REFERENCES public.coin_transactions(id) ON DELETE CASCADE,
   creator_rewards_review_required boolean NOT NULL DEFAULT false,
-  confirmed_by uuid NOT NULL REFERENCES public.profiles(id),
+  confirmed_by uuid REFERENCES public.profiles(id) ON DELETE SET NULL,
   confirmed_at timestamptz NOT NULL DEFAULT now(),
   CHECK ((coins_reversed = 0 AND transaction_id IS NULL) OR (coins_reversed > 0 AND transaction_id IS NOT NULL))
 );
@@ -27,7 +27,7 @@ CREATE INDEX coin_play_refund_reversals_user_idx
 
 ALTER TABLE public.coin_play_refund_reversals ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.coin_play_refund_reversals FROM PUBLIC, anon, authenticated, service_role;
-GRANT SELECT ON public.coin_play_refund_reversals TO service_role;
+GRANT SELECT ON public.coin_play_refund_reversals TO authenticated, service_role;
 CREATE POLICY "Admins read Google Play refund reversals"
   ON public.coin_play_refund_reversals FOR SELECT TO authenticated
   USING ((SELECT private.is_admin()));
