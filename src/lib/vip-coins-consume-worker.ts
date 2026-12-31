@@ -69,7 +69,7 @@ export async function runVipCoinConsumeRetries(env: Env): Promise<{ attempted: n
   });
   const { data, error } = await db.from("coin_play_purchases")
     .select("purchase_token_hash,product_id,purchase_token_ciphertext,purchase_token_nonce,purchase_token_key_version")
-    .eq("status", "credited").eq("consumption_state", "pending")
+    .eq("status", "credited").eq("consumption_state", "pending").eq("refund_review_state", "clear")
     .not("purchase_token_ciphertext", "is", null)
     .order("updated_at", { ascending: true }).limit(25);
   if (error) throw new Error("Could not load pending Google Play consume retries");
