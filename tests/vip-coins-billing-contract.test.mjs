@@ -188,3 +188,10 @@ test("refund verification paginates Google voided purchases instead of misusing 
   assert.ok(source.includes("purchase.purchased_at"));
   assert.ok(source.includes("purchase.order_id"));
 });
+
+
+test("canceled one-time product RTDN enters the voided-purchase review queue", async () => {
+  const source = await read("../src/lib/google-play-rtdn.ts");
+  assert.ok(source.includes('const kind = requiresReview ? "voided_purchase" : "one_time_product"'));
+  assert.ok(source.includes("oneTime?.notificationType === 2"));
+});
