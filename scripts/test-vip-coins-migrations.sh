@@ -3,8 +3,11 @@ set -euo pipefail
 
 # This starts a disposable Supabase stack inside the GitHub Actions runner.
 # It never connects to the hosted VIP Life project.
+cleanup() {
+  supabase stop --no-backup || true
+}
+trap cleanup EXIT
 supabase start
-trap 'supabase stop --no-backup' EXIT
 
 # Apply the repository's Supabase foundation (auth, roles, profiles, helpers).
 supabase db reset
