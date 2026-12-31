@@ -176,6 +176,20 @@
       "when": 1798738860000,
       "tag": "0024_vip_coins_consume_retry",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798738920000,
+      "tag": "0025_vip_coins_encrypted_consume_retry",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1798738980000,
+      "tag": "0026_vip_coins_google_play_rtdn_intake",
+      "breakpoints": true
     }
   ]
 }
