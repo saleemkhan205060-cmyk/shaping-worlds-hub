@@ -1,6 +1,6 @@
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import { supabase } from "@/integrations/supabase/client";
-import { verifyVipCoinPlayPurchase } from "@/lib/vip-coins-purchase.functions";
+import { retryVipCoinPlayConsumption, verifyVipCoinPlayPurchase } from "@/lib/vip-coins-purchase.functions";
 
 type PlayProduct = {
   productId: string;
@@ -58,7 +58,25 @@ export async function startVipCoinPurchase(productId: string): Promise<unknown> 
 
   // The server verifies the token with Google and derives the member from
   // the authenticated Supabase request; no client-supplied coin amount.
-  return verifyVipCoinPlayPurchase({
+  const verification = await verifyVipCoinPlayPurchase({
     data: { purchaseToken: purchase.purchaseToken, productId },
   });
+
+  // If the first consume attempt was transiently unsuccessful, make one
+  // authenticated retry while this purchase token is still in memory.
+  // The server checks the existing credited ledger row before retrying, so
+  // this path cannot issue a second wallet credit.
+  if (
+    verification &&
+    typeof verification === "object" &&
+    "consumptionPending" in verification &&
+    verification.consumptionPending === true
+  ) {
+    const retry = await retryVipCoinPlayConsumption({
+      data: { purchaseToken: purchase.purchaseToken },
+    });
+    return { ...verification, ...retry };
+  }
+
+  return verification;
 }
