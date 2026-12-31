@@ -9,13 +9,13 @@
 
 CREATE TABLE public.coin_play_refund_reversals (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  purchase_id uuid NOT NULL UNIQUE REFERENCES public.coin_play_purchases(id) ON DELETE CASCADE,
-  user_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  purchase_id uuid NOT NULL UNIQUE REFERENCES public.coin_play_purchases(id) ON DELETE RESTRICT,
+  user_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE RESTRICT,
   pubsub_message_id text NOT NULL UNIQUE,
   coins_due bigint NOT NULL CHECK (coins_due > 0),
   coins_reversed bigint NOT NULL CHECK (coins_reversed >= 0 AND coins_reversed <= coins_due),
   coins_deficit bigint NOT NULL CHECK (coins_deficit = coins_due - coins_reversed),
-  transaction_id uuid REFERENCES public.coin_transactions(id) ON DELETE CASCADE,
+  transaction_id uuid REFERENCES public.coin_transactions(id) ON DELETE RESTRICT,
   creator_rewards_review_required boolean NOT NULL DEFAULT false,
   confirmed_by uuid NOT NULL,
   confirmed_at timestamptz NOT NULL DEFAULT now(),
@@ -35,9 +35,6 @@ CREATE POLICY "Admins read Google Play refund reversals"
 CREATE FUNCTION public.coin_play_refund_reversals_immutable()
 RETURNS trigger LANGUAGE plpgsql SET search_path = '' AS $$
 BEGIN
-  IF TG_OP = 'DELETE' AND pg_trigger_depth() > 1 THEN
-    RETURN OLD;
-  END IF;
   RAISE EXCEPTION 'Google Play refund reversal records cannot be changed or deleted'
     USING ERRCODE = 'check_violation';
 END $$;
