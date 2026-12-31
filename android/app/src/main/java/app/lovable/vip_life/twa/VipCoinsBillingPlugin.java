@@ -7,6 +7,7 @@ import com.android.billingclient.api.BillingResult;
 import com.android.billingclient.api.PendingPurchasesParams;
 import com.android.billingclient.api.ProductDetails;
 import com.android.billingclient.api.QueryProductDetailsParams;
+import com.android.billingclient.api.QueryPurchasesParams;
 import com.android.billingclient.api.Purchase;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
@@ -87,6 +88,34 @@ public class VipCoinsBillingPlugin extends Plugin {
                         rows.put(row);
                     }
                     JSObject response = new JSObject(); response.put("products", rows); call.resolve(response);
+                }));
+    }
+
+    /** Return currently owned one-time purchases so the web layer can recover
+     * verification after an app restart. This does not grant coins locally.
+     */
+    @PluginMethod
+    public void queryOwnedPurchases(PluginCall call) {
+        connect(call, () -> billingClient.queryPurchasesAsync(
+                QueryPurchasesParams.newBuilder()
+                        .setProductType(BillingClient.ProductType.INAPP)
+                        .build(),
+                (result, purchases) -> {
+                    if (result.getResponseCode() != BillingClient.BillingResponseCode.OK) {
+                        call.reject("Google Play could not check owned purchases."); return;
+                    }
+                    JSArray rows = new JSArray();
+                    for (Purchase purchase : purchases) {
+                        if (purchase.getPurchaseState() != Purchase.PurchaseState.PURCHASED) continue;
+                        JSObject row = new JSObject();
+                        row.put("purchaseToken", purchase.getPurchaseToken());
+                        row.put("products", new JSArray(purchase.getProducts()));
+                        row.put("purchaseState", "PURCHASED");
+                        rows.put(row);
+                    }
+                    JSObject response = new JSObject();
+                    response.put("purchases", rows);
+                    call.resolve(response);
                 }));
     }
 
