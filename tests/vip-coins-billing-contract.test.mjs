@@ -124,3 +124,21 @@ test("refund reversal is admin-confirmed, append-only, and never debits free coi
   assert.ok(sql.includes("REVOKE ALL ON FUNCTION public.coin_play_apply_confirmed_refund"));
   assert.ok(sql.includes("TO service_role"));
 });
+
+
+test("consumed purchase token remains encrypted for later refund verification", async () => {
+  const worker = await read("../src/lib/vip-coins-consume-worker.ts");
+  assert.ok(worker.includes('update({ consumption_state: "consumed", updated_at: new Date().toISOString() })'));
+  assert.ok(!worker.includes("purchase_token_ciphertext: null"));
+  assert.ok(!worker.includes("purchase_token_nonce: null"));
+});
+
+test("refund confirmation requires an admin and Google's voided-purchase API", async () => {
+  const source = await read("../src/lib/vip-coins-purchase.functions.ts");
+  assert.ok(source.includes("confirmVipCoinPlayRefund"));
+  assert.ok(source.includes("assertCoinAdmin(context.supabase, context.userId)"));
+  assert.ok(source.includes("purchases/voidedpurchases"));
+  assert.ok(source.includes("item.purchaseToken === token"));
+  assert.ok(source.includes("item.productId === event.product_id"));
+  assert.ok(source.includes("coin_play_apply_confirmed_refund"));
+});
