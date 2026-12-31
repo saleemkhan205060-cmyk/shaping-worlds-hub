@@ -137,6 +137,7 @@ test("refund confirmation requires an admin and Google's voided-purchase API", a
   const source = await read("../src/lib/vip-coins-purchase.functions.ts");
   assert.ok(source.includes("confirmVipCoinPlayRefund"));
   assert.ok(source.includes("assertCoinAdmin(context.supabase, context.userId)"));
+  assert.ok(source.includes('event.processing_state !== "review_required"'));
   assert.ok(source.includes("purchases/voidedpurchases"));
   assert.ok(source.includes("item.purchaseToken === token"));
   assert.ok(source.includes("item.productId === event.product_id"));
