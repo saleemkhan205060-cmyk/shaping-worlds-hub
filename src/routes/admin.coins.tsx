@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Coins, Loader2, Lock, Pencil, Plus, Save, Trash2, X } from "lucide-react";
 import { Card, ConfirmDialog } from "@/components/admin/AdminLayout";
+import { confirmVipCoinPlayRefund, listVipCoinRefundReviews, type VipCoinRefundReview } from "@/lib/vip-coins-purchase.functions";
 import {
   adjustMemberCoins,
   deleteCoinPackage,
@@ -47,6 +48,7 @@ const TABS = [
   { id: "activity", label: "Activity" },
   { id: "wallets", label: "Wallets" },
   { id: "transactions", label: "Transactions" },
+  { id: "refunds", label: "Play Refunds" },
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
 
@@ -147,7 +149,9 @@ function CoinsPage() {
         ))}
       </div>
 
-      {tab === "designs" ? (
+      {tab === "refunds" ? (
+        <RefundReviewsTab />
+      ) : tab === "designs" ? (
         <ProfileDesignsTab />
       ) : tab === "wallets" ? (
         <WalletsTab onHistory={(id) => go("transactions", id)} />
@@ -1090,6 +1094,97 @@ function ProfileDesignsTab() {
       </form>
     </Modal> : null}
   </div>;
+}
+
+
+
+// ---------------- Google Play refund review ----------------
+function RefundReviewsTab() {
+  const queryClient = useQueryClient();
+  const listReviews = useServerFn(listVipCoinRefundReviews);
+  const confirmRefund = useServerFn(confirmVipCoinPlayRefund);
+  const [selected, setSelected] = useState<VipCoinRefundReview | null>(null);
+  const query = useQuery({
+    queryKey: ["admin", "coins", "play-refund-reviews"],
+    queryFn: () => listReviews(),
+    refetchInterval: 60_000,
+  });
+  const mutation = useMutation({
+    mutationFn: (review: VipCoinRefundReview) =>
+      confirmRefund({ data: { pubsubMessageId: review.pubsub_message_id } }),
+    onSuccess: async () => {
+      toast.success("Google Play refund verified and reversal recorded.");
+      setSelected(null);
+      await queryClient.invalidateQueries({ queryKey: ["admin", "coins", "play-refund-reviews"] });
+      await queryClient.invalidateQueries({ queryKey: CONFIG_KEY });
+    },
+    onError: (error) => toast.error(errorText(error)),
+  });
+
+  return (
+    <div className="space-y-4">
+      <Card className="space-y-2">
+        <h2 className="font-semibold">Google Play refund and revocation review</h2>
+        <p className="text-sm text-slate-600 dark:text-slate-400">
+          Notifications are not enough to reverse coins. Selecting Verify &amp; reverse checks the purchase directly with Google Play first. Only the purchased balance can be reversed; any spent amount is recorded for manual review.
+        </p>
+        <p className="text-xs text-slate-500">This queue is read-only until the server credentials and Google Play RTDN connection are configured.</p>
+      </Card>
+
+      {query.isLoading ? <Card><p className="text-sm text-slate-500">Loading refund reviews…</p></Card> : null}
+      {query.error ? (
+        <Card className="space-y-2">
+          <p className="text-sm text-red-600">{errorText(query.error)}</p>
+          <button className={btnGhost} onClick={() => query.refetch()}>Try again</button>
+        </Card>
+      ) : null}
+      {!query.isLoading && !query.error && (query.data ?? []).length === 0 ? (
+        <Card><p className="text-sm text-slate-500">No Google Play refund reviews are waiting.</p></Card>
+      ) : null}
+
+      {(query.data ?? []).map((review) => (
+        <Card key={review.pubsub_message_id} className="space-y-3">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <div className="font-semibold">{review.product_id ?? "Unknown Play product"}</div>
+              <div className="mt-1 text-xs text-slate-500">Received {new Date(review.received_at).toLocaleString()}</div>
+            </div>
+            <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800 dark:bg-amber-950 dark:text-amber-200">Manual review</span>
+          </div>
+          {review.purchase ? (
+            <div className="grid gap-2 text-sm sm:grid-cols-2">
+              <div><span className="text-slate-500">Member ID</span><div className="break-all font-mono text-xs">{review.purchase.user_id}</div></div>
+              <div><span className="text-slate-500">Coins credited</span><div className="font-semibold">{formatCoins(review.purchase.coins_credited)}</div></div>
+              <div><span className="text-slate-500">Purchase status</span><div>{review.purchase.status}</div></div>
+              <div><span className="text-slate-500">Order ID</span><div className="break-all font-mono text-xs">{review.purchase.order_id ?? "Unavailable"}</div></div>
+            </div>
+          ) : (
+            <p className="text-sm text-amber-700 dark:text-amber-300">No matching local purchase was found. This event requires manual investigation.</p>
+          )}
+          <div className="flex justify-end">
+            <button
+              className={btn}
+              disabled={!review.purchase || review.purchase.status !== "credited" || mutation.isPending}
+              onClick={() => setSelected(review)}
+            >
+              Verify with Google Play
+            </button>
+          </div>
+        </Card>
+      ))}
+
+      <ConfirmDialog
+        open={!!selected}
+        danger
+        title="Verify and reverse Google Play purchase?"
+        message={selected?.purchase
+          ? `Google Play will be queried for product ${selected.product_id ?? "unknown"}. If Google confirms the void, up to ${formatCoins(selected.purchase.coins_credited)} purchased coins will be reversed. Free coins are never touched; spent coins may leave a recorded deficit. Continue?`
+          : "Select a valid purchase review."}
+        onCancel={() => setSelected(null)}
+        onConfirm={() => { if (selected) mutation.mutate(selected); }}
+      />
+    </div>
+  );
 }
 
 // ---------------- Shared ----------------
