@@ -88,3 +88,15 @@ test("client makes one authenticated consume retry without issuing a second cred
   assert.ok(source.includes('verification.consumptionPending === true'));
   assert.ok(source.includes("purchaseToken: purchase.purchaseToken"));
 });
+
+
+test("restart recovery queries owned purchases and re-verifies each token on the server", async () => {
+  const native = await read("../android/app/src/main/java/app/lovable/vip_life/twa/VipCoinsBillingPlugin.java");
+  const client = await read("../src/lib/vip-coins-billing.ts");
+  assert.ok(native.includes("queryPurchasesAsync"));
+  assert.ok(native.includes("queryOwnedPurchases"));
+  assert.ok(client.includes("recoverVipCoinPlayPurchases"));
+  assert.ok(client.includes("VipCoinsBilling.queryOwnedPurchases()"));
+  assert.ok(client.includes("verifyVipCoinPlayPurchase({"));
+  assert.ok(client.includes("purchase.products.length !== 1"));
+});
