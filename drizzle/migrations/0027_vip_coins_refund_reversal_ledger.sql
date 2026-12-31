@@ -17,7 +17,7 @@ CREATE TABLE public.coin_play_refund_reversals (
   coins_deficit bigint NOT NULL CHECK (coins_deficit = coins_due - coins_reversed),
   transaction_id uuid REFERENCES public.coin_transactions(id) ON DELETE CASCADE,
   creator_rewards_review_required boolean NOT NULL DEFAULT false,
-  confirmed_by uuid REFERENCES public.profiles(id) ON DELETE SET NULL,
+  confirmed_by uuid NOT NULL,
   confirmed_at timestamptz NOT NULL DEFAULT now(),
   CHECK ((coins_reversed = 0 AND transaction_id IS NULL) OR (coins_reversed > 0 AND transaction_id IS NOT NULL))
 );
