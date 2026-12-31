@@ -155,6 +155,48 @@
       "when": 1798575000000,
       "tag": "0021_vip_coin_gift_idempotency",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1798749184691,
+      "tag": "0022_creator_rewards_from_purchased_gifts",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1798749202984,
+      "tag": "0023_vip_coins_google_play_purchases",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798749218555,
+      "tag": "0024_vip_coins_consume_retry",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798749230710,
+      "tag": "0025_vip_coins_encrypted_consume_retry",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1798749243038,
+      "tag": "0026_vip_coins_google_play_rtdn_intake",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1798749256923,
+      "tag": "0027_vip_coins_refund_reversal_ledger",
+      "breakpoints": true
     }
   ]
 }

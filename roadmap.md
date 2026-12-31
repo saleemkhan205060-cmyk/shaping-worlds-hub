@@ -102,3 +102,4 @@
 - [x] Originals found on GitHub PR #34 (branch `feat/vip-coins-secure-retry-rtdn`, head `90d1ca8b`, not merged): journal's first 22 entries identical to main, snapshot chain valid, all six apply in order after 0012–0021 in a throwaway database; purchase, gift-reward, refund and permission tests pass with the gate OFF.
 - [ ] Open defect in `0027`: a member with a refund reversal cannot delete their account (RESTRICT links plus the no-delete rule). Waits on the owner's decision before anything reaches production.
 - [ ] Waits on the owner: how the files enter this project (merge PR #34, or migration files only). Nothing applied to production; purchase gate untouched.
+- [ ] Owner decisions (31 Dec): bring in the six PR #34 migration files only (no app or Android code); fix the 0027 account-deletion defect with a follow-up step that keeps the refund record without the member's identity. Apply in order, verify each, purchase gate stays OFF.

@@ -294,9 +294,11 @@ export type Database = {
         Row: {
           cost: number
           created_at: string
+          creator_reward_amount: number
           icon: string | null
           id: string
           item_name: string
+          purchased_cost: number
           recipient_id: string
           request_id: string | null
           sender_id: string
@@ -307,9 +309,11 @@ export type Database = {
         Insert: {
           cost: number
           created_at?: string
+          creator_reward_amount?: number
           icon?: string | null
           id?: string
           item_name: string
+          purchased_cost?: number
           recipient_id: string
           request_id?: string | null
           sender_id: string
@@ -319,9 +323,11 @@ export type Database = {
         Update: {
           cost?: number
           created_at?: string
+          creator_reward_amount?: number
           icon?: string | null
           id?: string
           item_name?: string
+          purchased_cost?: number
           recipient_id?: string
           request_id?: string | null
           sender_id?: string
@@ -385,6 +391,184 @@ export type Database = {
           price?: number
           sort_order?: number
           updated_at?: string
+        }
+        Relationships: []
+      }
+      coin_play_purchases: {
+        Row: {
+          coins_credited: number
+          consumption_state: string
+          id: string
+          order_id: string | null
+          package_id: string
+          product_id: string
+          purchase_token_ciphertext: string | null
+          purchase_token_hash: string
+          purchase_token_key_version: number | null
+          purchase_token_nonce: string | null
+          purchased_at: string
+          refund_review_state: string
+          status: string
+          transaction_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          coins_credited: number
+          consumption_state?: string
+          id?: string
+          order_id?: string | null
+          package_id: string
+          product_id: string
+          purchase_token_ciphertext?: string | null
+          purchase_token_hash: string
+          purchase_token_key_version?: number | null
+          purchase_token_nonce?: string | null
+          purchased_at?: string
+          refund_review_state?: string
+          status?: string
+          transaction_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          coins_credited?: number
+          consumption_state?: string
+          id?: string
+          order_id?: string | null
+          package_id?: string
+          product_id?: string
+          purchase_token_ciphertext?: string | null
+          purchase_token_hash?: string
+          purchase_token_key_version?: number | null
+          purchase_token_nonce?: string | null
+          purchased_at?: string
+          refund_review_state?: string
+          status?: string
+          transaction_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "coin_play_purchases_package_id_fkey"
+            columns: ["package_id"]
+            isOneToOne: false
+            referencedRelation: "coin_packages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "coin_play_purchases_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      coin_play_refund_reversals: {
+        Row: {
+          coins_deficit: number
+          coins_due: number
+          coins_reversed: number
+          confirmed_at: string
+          confirmed_by: string
+          creator_rewards_review_required: boolean
+          id: string
+          pubsub_message_id: string
+          purchase_id: string
+          transaction_id: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          coins_deficit: number
+          coins_due: number
+          coins_reversed: number
+          confirmed_at?: string
+          confirmed_by: string
+          creator_rewards_review_required?: boolean
+          id?: string
+          pubsub_message_id: string
+          purchase_id: string
+          transaction_id?: string | null
+          user_id: string
+        }
+        Update: {
+          coins_deficit?: number
+          coins_due?: number
+          coins_reversed?: number
+          confirmed_at?: string
+          confirmed_by?: string
+          creator_rewards_review_required?: boolean
+          id?: string
+          pubsub_message_id?: string
+          purchase_id?: string
+          transaction_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "coin_play_refund_reversals_purchase_id_fkey"
+            columns: ["purchase_id"]
+            isOneToOne: true
+            referencedRelation: "coin_play_purchases"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "coin_play_refund_reversals_transaction_id_fkey"
+            columns: ["transaction_id"]
+            isOneToOne: false
+            referencedRelation: "coin_transactions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "coin_play_refund_reversals_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      coin_play_rtdn_events: {
+        Row: {
+          event_time_millis: number | null
+          id: string
+          notification_kind: string
+          notification_type: number | null
+          processed_at: string | null
+          processing_state: string
+          product_id: string | null
+          pubsub_message_id: string
+          purchase_token_hash: string | null
+          received_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          event_time_millis?: number | null
+          id?: string
+          notification_kind: string
+          notification_type?: number | null
+          processed_at?: string | null
+          processing_state?: string
+          product_id?: string | null
+          pubsub_message_id: string
+          purchase_token_hash?: string | null
+          received_at?: string
+        }
+        Update: {
+          event_time_millis?: number | null
+          id?: string
+          notification_kind?: string
+          notification_type?: number | null
+          processed_at?: string | null
+          processing_state?: string
+          product_id?: string | null
+          pubsub_message_id?: string
+          purchase_token_hash?: string | null
+          received_at?: string
         }
         Relationships: []
       }
@@ -764,6 +948,82 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "coin_wallets_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      creator_reward_transactions: {
+        Row: {
+          amount: number
+          balance_after: number
+          created_at: string
+          gift_id: string | null
+          id: string
+          reason: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          balance_after: number
+          created_at?: string
+          gift_id?: string | null
+          id?: string
+          reason?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          balance_after?: number
+          created_at?: string
+          gift_id?: string | null
+          id?: string
+          reason?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "creator_reward_transactions_gift_id_fkey"
+            columns: ["gift_id"]
+            isOneToOne: true
+            referencedRelation: "coin_gifts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "creator_reward_transactions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      creator_reward_wallets: {
+        Row: {
+          balance: number
+          lifetime_earned: number
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          balance?: number
+          lifetime_earned?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          balance?: number
+          lifetime_earned?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "creator_reward_wallets_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: true
             referencedRelation: "profiles"
@@ -1946,6 +2206,28 @@ export type Database = {
           preview_url: string
         }[]
       }
+      coin_play_apply_confirmed_refund: {
+        Args: {
+          _confirmed_by: string
+          _pubsub_message_id: string
+          _purchase_token_hash: string
+        }
+        Returns: Json
+      }
+      coin_play_credit_verified: {
+        Args: {
+          _order_id: string
+          _package_id: string
+          _product_id: string
+          _purchase_token_hash: string
+          _user_id: string
+        }
+        Returns: Json
+      }
+      coin_play_mark_consumed: {
+        Args: { _purchase_token_hash: string }
+        Returns: boolean
+      }
       coin_profile_gifts: {
         Args: { _user_id: string }
         Returns: {
@@ -1977,6 +2259,10 @@ export type Database = {
       }
       coin_send_gift_once: {
         Args: { _item: string; _recipient: string; _request_id: string }
+        Returns: Json
+      }
+      creator_rewards_member_overview: {
+        Args: Record<PropertyKey, never>
         Returns: Json
       }
       delete_email: {
