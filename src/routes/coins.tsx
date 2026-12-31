@@ -14,6 +14,7 @@ import {
   type CoinKind,
 } from "@/lib/coin-rules";
 import {
+  recoverVipCoinPlayPurchases,
   buyCoinItem,
   claimDailyCoins,
   claimProfileReward,
