@@ -195,3 +195,11 @@ test("canceled one-time product RTDN enters the voided-purchase review queue", a
   assert.ok(source.includes('const kind = requiresReview ? "voided_purchase" : "one_time_product"'));
   assert.ok(source.includes("oneTime?.notificationType === 2"));
 });
+
+
+test("all staged purchase and RTDN table reads use the untyped server database client", async () => {
+  const source = await read("../src/lib/vip-coins-purchase.functions.ts");
+  assert.ok(!/supabaseAdmin\\s*\\.from\\(["']coin_play_/.test(source));
+  assert.ok(source.includes('billingDb.from("coin_play_purchases")'));
+  assert.ok(source.includes('billingDb.from("coin_play_rtdn_events")'));
+});
