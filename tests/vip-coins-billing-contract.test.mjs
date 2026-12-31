@@ -100,3 +100,13 @@ test("restart recovery queries owned purchases and re-verifies each token on the
   assert.ok(client.includes("verifyVipCoinPlayPurchase({"));
   assert.ok(client.includes("purchase.products.length !== 1"));
 });
+
+test("verified purchase credit preserves free and purchased wallet buckets", async () => {
+  const sql = await read("../drizzle/migrations/0015_vip_coins_google_play_purchases.sql");
+  assert.ok(sql.includes("SELECT balance, free_balance, purchased_balance"));
+  assert.ok(sql.includes("v_new_purchased := v_purchased + v_purchase.coins_credited"));
+  assert.ok(sql.includes("free_balance_after, purchased_balance_after"));
+  assert.ok(sql.includes("free_balance = v_tx.free_balance_after"));
+  assert.ok(sql.includes("purchased_balance = v_tx.purchased_balance_after"));
+  assert.ok(sql.includes("balance = v_tx.balance_after"));
+});
