@@ -352,23 +352,37 @@ export const confirmVipCoinPlayRefund = createServerFn({ method: "POST" })
     }
 
     const accessToken = await getGoogleAccessToken(account);
+    const statusUrl = new URL(
+      `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${encodeURIComponent(packageName)}/purchases/productsv2/tokens/${encodeURIComponent(token)}`
+    );
+    const statusResponse = await fetch(statusUrl, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    if (!statusResponse.ok) throw new Error("Google Play could not verify the product details");
+    const purchaseStatus = await statusResponse.json() as {
+      orderId?: string;
+      productLineItem?: Array<{ productId?: string }>;
+    };
+    const productMatches = purchaseStatus.productLineItem?.some((item) => item.productId === event.product_id);
+    if (!productMatches || (purchase.order_id && purchaseStatus.orderId && purchase.order_id !== purchaseStatus.orderId)) {
+      throw new Error("Google Play product or order does not match the stored purchase");
+    }
+
     const voidedUrl = new URL(
       `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${encodeURIComponent(packageName)}/purchases/voidedpurchases`,
     );
     voidedUrl.searchParams.set("maxResults", "1000");
     voidedUrl.searchParams.set("includeQuantityBasedPartialRefund", "true");
-    const purchasedAt = new Date(purchase.purchased_at).getTime();
-    if (Number.isFinite(purchasedAt) && purchasedAt > 0) {
-      voidedUrl.searchParams.set("startTime", String(Math.max(0, purchasedAt - 86_400_000)));
-    }
+    // Voided Purchases startTime filters when Google recorded the void, not when the order was purchased.
+    voidedUrl.searchParams.set("startTime", String(Math.max(0, Date.now() - 30 * 86_400_000)));
     voidedUrl.searchParams.set("endTime", String(Date.now()));
     type VoidedPurchasePage = {
-      voidedPurchases?: Array<{ purchaseToken?: string; productId?: string; orderId?: string; voidedQuantity?: number }>;
+      voidedPurchases?: Array<{ purchaseToken?: string; orderId?: string; voidedQuantity?: number }>;
       tokenPagination?: { nextPageToken?: string };
     };
     let verifiedVoid = false;
     // The token query parameter is the API pagination cursor, not a purchase-token filter.
-    // Walk a bounded number of pages and compare the exact token and product.
+    // Walk a bounded number of pages and match the exact token/order.
     for (let page = 0; page < 5 && !verifiedVoid; page += 1) {
       const googleResponse = await fetch(voidedUrl, {
         headers: { Authorization: `Bearer ${accessToken}` },
@@ -377,7 +391,6 @@ export const confirmVipCoinPlayRefund = createServerFn({ method: "POST" })
       const voidedPayload = await googleResponse.json() as VoidedPurchasePage;
       verifiedVoid = (voidedPayload.voidedPurchases ?? []).some((item) =>
         item.purchaseToken === token &&
-        item.productId === event.product_id &&
         item.voidedQuantity == null &&
         (!purchase.order_id || !item.orderId || item.orderId === purchase.order_id)
       );
