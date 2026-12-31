@@ -311,7 +311,7 @@ export const confirmVipCoinPlayRefund = createServerFn({ method: "POST" })
 
     const { data: purchase, error: purchaseError } = await supabaseAdmin
       .from("coin_play_purchases")
-      .select("purchase_token_ciphertext, purchase_token_nonce, purchase_token_key_version, status")
+      .select("purchase_token_ciphertext, purchase_token_nonce, purchase_token_key_version, status, purchased_at, order_id")
       .eq("purchase_token_hash", event.purchase_token_hash)
       .eq("product_id", event.product_id)
       .maybeSingle();
