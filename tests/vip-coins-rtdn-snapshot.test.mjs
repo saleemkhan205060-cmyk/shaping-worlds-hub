@@ -16,7 +16,8 @@ test("Drizzle journal and snapshot chain cover migrations 0023-0029", async () =
     "0028_refund_reversal_account_deletion",
     "0029_profile_design_account_deletion",
   ]);
-  let previous = "c7d9e4b2-2b8e-4a71-9f3c-2a6d8b5e1f44";
+  const snapshot22 = JSON.parse(await read("../drizzle/migrations/meta/0022_snapshot.json"));
+  let previous = snapshot22.id;
   for (const index of [23, 24, 25, 26, 27, 28, 29]) {
     const snapshot = JSON.parse(await read(`../drizzle/migrations/meta/00${index}_snapshot.json`));
     assert.equal(snapshot.version, "7");
@@ -85,9 +86,10 @@ test("migration 0027 adds an immutable, idempotent refund reversal ledger", asyn
 
 test("refund reversal migration is chained after the RTDN intake snapshot", async () => {
   const snapshot = JSON.parse(await read("../drizzle/migrations/meta/0027_snapshot.json"));
+  const snapshot26 = JSON.parse(await read("../drizzle/migrations/meta/0026_snapshot.json"));
   assert.equal(snapshot.version, "7");
   assert.equal(snapshot.dialect, "postgresql");
-  assert.equal(snapshot.prevId, "c7d9e4b2-2b8e-4a71-9f3c-2a6d8b5e1f48");
+  assert.equal(snapshot.prevId, snapshot26.id);
   assert.deepEqual(snapshot.tables, {});
 });
 
