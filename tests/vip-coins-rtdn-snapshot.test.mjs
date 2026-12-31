@@ -77,6 +77,8 @@ test("migration 0027 adds an immutable, idempotent refund reversal ledger", asyn
   assert.ok(migration.includes("creator_rewards_review_required"));
   assert.ok(migration.includes("cannot be changed or deleted"));
   assert.ok(!migration.includes("UPDATE public.coin_wallets SET balance = balance -"));
+  assert.ok(migration.includes("WHERE sender_id = v_purchase.user_id"));
+  assert.ok(!migration.includes("purchased_cost"));
 });
 
 test("refund reversal migration is chained after the RTDN intake snapshot", async () => {
