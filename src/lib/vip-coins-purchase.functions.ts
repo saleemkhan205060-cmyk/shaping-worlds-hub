@@ -380,3 +380,63 @@ export const confirmVipCoinPlayRefund = createServerFn({ method: "POST" })
     if (reversalError) throw new Error("Verified refund could not be recorded in the reversal ledger");
     return reversal;
   });
+
+
+export type VipCoinRefundReview = {
+  pubsub_message_id: string;
+  product_id: string | null;
+  event_time_millis: number | null;
+  received_at: string;
+  purchase: null | {
+    user_id: string;
+    package_id: string;
+    coins_credited: number;
+    status: string;
+    order_id: string | null;
+    purchased_at: string;
+  };
+};
+
+/** Admin-only read model. Never returns purchase tokens or encrypted token material. */
+export const listVipCoinRefundReviews = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertCoinAdmin(context.supabase, context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const billingDb = supabaseAdmin as unknown as SupabaseClient;
+    const { data: events, error: eventsError } = await billingDb
+      .from("coin_play_rtdn_events")
+      .select("pubsub_message_id, product_id, event_time_millis, received_at, purchase_token_hash")
+      .eq("notification_kind", "voided_purchase")
+      .eq("processing_state", "review_required")
+      .order("received_at", { ascending: false })
+      .limit(100);
+    if (eventsError) throw new Error("Refund review queue could not be loaded");
+    const hashes = (events ?? [])
+      .map((event) => event.purchase_token_hash)
+      .filter((value): value is string => typeof value === "string");
+    const { data: purchases, error: purchasesError } = hashes.length
+      ? await billingDb.from("coin_play_purchases")
+          .select("purchase_token_hash, user_id, package_id, coins_credited, status, order_id, purchased_at")
+          .in("purchase_token_hash", hashes)
+      : { data: [], error: null };
+    if (purchasesError) throw new Error("Refund purchase details could not be loaded");
+    const byHash = new Map((purchases ?? []).map((purchase) => [purchase.purchase_token_hash, purchase]));
+    return (events ?? []).map((event) => {
+      const purchase = event.purchase_token_hash ? byHash.get(event.purchase_token_hash) : null;
+      return {
+        pubsub_message_id: event.pubsub_message_id,
+        product_id: event.product_id,
+        event_time_millis: event.event_time_millis,
+        received_at: event.received_at,
+        purchase: purchase ? {
+          user_id: purchase.user_id,
+          package_id: purchase.package_id,
+          coins_credited: Number(purchase.coins_credited),
+          status: purchase.status,
+          order_id: purchase.order_id,
+          purchased_at: purchase.purchased_at,
+        } : null,
+      } satisfies VipCoinRefundReview;
+    });
+  });
