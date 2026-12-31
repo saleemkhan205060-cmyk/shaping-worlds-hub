@@ -167,3 +167,24 @@ test("admin coins screen exposes a guarded Play Refunds review tab", async () =>
   assert.ok(route.includes("confirmVipCoinPlayRefund"));
   assert.ok(route.includes("ConfirmDialog"));
 });
+
+
+test("consume retry worker skips purchases in refund review", async () => {
+  const worker = await read("../src/lib/vip-coins-consume-worker.ts");
+  assert.ok(worker.includes('.eq("refund_review_state", "clear")'));
+});
+
+test("RTDN records void refund type and rejects stale OIDC identity tokens", async () => {
+  const source = await read("../src/lib/google-play-rtdn.ts");
+  assert.ok(source.includes("voided ? voided.refundType ?? null : null"));
+  assert.ok(source.includes("claims.iat < Math.floor(Date.now() / 1000) - 3600"));
+});
+
+test("refund verification paginates Google voided purchases instead of misusing token filter", async () => {
+  const source = await read("../src/lib/vip-coins-purchase.functions.ts");
+  assert.ok(source.includes("tokenPagination?.nextPageToken"));
+  assert.ok(source.includes('voidedUrl.searchParams.set("token", nextPageToken)'));
+  assert.ok(source.includes('voidedUrl.searchParams.set("startTime"'));
+  assert.ok(source.includes("purchase.purchased_at"));
+  assert.ok(source.includes("purchase.order_id"));
+});
