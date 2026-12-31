@@ -95,7 +95,7 @@ export async function runVipCoinConsumeRetries(env: Env): Promise<{ attempted: n
       }
       if (!isConsumed) { failed++; continue; }
       const { error: updateError } = await db.from("coin_play_purchases")
-        .update({ consumption_state: "consumed", purchase_token_ciphertext: null, purchase_token_nonce: null, purchase_token_key_version: null, updated_at: new Date().toISOString() })
+        .update({ consumption_state: "consumed", updated_at: new Date().toISOString() })
         .eq("purchase_token_hash", row.purchase_token_hash).eq("status", "credited").eq("consumption_state", "pending");
       if (updateError) throw new Error("Could not persist consumed state");
       consumed++;
