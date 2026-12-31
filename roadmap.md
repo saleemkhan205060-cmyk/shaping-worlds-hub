@@ -96,3 +96,7 @@
 - [ ] Billing migration, server verification and tests are being built in the draft "VIP Coins Play Billing staging" (own test database, no live data). Main project and live database unchanged; purchases stay OFF.
 - [ ] Waits on the owner: Play Console coin products (IDs and prices), a licence tester account, and the Google Play service-account key as a project secret; then a real test purchase on an internal-testing Android build.
 - [ ] Owner reviews the draft's migration SQL before the draft is accepted (accepting applies the structure change to the live database at once).
+
+## VIP Coins production migrations 0022–0027 (requested 31 Dec)
+- [x] Live migration record checked: 22 journal entries, 22 recorded rows, every file hash matches, `0021` recorded; nothing to repair on the live database (the missing `0021` record was in the staging draft's test database).
+- [ ] Blocked: no `0022`–`0027` migration files exist in the project or its history (only the untested review copy `docs/coins/0022_creator_rewards_from_purchased_gifts.sql`). Waits on the owner supplying the SQL or approving which changes they should contain. Purchase gate untouched.
