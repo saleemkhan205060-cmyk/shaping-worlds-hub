@@ -44,6 +44,7 @@ export function SendGiftsCard({ userId, gifts, balance }: { userId: string; gift
       toast.success(`${input.gift.icon ? `${input.gift.icon} ` : ""}${input.gift.name} sent to ${input.friend.name}.`);
       close();
       void queryClient.invalidateQueries({ queryKey: ["coins"] });
+      void queryClient.invalidateQueries({ queryKey: ["creator-rewards"] });
     },
     onError: (error) => toast.error(error instanceof Error ? error.message : "The gift was not sent."),
   });
@@ -95,8 +96,8 @@ export function SendGiftsCard({ userId, gifts, balance }: { userId: string; gift
           <DialogHeader>
             <DialogTitle>{gift ? `Send ${gift.icon ? `${gift.icon} ` : ""}${gift.name}` : "Send a gift"}</DialogTitle>
             <DialogDescription>
-              Choose a friend. This gift costs {gift ? formatCoins(gift.cost) : 0} coins and you have {formatCoins(balance)}. A gift
-              cannot be turned into coins or cash.
+              Choose a friend. This gift costs {gift ? formatCoins(gift.cost) : 0} coins and you have {formatCoins(balance)}.
+              The recipient earns Creator Rewards only from the part paid with Purchased Coins. Rewards are points and cannot be withdrawn yet.
             </DialogDescription>
           </DialogHeader>
           {friends.isLoading ? (

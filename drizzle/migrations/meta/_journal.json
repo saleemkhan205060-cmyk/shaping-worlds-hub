@@ -155,6 +155,27 @@
       "when": 1798575000000,
       "tag": "0021_vip_coin_gift_idempotency",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1798652398335,
+      "tag": "0022_creator_rewards_from_purchased_gifts",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1798738800000,
+      "tag": "0023_vip_coins_google_play_purchases",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798738860000,
+      "tag": "0024_vip_coins_consume_retry",
+      "breakpoints": true
     }
   ]
 }
