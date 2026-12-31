@@ -299,7 +299,7 @@ export const confirmVipCoinPlayRefund = createServerFn({ method: "POST" })
 
     const { data: event, error: eventError } = await billingDb
       .from("coin_play_rtdn_events")
-      .select("pubsub_message_id, notification_kind, purchase_token_hash, product_id, processing_state")
+      .select("pubsub_message_id, notification_kind, notification_type, purchase_token_hash, product_id, processing_state")
       .eq("pubsub_message_id", data.pubsubMessageId)
       .maybeSingle();
     if (eventError || !event ||
@@ -405,6 +405,7 @@ export const confirmVipCoinPlayRefund = createServerFn({ method: "POST" })
 export type VipCoinRefundReview = {
   pubsub_message_id: string;
   product_id: string | null;
+  notification_type: number | null;
   event_time_millis: number | null;
   received_at: string;
   purchase: null | {
