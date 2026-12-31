@@ -2,15 +2,15 @@ name: VIP Coins Billing Branch Check
 
 on:
   push:
-    branches: [feat/vip-coins-google-play-billing]
+    branches: [feat/vip-coins-billing-creator-wallet-integration]
   pull_request:
     branches: [main]
     paths:
       - "android/**"
       - "src/lib/vip-coins-billing.ts"
       - "src/lib/vip-coins-purchase.functions.ts"
-      - "drizzle/migrations/0015_vip_coins_google_play_purchases.sql"
-      - "drizzle/migrations/0016_vip_coins_consume_retry.sql"
+      - "drizzle/migrations/0023_vip_coins_google_play_purchases.sql"
+      - "drizzle/migrations/0024_vip_coins_consume_retry.sql"
       - "tests/vip-coins-billing-contract.test.mjs"
       - ".github/workflows/vip-coins-billing-check.yml"
   workflow_dispatch:
