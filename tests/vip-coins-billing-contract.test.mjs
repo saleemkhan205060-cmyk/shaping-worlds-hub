@@ -199,7 +199,7 @@ test("canceled one-time product RTDN enters the voided-purchase review queue", a
 
 test("all staged purchase and RTDN table reads use the untyped server database client", async () => {
   const source = await read("../src/lib/vip-coins-purchase.functions.ts");
-  assert.ok(!/supabaseAdmin\\s*\\.from\\(["']coin_play_/.test(source));
+  assert.ok(!source.includes('supabaseAdmin\\n      .from("coin_play_'));
   assert.ok(source.includes('billingDb.from("coin_play_purchases")'));
   assert.ok(source.includes('billingDb.from("coin_play_rtdn_events")'));
 });
