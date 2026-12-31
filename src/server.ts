@@ -68,6 +68,10 @@ async function normalizeCatastrophicSsrResponse(response: Response): Promise<Res
 
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
+    if (new URL(request.url).pathname === "/api/google-play/rtdn") {
+      const { handleGooglePlayRtdn } = await import("./lib/google-play-rtdn");
+      return handleGooglePlayRtdn(request, env as Parameters<typeof handleGooglePlayRtdn>[1]);
+    }
     try {
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
@@ -76,5 +80,16 @@ export default {
       console.error(error);
       return brandedErrorResponse();
     }
+  },
+  async scheduled(_event: unknown, env: unknown, ctx: { waitUntil(promise: Promise<unknown>): void }) {
+    ctx.waitUntil((async () => {
+      try {
+        const { runVipCoinConsumeRetries } = await import("./lib/vip-coins-consume-worker");
+        const result = await runVipCoinConsumeRetries(env as Parameters<typeof runVipCoinConsumeRetries>[0]);
+        console.info("[VIP Coins] consume retry batch", result);
+      } catch (error) {
+        console.error("[VIP Coins] scheduled consume retry failed", error instanceof Error ? error.message : "unknown error");
+      }
+    })());
   },
 };

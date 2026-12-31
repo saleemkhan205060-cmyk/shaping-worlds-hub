@@ -2,15 +2,28 @@ name: VIP Coins Billing Branch Check
 
 on:
   push:
-    branches: [feat/vip-coins-billing-creator-wallet-integration]
+    branches: [feat/vip-coins-billing-creator-wallet-integration, feat/vip-coins-secure-retry-rtdn]
   pull_request:
     branches: [main]
     paths:
       - "android/**"
       - "src/lib/vip-coins-billing.ts"
       - "src/lib/vip-coins-purchase.functions.ts"
+      - "drizzle/migrations/001[2-9]_*.sql"
+      - "drizzle/migrations/002[0-7]_*.sql"
+      - "supabase/migrations/**"
+      - "scripts/test-vip-coins-migrations.sh"
+      - "scripts/vip-coins-migration-smoke.sql"
       - "drizzle/migrations/0023_vip_coins_google_play_purchases.sql"
       - "drizzle/migrations/0024_vip_coins_consume_retry.sql"
+      - "drizzle/migrations/0025_vip_coins_encrypted_consume_retry.sql"
+      - "drizzle/migrations/0026_vip_coins_google_play_rtdn_intake.sql"
+      - "drizzle/migrations/0027_vip_coins_refund_reversal_ledger.sql"
+      - "drizzle/migrations/meta/**"
+      - "tests/vip-coins-rtdn-snapshot.test.mjs"
+      - "src/lib/google-play-rtdn.ts"
+      - "src/server.ts"
+      - "src/lib/vip-coins-consume-worker.ts"
       - "tests/vip-coins-billing-contract.test.mjs"
       - ".github/workflows/vip-coins-billing-check.yml"
   workflow_dispatch:
@@ -19,6 +32,20 @@ permissions:
   contents: read
 
 jobs:
+  migration-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v3
+        with:
+          version: v2.stable
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Apply and verify VIP Coins migrations on disposable Supabase
+        run: bash scripts/test-vip-coins-migrations.sh
+
   validate:
     runs-on: ubuntu-latest
     steps:
@@ -30,8 +57,8 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - name: Run billing safety contract tests
-        run: node --test tests/vip-coins-billing-contract.test.mjs
+      - name: Run billing and RTDN safety tests
+        run: node --test tests/vip-coins-billing-contract.test.mjs tests/vip-coins-rtdn-snapshot.test.mjs
       - name: Install dependencies
         run: npm install --legacy-peer-deps --no-audit --no-fund
       - name: Build web bundle
