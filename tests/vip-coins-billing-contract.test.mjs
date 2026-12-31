@@ -176,7 +176,7 @@ test("consume retry worker skips purchases in refund review", async () => {
 
 test("RTDN records void refund type and rejects stale OIDC identity tokens", async () => {
   const source = await read("../src/lib/google-play-rtdn.ts");
-  assert.ok(source.includes("voided ? voided.refundType ?? null : null"));
+  assert.ok(source.includes("notification_type: voided?.refundType ?? null"));
   assert.ok(source.includes("claims.iat < Math.floor(Date.now() / 1000) - 3600"));
 });
 
@@ -202,4 +202,16 @@ test("all staged purchase and RTDN table reads use the untyped server database c
   assert.ok(!source.includes('supabaseAdmin\\n      .from("coin_play_'));
   assert.ok(source.includes('billingDb.from("coin_play_purchases")'));
   assert.ok(source.includes('billingDb.from("coin_play_rtdn_events")'));
+});
+
+
+test("refund confirmation verifies product via Productsv2 and never auto-reverses partial quantities", async () => {
+  const source = await read("../src/lib/vip-coins-purchase.functions.ts");
+  assert.ok(source.includes("/purchases/productsv2/tokens/"));
+  assert.ok(source.includes("item.productId === event.product_id"));
+  assert.ok(source.includes('includeQuantityBasedPartialRefund", "true"'));
+  assert.ok(source.includes("item.voidedQuantity == null"));
+  assert.ok(source.includes("event.notification_type === 2"));
+  assert.ok(source.includes("Date.now() - 30 * 86_400_000"));
+  assert.ok(!source.includes("item.productId === event.product_id &&\n        item.voidedQuantity"));
 });
