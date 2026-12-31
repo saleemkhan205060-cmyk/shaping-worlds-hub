@@ -99,4 +99,6 @@
 
 ## VIP Coins production migrations 0022–0027 (requested 31 Dec)
 - [x] Live migration record checked: 22 journal entries, 22 recorded rows, every file hash matches, `0021` recorded; nothing to repair on the live database (the missing `0021` record was in the staging draft's test database).
-- [ ] Blocked: no `0022`–`0027` migration files exist in the project or its history (only the untested review copy `docs/coins/0022_creator_rewards_from_purchased_gifts.sql`). Waits on the owner supplying the SQL or approving which changes they should contain. Purchase gate untouched.
+- [x] Originals found on GitHub PR #34 (branch `feat/vip-coins-secure-retry-rtdn`, head `90d1ca8b`, not merged): journal's first 22 entries identical to main, snapshot chain valid, all six apply in order after 0012–0021 in a throwaway database; purchase, gift-reward, refund and permission tests pass with the gate OFF.
+- [ ] Open defect in `0027`: a member with a refund reversal cannot delete their account (RESTRICT links plus the no-delete rule). Waits on the owner's decision before anything reaches production.
+- [ ] Waits on the owner: how the files enter this project (merge PR #34, or migration files only). Nothing applied to production; purchase gate untouched.
