@@ -71,13 +71,16 @@ export async function runVipCoinConsumeRetries(env: Env): Promise<{ attempted: n
     .select("purchase_token_hash,product_id,purchase_token_ciphertext,purchase_token_nonce,purchase_token_key_version")
     .eq("status", "credited").eq("consumption_state", "pending").eq("refund_review_state", "clear")
     .not("purchase_token_ciphertext", "is", null)
-    .order("updated_at", { ascending: true }).limit(25);
+    .order("updated_at", { ascending: true })
+    .order("purchase_token_hash", { ascending: true }).limit(25);
   if (error) throw new Error("Could not load pending Google Play consume retries");
   const rows = (data ?? []) as PendingPurchase[];
   if (!rows.length) return { attempted: 0, consumed: 0, failed: 0 };
   const accessToken = await getAccessToken(env);
   let consumed = 0, failed = 0;
-  for (const row of rows) {
+  for (let index = 0; index < rows.length; index++) {
+    const row = rows[index];
+    let markedConsumed = false;
     try {
       const token = decryptPurchaseToken(row, env);
       const url = `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${encodeURIComponent(env.GOOGLE_PLAY_PACKAGE_NAME)}/purchases/products/${encodeURIComponent(row.product_id)}/tokens/${encodeURIComponent(token)}:consume`;
@@ -93,15 +96,29 @@ export async function runVipCoinConsumeRetries(env: Env): Promise<{ attempted: n
           isConsumed = status.productLineItem?.[0]?.productOfferDetails?.consumptionState === "CONSUMPTION_STATE_CONSUMED";
         }
       }
-      if (!isConsumed) { failed++; continue; }
+      if (!isConsumed) {
+        failed++;
+        continue;
+      }
       const { error: updateError } = await db.from("coin_play_purchases")
         .update({ consumption_state: "consumed", updated_at: new Date().toISOString() })
         .eq("purchase_token_hash", row.purchase_token_hash).eq("status", "credited").eq("consumption_state", "pending");
       if (updateError) throw new Error("Could not persist consumed state");
       consumed++;
+      markedConsumed = true;
     } catch {
       // Never log the token, ciphertext, Google response body, or credentials.
       failed++;
+    } finally {
+      if (!markedConsumed) {
+        // Move failed rows behind untouched rows so a full 25-row batch cannot starve the queue.
+        // The small per-row offset also gives deterministic ordering when a whole batch fails together.
+        await db.from("coin_play_purchases")
+          .update({ updated_at: new Date(Date.now() + index * 1000).toISOString() })
+          .eq("purchase_token_hash", row.purchase_token_hash)
+          .eq("status", "credited")
+          .eq("consumption_state", "pending");
+      }
     }
   }
   return { attempted: rows.length, consumed, failed };
