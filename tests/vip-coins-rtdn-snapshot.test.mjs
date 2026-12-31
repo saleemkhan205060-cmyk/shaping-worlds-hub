@@ -58,3 +58,30 @@ test("RTDN refund notifications never directly debit coin wallets", async () => 
   assert.ok(migration.includes("refund_review_state"));
   assert.ok(migration.includes("processing_state"));
 });
+
+
+test("migration 0027 adds an immutable, idempotent refund reversal ledger", async () => {
+  const journal = JSON.parse(await read("../drizzle/migrations/meta/_journal.json"));
+  assert.equal(journal.entries.at(-1).tag, "0027_vip_coins_refund_reversal_ledger");
+  const migration = await read("../drizzle/migrations/0027_vip_coins_refund_reversal_ledger.sql");
+  assert.ok(migration.includes("coin_play_refund_reversals"));
+  assert.ok(migration.includes("purchase_id uuid NOT NULL UNIQUE"));
+  assert.ok(migration.includes("pubsub_message_id text NOT NULL UNIQUE"));
+  assert.ok(migration.includes("LEAST(v_wallet.purchased_balance, v_due)"));
+  assert.ok(migration.includes("v_deficit := v_due - v_reversed"));
+  assert.ok(migration.includes("coin_transactions"));
+  assert.ok(migration.includes("private.has_role(_confirmed_by, 'admin')"));
+  assert.ok(migration.includes("TO service_role"));
+  assert.ok(migration.includes("refund/revocation reversal"));
+  assert.ok(migration.includes("creator_rewards_review_required"));
+  assert.ok(migration.includes("cannot be changed or deleted"));
+  assert.ok(!migration.includes("UPDATE public.coin_wallets SET balance = balance -"));
+});
+
+test("refund reversal migration is chained after the RTDN intake snapshot", async () => {
+  const snapshot = JSON.parse(await read("../drizzle/migrations/meta/0027_snapshot.json"));
+  assert.equal(snapshot.version, "7");
+  assert.equal(snapshot.dialect, "postgresql");
+  assert.equal(snapshot.prevId, "c7d9e4b2-2b8e-4a71-9f3c-2a6d8b5e1f48");
+  assert.deepEqual(snapshot.tables, {});
+});
