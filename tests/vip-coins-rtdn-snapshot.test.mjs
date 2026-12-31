@@ -6,7 +6,7 @@ const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
 test("Drizzle journal and snapshot chain cover migrations 0023-0026", async () => {
   const journal = JSON.parse(await read("../drizzle/migrations/meta/_journal.json"));
-  const entries = journal.entries.filter((entry) => entry.idx >= 22);
+  const entries = journal.entries.filter((entry) => entry.idx >= 23);
   assert.deepEqual(entries.map((entry) => entry.tag), [
     "0023_vip_coins_google_play_purchases",
     "0024_vip_coins_consume_retry",
