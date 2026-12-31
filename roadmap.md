@@ -103,3 +103,5 @@
 - [ ] Open defect in `0027`: a member with a refund reversal cannot delete their account (RESTRICT links plus the no-delete rule). Waits on the owner's decision before anything reaches production.
 - [ ] Waits on the owner: how the files enter this project (merge PR #34, or migration files only). Nothing applied to production; purchase gate untouched.
 - [ ] Owner decisions (31 Dec): bring in the six PR #34 migration files only (no app or Android code); fix the 0027 account-deletion defect with a follow-up step that keeps the refund record without the member's identity. Apply in order, verify each, purchase gate stays OFF.
+- [x] Applied `0022`–`0027` to production one at a time from the unchanged PR #34 originals (31 Dec, 20:33–20:38 UTC); each verified; purchase gate OFF and lock present.
+- [ ] `0028` account-deletion fix (`docs/coins/0028_refund_reversal_account_deletion.sql`, tested in a throwaway database) is NOT applied: the owner asked to stop and report. Waits on the owner's go-ahead and the approval card.
