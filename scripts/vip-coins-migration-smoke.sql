@@ -61,8 +61,9 @@ BEGIN
   FROM pg_proc p
   JOIN pg_namespace n ON n.oid = p.pronamespace
   WHERE n.nspname = 'public' AND p.proname = 'coin_play_refund_reversals_immutable';
-  IF v_function_def IS NULL OR position('pg_trigger_depth' IN v_function_def) > 0 THEN
-    RAISE EXCEPTION 'Refund reversal immutability trigger is missing or has a bypass';
+  IF v_function_def IS NULL OR position('pg_trigger_depth() > 1' IN v_function_def) = 0
+     OR position('NEW.coins_due' IN v_function_def) = 0 THEN
+    RAISE EXCEPTION 'Refund reversal immutability trigger is missing the guarded FK-nullification rule';
   END IF;
 
   IF NOT EXISTS (
@@ -70,7 +71,12 @@ BEGIN
     WHERE tgrelid = 'public.coin_play_refund_reversals'::regclass
       AND tgname = 'coin_play_refund_reversals_immutable'
       AND NOT tgisinternal
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgrelid = 'public.coin_play_refund_reversals'::regclass
+      AND tgname = 'coin_play_refund_reversals_insert_guard'
+      AND NOT tgisinternal
   ) THEN
-    RAISE EXCEPTION 'Refund reversal immutable trigger is not installed';
+    RAISE EXCEPTION 'Refund reversal immutability or insert guard trigger is not installed';
   END IF;
 END $$;
