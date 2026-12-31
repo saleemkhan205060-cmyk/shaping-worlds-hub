@@ -110,3 +110,17 @@ test("verified purchase credit preserves free and purchased wallet buckets", asy
   assert.ok(sql.includes("purchased_balance = v_tx.purchased_balance_after"));
   assert.ok(sql.includes("balance = v_tx.balance_after"));
 });
+
+
+test("refund reversal is admin-confirmed, append-only, and never debits free coins", async () => {
+  const sql = await read("../drizzle/migrations/0027_vip_coins_refund_reversal_ledger.sql");
+  assert.ok(sql.includes("private.has_role(_confirmed_by, 'admin')"));
+  assert.ok(sql.includes("LEAST(v_wallet.purchased_balance, v_due)"));
+  assert.ok(sql.includes("free_balance_after"));
+  assert.ok(sql.includes("v_wallet.free_balance"));
+  assert.ok(sql.includes("coins_deficit"));
+  assert.ok(sql.includes("purchase_id uuid NOT NULL UNIQUE"));
+  assert.ok(sql.includes("pubsub_message_id text NOT NULL UNIQUE"));
+  assert.ok(sql.includes("REVOKE ALL ON FUNCTION public.coin_play_apply_confirmed_refund"));
+  assert.ok(sql.includes("TO service_role"));
+});
