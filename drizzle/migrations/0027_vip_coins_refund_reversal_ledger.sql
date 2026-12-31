@@ -125,9 +125,11 @@ BEGIN
   v_reversed := LEAST(v_wallet.purchased_balance, v_due);
   v_deficit := v_due - v_reversed;
 
+  -- coin_gifts stores total cost but does not split free vs purchased funding.
+  -- Conservatively flag any sender with a gift for Creator Rewards review.
   SELECT EXISTS (
     SELECT 1 FROM public.coin_gifts
-    WHERE sender_id = v_purchase.user_id AND purchased_cost > 0
+    WHERE sender_id = v_purchase.user_id
   ) INTO v_creator_rewards_review;
 
   IF v_reversed > 0 THEN
