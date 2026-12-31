@@ -227,7 +227,7 @@ export const retryVipCoinPlayConsumption = createServerFn({ method: "POST" })
     const billingDb = supabaseAdmin as unknown as SupabaseClient;
     const { createHash } = await import("node:crypto");
     const tokenHash = createHash("sha256").update(data.purchaseToken).digest("hex");
-    const { data: row, error: rowError } = await supabaseAdmin
+    const { data: row, error: rowError } = await billingDb
       .from("coin_play_purchases")
       .select("user_id, product_id, status, consumption_state")
       .eq("purchase_token_hash", tokenHash)
@@ -297,7 +297,7 @@ export const confirmVipCoinPlayRefund = createServerFn({ method: "POST" })
     const { createDecipheriv } = await import("node:crypto");
     await assertCoinAdmin(context.supabase, context.userId);
 
-    const { data: event, error: eventError } = await supabaseAdmin
+    const { data: event, error: eventError } = await billingDb
       .from("coin_play_rtdn_events")
       .select("pubsub_message_id, notification_kind, purchase_token_hash, product_id, processing_state")
       .eq("pubsub_message_id", data.pubsubMessageId)
@@ -309,7 +309,7 @@ export const confirmVipCoinPlayRefund = createServerFn({ method: "POST" })
       throw new Error("No matching Google Play voided-purchase review is available");
     }
 
-    const { data: purchase, error: purchaseError } = await supabaseAdmin
+    const { data: purchase, error: purchaseError } = await billingDb
       .from("coin_play_purchases")
       .select("purchase_token_ciphertext, purchase_token_nonce, purchase_token_key_version, status, purchased_at, order_id")
       .eq("purchase_token_hash", event.purchase_token_hash)
