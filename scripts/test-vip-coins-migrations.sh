@@ -19,8 +19,8 @@ if [[ -z "$DB_URL" ]]; then
 fi
 
 # Apply the complete VIP Coins Drizzle migration chain in order, including
-# the baseline wallet/gift migrations required by 0023–0027.
-for migration in drizzle/migrations/001[2-9]_*.sql drizzle/migrations/002[0-7]_*.sql; do
+# the profile, baseline wallet/gift migrations required by 0012–0027.
+for migration in drizzle/migrations/001[0-9]_*.sql drizzle/migrations/002[0-7]_*.sql; do
   [[ -f "$migration" ]] || continue
   echo "Applying $migration"
   psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$migration"
