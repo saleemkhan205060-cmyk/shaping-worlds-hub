@@ -77,4 +77,15 @@ export default {
       return brandedErrorResponse();
     }
   },
+  async scheduled(_event: unknown, env: unknown, ctx: { waitUntil(promise: Promise<unknown>): void }) {
+    ctx.waitUntil((async () => {
+      try {
+        const { runVipCoinConsumeRetries } = await import("./lib/vip-coins-consume-worker");
+        const result = await runVipCoinConsumeRetries(env as Parameters<typeof runVipCoinConsumeRetries>[0]);
+        console.info("[VIP Coins] consume retry batch", result);
+      } catch (error) {
+        console.error("[VIP Coins] scheduled consume retry failed", error instanceof Error ? error.message : "unknown error");
+      }
+    })());
+  },
 };
