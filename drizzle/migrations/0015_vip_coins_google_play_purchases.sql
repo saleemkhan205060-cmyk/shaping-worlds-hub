@@ -44,6 +44,10 @@ DECLARE
   v_package public.coin_packages;
   v_settings public.coin_settings;
   v_balance bigint;
+  v_free bigint;
+  v_purchased bigint;
+  v_new_balance bigint;
+  v_new_purchased bigint;
   v_tx public.coin_transactions;
   v_purchase public.coin_play_purchases;
 BEGIN
@@ -84,17 +88,28 @@ BEGIN
   END IF;
 
   INSERT INTO public.coin_wallets (user_id) VALUES (_user_id) ON CONFLICT (user_id) DO NOTHING;
-  SELECT balance INTO v_balance FROM public.coin_wallets WHERE user_id = _user_id FOR UPDATE;
+  SELECT balance, free_balance, purchased_balance
+    INTO v_balance, v_free, v_purchased
+  FROM public.coin_wallets WHERE user_id = _user_id FOR UPDATE;
+
+  -- Verified Play purchases are credited only to the purchased bucket. The
+  -- generic private.coin_apply routine intentionally continues rejecting
+  -- purchase credits; this dedicated service-role function is the sole path.
+  v_new_purchased := v_purchased + v_purchase.coins_credited;
+  v_new_balance := v_free + v_new_purchased;
 
   INSERT INTO public.coin_transactions
-    (user_id, amount, balance_after, kind, reason, reference, created_by)
-  VALUES (_user_id, v_purchase.coins_credited, v_balance + v_purchase.coins_credited,
+    (user_id, amount, balance_after, free_balance_after, purchased_balance_after,
+     kind, reason, reference, created_by)
+  VALUES (_user_id, v_purchase.coins_credited, v_new_balance, v_free, v_new_purchased,
     'purchase', 'Google Play coin package: ' || v_package.name,
     'google-play:' || v_purchase.purchase_token_hash, NULL)
   RETURNING * INTO v_tx;
 
   UPDATE public.coin_wallets SET
     balance = v_tx.balance_after,
+    free_balance = v_tx.free_balance_after,
+    purchased_balance = v_tx.purchased_balance_after,
     lifetime_earned = lifetime_earned + v_purchase.coins_credited,
     updated_at = now()
   WHERE user_id = _user_id;
