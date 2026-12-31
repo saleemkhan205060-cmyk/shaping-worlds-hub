@@ -11,7 +11,7 @@ test("native Play purchase launch remains disabled", async () => {
 });
 
 test("database purchase credit is server-only and gated", async () => {
-  const sql = await read("../drizzle/migrations/0015_vip_coins_google_play_purchases.sql");
+  const sql = await read("../drizzle/migrations/0023_vip_coins_google_play_purchases.sql");
   assert.ok(sql.includes("v_settings.purchases_enabled"));
   assert.ok(sql.includes("REVOKE ALL ON FUNCTION public.coin_play_credit_verified"));
   assert.ok(sql.includes("TO service_role"));
@@ -48,7 +48,7 @@ test("purchase verifier rejects non-purchased states and mismatched product quan
 });
 
 test("purchase credit is idempotent and refuses cross-account token reuse", async () => {
-  const sql = await read("../drizzle/migrations/0015_vip_coins_google_play_purchases.sql");
+  const sql = await read("../drizzle/migrations/0023_vip_coins_google_play_purchases.sql");
   assert.ok(sql.includes("purchase_token_hash text NOT NULL UNIQUE"));
   assert.ok(sql.includes("ON CONFLICT DO NOTHING"));
   assert.ok(sql.includes("v_purchase.user_id IS DISTINCT FROM _user_id"));
@@ -56,7 +56,7 @@ test("purchase credit is idempotent and refuses cross-account token reuse", asyn
 });
 
 test("consume retry schema and database state are consistent", async () => {
-  const migration = await read("../drizzle/migrations/0016_vip_coins_consume_retry.sql");
+  const migration = await read("../drizzle/migrations/0024_vip_coins_consume_retry.sql");
   const source = await read("../src/lib/vip-coins-purchase.functions.ts");
   assert.ok(migration.includes("consumption_state text NOT NULL DEFAULT 'pending'"));
   assert.ok(migration.includes("coin_play_mark_consumed"));
@@ -68,7 +68,7 @@ test("consume retry schema and database state are consistent", async () => {
 test("purchase credit remains disabled at every activation gate", async () => {
   const native = await read("../android/app/src/main/java/app/lovable/vip_life/twa/VipCoinsBillingPlugin.java");
   const browser = await read("../src/lib/vip-coins-billing.ts");
-  const migration = await read("../drizzle/migrations/0015_vip_coins_google_play_purchases.sql");
+  const migration = await read("../drizzle/migrations/0023_vip_coins_google_play_purchases.sql");
   assert.ok(native.includes("PURCHASES_ENABLED = false"));
   assert.ok(browser.includes("Native and database purchase switches remain"));
   assert.ok(migration.includes("NOT v_settings.purchases_enabled"));
@@ -102,7 +102,7 @@ test("restart recovery queries owned purchases and re-verifies each token on the
 });
 
 test("verified purchase credit preserves free and purchased wallet buckets", async () => {
-  const sql = await read("../drizzle/migrations/0015_vip_coins_google_play_purchases.sql");
+  const sql = await read("../drizzle/migrations/0023_vip_coins_google_play_purchases.sql");
   assert.ok(sql.includes("SELECT balance, free_balance, purchased_balance"));
   assert.ok(sql.includes("v_new_purchased := v_purchased + v_purchase.coins_credited"));
   assert.ok(sql.includes("free_balance_after, purchased_balance_after"));
