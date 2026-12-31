@@ -91,8 +91,10 @@ export async function handleGooglePlayRtdn(request: Request, env: Env): Promise<
     const db = createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
-    const kind = voided ? "voided_purchase" : "one_time_product";
     const requiresReview = Boolean(voided) || oneTime?.notificationType === 2;
+    // A canceled one-time product notification is normalized into the same
+    // manual void-review queue; Google Play Voided Purchases remains the source of truth.
+    const kind = requiresReview ? "voided_purchase" : "one_time_product";
     const { error: insertError } = await db.from("coin_play_rtdn_events").insert({
       pubsub_message_id: message.messageId,
       notification_kind: kind,
