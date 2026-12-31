@@ -19,6 +19,7 @@ type NativePurchase = {
 type VipCoinsBillingPlugin = {
   getProducts(options: { productIds: string[] }): Promise<{ products: PlayProduct[] }>;
   purchase(options: { productId: string; userId: string }): Promise<NativePurchase>;
+  queryOwnedPurchases(): Promise<{ purchases: NativePurchase[] }>;
 };
 
 const VipCoinsBilling = registerPlugin<VipCoinsBillingPlugin>("VipCoinsBilling");
@@ -79,4 +80,29 @@ export async function startVipCoinPurchase(productId: string): Promise<unknown> 
   }
 
   return verification;
+}
+
+
+/** Recover purchases still owned by Google Play after an app restart.
+ * Every token is re-verified by the server; the client never credits coins.
+ */
+export async function recoverVipCoinPlayPurchases(): Promise<number> {
+  if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== "android") return 0;
+  const { data: authData, error } = await supabase.auth.getUser();
+  if (error || !authData.user) return 0;
+  const { purchases } = await VipCoinsBilling.queryOwnedPurchases();
+  let recovered = 0;
+  for (const purchase of purchases) {
+    if (purchase.purchaseState !== "PURCHASED" || !purchase.purchaseToken || purchase.products.length !== 1) continue;
+    const productId = purchase.products[0];
+    const verification = await verifyVipCoinPlayPurchase({
+      data: { purchaseToken: purchase.purchaseToken, productId },
+    });
+    if (verification && typeof verification === "object" &&
+        "consumptionPending" in verification && verification.consumptionPending === true) {
+      await retryVipCoinPlayConsumption({ data: { purchaseToken: purchase.purchaseToken } });
+    }
+    recovered += 1;
+  }
+  return recovered;
 }
