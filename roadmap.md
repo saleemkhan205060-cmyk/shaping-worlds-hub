@@ -91,3 +91,8 @@
 - [x] Investigate why snapshots 0015, 0016 and 0019 do not chain in journal order (read-only); findings and exact proposed changes in `.lovable/reviews/migration-snapshot-chain.md`.
 - [x] Repair the snapshot chain: 0015 and 0019 snapshots created, 0016 link corrected; chain valid for all 20 entries, database untouched.
 - [x] Applied `0019_enable_vip_coin_gifts` (29 Dec, with companion `0020` table note): four gifts live, daily reward 0, purchases OFF, wallets and transactions unchanged.
+
+## Google Play Billing for VIP Coins (staging)
+- [ ] Billing migration, server verification and tests are being built in the draft "VIP Coins Play Billing staging" (own test database, no live data). Main project and live database unchanged; purchases stay OFF.
+- [ ] Waits on the owner: Play Console coin products (IDs and prices), a licence tester account, and the Google Play service-account key as a project secret; then a real test purchase on an internal-testing Android build.
+- [ ] Owner reviews the draft's migration SQL before the draft is accepted (accepting applies the structure change to the live database at once).
