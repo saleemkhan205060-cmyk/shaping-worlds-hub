@@ -109,5 +109,6 @@
 ## Google Play Billing handlers on the app's own server
 - [x] Refund notifications and consume retry moved to server routes using the built-in server access; Worker schedule removed; runbook updated. Purchases stay OFF.
 - [ ] Consume retry schedule (runs only while purchases wait): waits on owner approval, since it adds a scheduling credential and a job to the live database.
-- [ ] Billing secrets: package name, notification audience and encryption key saved (1 Jan). `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` and `GOOGLE_PUBSUB_SERVICE_ACCOUNT_EMAIL` wait on the owner creating the Google Cloud service accounts; then open the secure form for both.
+- [x] Billing secrets: all five saved (1 Jan). Google accepts the Play key and it can read voided purchases; no code change was needed.
+- [ ] Owner: create the coin products in Play Console (none exist yet); matching packages in the app (`coin_packages` is empty) wait on the product IDs, coin amounts and prices.
 - [ ] Migration 0028 (account deletion after a reversed refund): waits on owner approval.
