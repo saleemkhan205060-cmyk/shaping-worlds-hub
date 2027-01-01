@@ -1385,7 +1385,7 @@ export function HomeFeed() {
                     <Share2 className="h-6 w-6" />
                     <span className="text-[11px] font-semibold tabular-nums">{shareCounts[p.id] ?? 0}</span>
                   </button>
-                  {p.media_type === "image" && p.media_url && user?.id !== p.user_id && (
+                  {p.media_type === "image" && p.media_url && (
                     <RoseGiftAction recipientId={p.user_id} variant="photo" postId={p.id} count={roseCounts[p.id] ?? 0} onCountChange={(next) => setRoseCounts((current) => ({ ...current, [p.id]: next }))} />
                   )}
                   {hasMedia && (
