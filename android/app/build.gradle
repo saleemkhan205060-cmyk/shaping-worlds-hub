@@ -36,7 +36,7 @@ android {
         applicationId "app.lovable.vip_life.twa"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 63
+        versionCode 64
         versionName "1.0.58"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
