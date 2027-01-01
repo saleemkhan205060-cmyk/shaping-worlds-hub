@@ -53,6 +53,13 @@ function PurchasedCoinDetails() {
           )}
 
         <div className="rounded-2xl border border-wallet-positive/20 p-4 space-y-4" aria-label="Buy VIP Coins" data-testid="buy-coins-section">
+          <div className="flex items-center gap-2">
+            <ShoppingCart aria-hidden className="h-5 w-5 text-wallet-positive" />
+            <div>
+              <h3 className="font-bold">Buy VIP Coins</h3>
+              <p className="text-xs text-wallet-foreground/70">Choose a coin package</p>
+            </div>
+          </div>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {playCoinPackages.map((item) => (
               <article key={item.productId} className="rounded-2xl border border-wallet-positive/20 bg-wallet-background/40 p-3 text-center">
