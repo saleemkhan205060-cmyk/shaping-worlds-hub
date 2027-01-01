@@ -1321,9 +1321,6 @@ export function HomeFeed() {
                  </span>
                     <span className="text-[11px] font-semibold tabular-nums text-white">{likeCounts[p.id] ?? 0}</span>
                   </button>
-                  {p.media_type === "image" && p.media_url && user?.id !== p.user_id && (
-                    <RoseGiftAction recipientId={p.user_id} variant="photo" />
-                  )}
                   <button
                     onClick={() => setCommentsOpenFor(p.id)}
                     className="flex flex-col items-center gap-0.5 text-white hover:text-[#19D66B]"
@@ -1332,6 +1329,9 @@ export function HomeFeed() {
                     <MessageCircle className="h-6 w-6" />
                     <span className="text-[11px] font-semibold tabular-nums">{commentCounts[p.id] ?? 0}</span>
                   </button>
+                  {p.media_type === "image" && p.media_url && user?.id !== p.user_id && (
+                    <RoseGiftAction recipientId={p.user_id} variant="photo" />
+                  )}
                   <button
                     onClick={() => {
                       // Always share a VIP Life link. Raw storage/media URLs are
