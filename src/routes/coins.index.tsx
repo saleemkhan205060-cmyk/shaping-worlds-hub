@@ -129,7 +129,7 @@ function CoinsWalletPage() {
   if (!data || !data.active) {
     return (
       <Shell>
-        <WalletBalances total={0} free={0} purchased={0} />
+        <WalletBalances total={0} purchased={0} />
         <section className={`${card} space-y-2`} aria-label="Wallet status">
           <h2 className="text-lg font-bold">VIP Coins</h2>
           <p className="text-sm text-wallet-foreground/70">Coins earning and spending are not active yet. Your wallet will update when the system is enabled.</p>
@@ -150,7 +150,7 @@ function CoinsWalletPage() {
         </p>
       ) : null}
 
-      <WalletBalances total={data.balance} free={data.free_balance} purchased={data.purchased_balance} />
+      <WalletBalances total={data.balance} purchased={data.purchased_balance} />
       <CreatorRewardsCard userId={user.id} />
       <div className="wallet-actions">
         <Link to={"/coins/earn" as any} className="wallet-tile wallet-earn" aria-label="Open Earn Coins details"><img src="/coin-designs/gift-gold-art.svg" alt="" width="80" height="80" /><span><strong>Earn Coins</strong><small>Daily Rewards · Referrals</small></span><ChevronRight aria-hidden /></Link>
@@ -199,7 +199,7 @@ function CreatorRewardsCard({ userId }: { userId: string }) {
   );
 }
 
-function WalletBalances({ total, free, purchased }: { total: number; free: number; purchased: number }) {
+function WalletBalances({ total, purchased }: { total: number; purchased: number }) {
   return (
     <div className="wallet-balances" aria-label="Wallet balances">
       <Link to="/coins/balance" className="wallet-total wallet-balance-link" aria-label="Open Total Coins balance details">
@@ -207,7 +207,6 @@ function WalletBalances({ total, free, purchased }: { total: number; free: numbe
         <div><p><Coins aria-hidden />Total Coins</p><strong data-testid="coins-balance">{formatCoins(total)} Coins</strong></div>
       </Link>
       <div className="wallet-split">
-        <Link to="/coins/free" className="wallet-balance-detail-link" aria-label="Open Free Coins details"><section aria-label="Free Coins Balance"><img src="/coin-designs/gift-gold-art.svg" alt="" width="100" height="100" /><div><p>Free Coins <Info aria-hidden /></p><strong>{formatCoins(free)} Coins</strong></div><ChevronRight aria-hidden /></section></Link>
         <Link to="/coins/purchased" className="wallet-balance-detail-link" aria-label="Open Purchased Coins details"><section aria-label="Purchased Coins Balance"><img src="/coin-designs/cart-gold-art.svg" alt="" width="100" height="100" /><div><p>Purchased Coins <Info aria-hidden /></p><strong>{formatCoins(purchased)} Coins</strong></div><ChevronRight aria-hidden /></section></Link>
       </div>
     </div>
