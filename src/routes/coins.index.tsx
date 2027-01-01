@@ -130,7 +130,6 @@ function CoinsWalletPage() {
     return (
       <Shell>
         <WalletBalances total={0} free={0} purchased={0} />
-        <BuyCoinsSection />
         <section className={`${card} space-y-2`} aria-label="Wallet status">
           <h2 className="text-lg font-bold">VIP Coins</h2>
           <p className="text-sm text-wallet-foreground/70">Coins earning and spending are not active yet. Your wallet will update when the system is enabled.</p>
@@ -153,7 +152,6 @@ function CoinsWalletPage() {
 
       <WalletBalances total={data.balance} free={data.free_balance} purchased={data.purchased_balance} />
       <CreatorRewardsCard userId={user.id} />
-      <BuyCoinsSection />
       <div className="wallet-actions">
         <Link to={"/coins/earn" as any} className="wallet-tile wallet-earn" aria-label="Open Earn Coins details"><img src="/coin-designs/gift-gold-art.svg" alt="" width="80" height="80" /><span><strong>Earn Coins</strong><small>Daily Rewards · Referrals</small></span><ChevronRight aria-hidden /></Link>
         <Link to={"/coins/spend" as any} className="wallet-tile wallet-spend" aria-label="Open Spend Coins details"><Star aria-hidden className="wallet-star" /><span><strong>Spend Coins</strong><small>Send Gifts & More</small></span><ChevronRight aria-hidden /></Link>
