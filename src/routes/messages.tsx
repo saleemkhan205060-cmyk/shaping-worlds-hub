@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode }
 import { createPortal } from "react-dom";
 import { Capacitor } from "@capacitor/core";
 import { Layout } from "../components/Layout";
+import { RoseGiftAction } from "@/components/coins/RoseGiftAction";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { useProfileDirectory } from "@/hooks/use-profile-directory";
@@ -1487,6 +1488,7 @@ function Messages() {
                       </p>
                     </div>
 
+                    <RoseGiftAction recipientId={activePeer} variant="chat" />
                     <Popover>
                       <PopoverTrigger asChild>
                         <button
