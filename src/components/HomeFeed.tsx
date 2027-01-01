@@ -165,6 +165,7 @@ export function HomeFeed() {
   const [commentCounts, setCommentCounts] = useState<Record<string, number>>({});
   const [shareCounts, setShareCounts] = useState<Record<string, number>>({});
   const [roseCounts, setRoseCounts] = useState<Record<string, number>>({});
+  const [roseSentPostIds, setRoseSentPostIds] = useState<Set<string>>(new Set());
   const [commentsOpenFor, setCommentsOpenFor] = useState<string | null>(null);
   const [shareOpen, setShareOpen] = useState(false);
   const [sharePost, setSharePost] = useState<Post | null>(null);
@@ -585,6 +586,29 @@ export function HomeFeed() {
       .catch(() => { if (alive) setRoseCounts({}); });
     return () => { alive = false; };
   }, [posts]);
+
+  // Restore the signed-in member's sent-Rose outline from persisted gift history.
+  useEffect(() => {
+    const photoPostIds = posts
+      .filter((post) => post.media_type === "image" && !!post.media_url)
+      .map((post) => post.id);
+    if (!user?.id || photoPostIds.length === 0) {
+      setRoseSentPostIds(new Set());
+      return;
+    }
+    let alive = true;
+    void supabase
+      .from("coin_gifts")
+      .select("post_id")
+      .eq("sender_id", user.id)
+      .eq("item_name", "Photo Rose")
+      .in("post_id", photoPostIds)
+      .then(({ data, error }) => {
+        if (!alive) return;
+        setRoseSentPostIds(error ? new Set() : new Set((data ?? []).map((gift) => gift.post_id).filter((id): id is string => !!id)));
+      });
+    return () => { alive = false; };
+  }, [posts, user?.id]);
 
   // Realtime posts
   useEffect(() => {
@@ -1386,7 +1410,7 @@ export function HomeFeed() {
                     <span className="text-[11px] font-semibold tabular-nums">{shareCounts[p.id] ?? 0}</span>
                   </button>
                   {p.media_type === "image" && p.media_url && (
-                    <RoseGiftAction recipientId={p.user_id} variant="photo" postId={p.id} count={roseCounts[p.id] ?? 0} onCountChange={(next) => setRoseCounts((current) => ({ ...current, [p.id]: next }))} />
+                    <RoseGiftAction recipientId={p.user_id} variant="photo" postId={p.id} count={roseCounts[p.id] ?? 0} sent={roseSentPostIds.has(p.id)} onCountChange={(next) => setRoseCounts((current) => ({ ...current, [p.id]: next }))} />
                   )}
                   {hasMedia && (
                     <button
