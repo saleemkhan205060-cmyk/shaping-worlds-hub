@@ -929,79 +929,37 @@ export function HomeFeed() {
           --suggested-follow-border: #FFFFFF;
         }
       `}</style>
-       {/* Suggested People For You */}
+      {/* Suggested profiles: five avatars and an all-users arrow */}
       <div className="bg-[#005A35] rounded-2xl border border-[#19D66B] p-3 mt-2 mx-[-8px] shadow-sm">
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="text-sm font-bold text-white">
-            Suggested People For You
-          </h2>
-             <Link
-             to="/all-users"
-             className="inline-flex items-center gap-1 px-2 py-1 text-white text-sm font-bold hover:text-[#7CFF3B] transition-colors"            >
-            ALL
-          <ArrowRight className="h-5 w-5 text-white" />
-        </Link>
-         </div>
-
         {suggestedProfiles.length > 0 ? (
-          <div
-            ref={suggestedCarouselRef}
-            className="flex gap-2 overflow-x-auto snap-x snap-mandatory scrollbar-hide"
-          >
-            {suggestedProfiles.map((p) => {
+          <div className="grid grid-cols-6 gap-2 items-center">
+            {suggestedProfiles.slice(0, 5).map((p) => {
               const name = p.display_name || p.username || "VIP Member";
-              const isFollowed = suggestedFollows.userId === user?.id && suggestedFollows.ids.has(p.id);
-              const isBusy = suggestedFollowBusyIds.has(p.id);
-
               return (
-                <div
+                <Link
                   key={p.id}
-                  className="shrink-0 w-[calc((100%-40px)/6)] min-w-[calc((100%-40px)/6)] snap-start flex flex-col items-center text-center"
+                  to="/u/$id"
+                  params={{ id: p.id }}
+                  aria-label={name}
+                  title={name}
+                  className="block aspect-square w-full overflow-hidden rounded-full border-2 border-white bg-[#004A2D]"
                 >
-                  <div className="relative w-full aspect-square shrink-0">
-                    <Link
-                      to="/u/$id"
-                      params={{ id: p.id }}
-                      className="absolute inset-0 block w-full h-full aspect-square rounded-full overflow-hidden border-3 border-white bg-[#004A2D]"
-                    >
-                      <AvatarImg
-                        src={p.avatar_url}
-                        alt={name}
-                        className="w-full h-full object-cover"
-                      />
-                    </Link>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="icon"
-                      disabled={isBusy || (!!user && (suggestedFollows.userId !== user.id || !suggestedFollows.ready))}
-                      onClick={() => void handleToggleSuggestedFollow(p.id)}
-                      aria-label={`${t(isFollowed ? "profile.unfollow" : "player.follow")} ${name}`}
-                      title={t(isFollowed ? "profile.unfollow" : "player.follow")}
-                      className="suggested-follow-badge absolute -right-0.5 -bottom-0.5 z-10 h-4 w-4 rounded-full border border-[var(--suggested-follow-border)] bg-[var(--suggested-follow-background)] text-[var(--suggested-follow-foreground)] hover:bg-[var(--suggested-follow-background)] hover:text-[var(--suggested-follow-foreground)] p-0 shadow-sm [&_svg]:size-2.5"
-                    >
-                      {isFollowed ? <Check className="h-2.5 w-2.5" strokeWidth={3} /> : <Plus className="h-2.5 w-2.5" strokeWidth={3} />}
-                    </Button>
-                  </div>
-
-                  <Link
-                    to="/u/$id"
-                    params={{ id: p.id }}
-                    className="text-[10px] text-white font-semibold mt-1.5 truncate w-full"
-                  >
-                    {name}
-                  </Link>
-
-                  <Link
-                    to="/u/$id"
-                    params={{ id: p.id }}
-                    className="mt-1 sm:mt-0.5 inline-block max-w-full truncate text-[clamp(6px,1.75vw,8px)] leading-tight sm:leading-normal font-bold text-white bg-[#19D66B] rounded-full px-0.5 py-0.5 sm:px-1 sm:py-0 whitespace-nowrap"
-                  >
-                    View Profile
-                  </Link>
-                </div>
+                  <AvatarImg
+                    src={p.avatar_url}
+                    alt={name}
+                    className="h-full w-full object-cover"
+                  />
+                </Link>
               );
             })}
+            <Link
+              to="/all-users"
+              aria-label="View all users"
+              title="View all users"
+              className="flex aspect-square w-full items-center justify-center rounded-full border-2 border-white bg-[#004A2D] text-white transition-colors hover:bg-[#19D66B] hover:text-[#003D25]"
+            >
+              <ArrowRight className="h-1/2 w-1/2" strokeWidth={2.5} />
+            </Link>
           </div>
         ) : (
           <p className="text-xs text-white/70 text-center py-4">
