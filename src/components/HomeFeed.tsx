@@ -828,24 +828,31 @@ export function HomeFeed() {
       {/* Suggested profiles: five visible avatars, auto-rotating, plus the all-users arrow */}
       <div className="bg-[#005A35] rounded-2xl border border-[#19D66B] p-3 mt-2 mx-[-8px] shadow-sm">
         {suggestedProfiles.length > 0 ? (
-          <div className="flex gap-2">
+          <div className="flex items-start gap-2">
             {visibleSuggestedProfiles.map((p) => {
               const name = p.display_name || p.username || "VIP Member";
               return (
-                <Link
+                <div
                   key={p.id}
-                  to="/u/$id"
-                  params={{ id: p.id }}
-                  aria-label={name}
-                  title={name}
-                  className="relative block aspect-square shrink-0 w-[calc((100%-40px)/6)] min-w-[calc((100%-40px)/6)] snap-start overflow-hidden rounded-full border-2 border-white bg-[#004A2D]"
+                  className="flex w-[calc((100%-40px)/6)] min-w-[calc((100%-40px)/6)] shrink-0 flex-col items-center gap-1"
                 >
-                  <AvatarImg
-                    src={p.avatar_url}
-                    alt={name}
-                    className="absolute inset-0 block h-full w-full object-cover"
-                  />
-                </Link>
+                  <Link
+                    to="/u/$id"
+                    params={{ id: p.id }}
+                    aria-label={name}
+                    title={name}
+                    className="relative block aspect-square w-full snap-start overflow-hidden rounded-full border-2 border-white bg-[#004A2D]"
+                  >
+                    <AvatarImg
+                      src={p.avatar_url}
+                      alt={name}
+                      className="absolute inset-0 block h-full w-full object-cover"
+                    />
+                  </Link>
+                  <p className="w-full truncate text-center text-[10px] font-medium leading-tight text-white" title={name}>
+                    {name}
+                  </p>
+                </div>
               );
             })}
             <Link
