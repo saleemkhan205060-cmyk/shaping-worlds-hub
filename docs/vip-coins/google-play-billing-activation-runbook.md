@@ -29,7 +29,7 @@ Values:
 - `GOOGLE_PLAY_PACKAGE_NAME`: `app.lovable.vip_life.twa`
 - `GOOGLE_PUBSUB_OIDC_AUDIENCE`: `https://viplifes.com/api/public/google-play/rtdn`
 - `GOOGLE_PUBSUB_SERVICE_ACCOUNT_EMAIL`: the dedicated service account used by Pub/Sub push authentication.
-- `VIP_PLAY_TOKEN_ENCRYPTION_KEY`: a cryptographically random 32-byte key encoded as 64 hexadecimal characters. Generate it in a trusted local terminal with `openssl rand -hex 32`. Keep it backed up in the approved secrets manager; losing it prevents decryption of stored retry/refund tokens.
+- `VIP_PLAY_TOKEN_ENCRYPTION_KEY`: a random value generated and stored by the Lovable project itself (already saved; it cannot be viewed or copied, so there is nothing to back up by hand). A 64-character hexadecimal key is also accepted. Never replace or delete it once purchases exist; losing it prevents decryption of stored retry/refund tokens.
 - `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`: the dedicated Google Play API service-account JSON key. Do not commit it.
 
 Never print secret values in logs or chat. Until all of a handler's secrets are present it refuses every call: the notification address answers "Not configured" and the retry does no Google work.

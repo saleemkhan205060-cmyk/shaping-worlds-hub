@@ -19,13 +19,14 @@ type PlayPurchase = {
 };
 
 async function encryptPurchaseToken(token: string): Promise<{ ciphertext: string; nonce: string; keyVersion: number }> {
-  const keyHex = process.env.VIP_PLAY_TOKEN_ENCRYPTION_KEY;
-  if (!keyHex || !/^[a-f0-9]{64}$/i.test(keyHex)) {
+  const { playTokenKey } = await import("./play-token-key.server");
+  const key = playTokenKey(process.env.VIP_PLAY_TOKEN_ENCRYPTION_KEY);
+  if (!key) {
     throw new Error("Secure Google Play consume retry is not configured");
   }
   const { createCipheriv, randomBytes } = await import("node:crypto");
   const nonce = randomBytes(12);
-  const cipher = createCipheriv("aes-256-gcm", Buffer.from(keyHex, "hex"), nonce);
+  const cipher = createCipheriv("aes-256-gcm", key, nonce);
   const encrypted = Buffer.concat([cipher.update(token, "utf8"), cipher.final(), cipher.getAuthTag()]);
   return { ciphertext: encrypted.toString("hex"), nonce: nonce.toString("hex"), keyVersion: 1 };
 }
@@ -322,15 +323,16 @@ export const confirmVipCoinPlayRefund = createServerFn({ method: "POST" })
       throw new Error("The purchase is unavailable for secure refund verification");
     }
 
-    const keyHex = process.env.VIP_PLAY_TOKEN_ENCRYPTION_KEY;
-    if (!keyHex || !/^[a-f0-9]{64}$/i.test(keyHex)) {
+    const { playTokenKey } = await import("./play-token-key.server");
+    const key = playTokenKey(process.env.VIP_PLAY_TOKEN_ENCRYPTION_KEY);
+    if (!key) {
       throw new Error("Secure Google Play token decryption is not configured");
     }
     const packed = Buffer.from(purchase.purchase_token_ciphertext, "hex");
     if (packed.length <= 16) throw new Error("Encrypted purchase token is invalid");
     const decipher = createDecipheriv(
       "aes-256-gcm",
-      Buffer.from(keyHex, "hex"),
+      key,
       Buffer.from(purchase.purchase_token_nonce, "hex"),
     );
     decipher.setAuthTag(packed.subarray(packed.length - 16));

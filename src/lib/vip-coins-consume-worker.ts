@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { playTokenKey } from "./play-token-key.server";
 import { createDecipheriv, createHash, createSign, timingSafeEqual } from "node:crypto";
 
 // Runs on the app's own server. Database access is the project's built-in
@@ -19,10 +20,8 @@ type PendingPurchase = {
 
 function decryptPurchaseToken(row: PendingPurchase, env: Env): string {
   if (row.purchase_token_key_version !== 1) throw new Error("Unsupported purchase token key version");
-  if (!/^[a-f0-9]{64}$/i.test(env.VIP_PLAY_TOKEN_ENCRYPTION_KEY)) {
-    throw new Error("VIP_PLAY_TOKEN_ENCRYPTION_KEY must be 32-byte hex");
-  }
-  const key = Buffer.from(env.VIP_PLAY_TOKEN_ENCRYPTION_KEY, "hex");
+  const key = playTokenKey(env.VIP_PLAY_TOKEN_ENCRYPTION_KEY);
+  if (!key) throw new Error("VIP_PLAY_TOKEN_ENCRYPTION_KEY is missing or too short");
   const nonce = Buffer.from(row.purchase_token_nonce, "hex");
   const packed = Buffer.from(row.purchase_token_ciphertext, "hex");
   if (nonce.length !== 12 || packed.length <= 16) throw new Error("Invalid encrypted token record");
