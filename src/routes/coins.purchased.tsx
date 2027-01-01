@@ -51,9 +51,8 @@ function PurchasedCoinDetails() {
               <p className="text-sm text-wallet-foreground/70">This balance shows Coins credited to your account through purchases. Google Play purchases are not available yet, so no new Coins can currently be purchased.</p>
             </>
           )}
-        </section>
 
-        <section className="wallet-card rounded-3xl p-5 text-wallet-foreground space-y-4" aria-label="Buy VIP Coins" data-testid="buy-coins-section">
+        <div className="rounded-2xl border border-wallet-positive/20 p-4 space-y-4" aria-label="Buy VIP Coins" data-testid="buy-coins-section">
           <div className="flex items-center gap-3">
             <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-wallet-positive/15 text-wallet-positive">
               <ShoppingCart aria-hidden className="h-6 w-6" />
@@ -81,7 +80,9 @@ function PurchasedCoinDetails() {
           <p className="text-xs text-wallet-foreground/60">
             Google Play purchases are temporarily unavailable. No payment will be taken until billing is fully tested and enabled.
           </p>
+        </div>
         </section>
+
 
         <Link to="/coins" className="inline-flex min-h-11 items-center justify-center rounded-full bg-wallet-positive px-5 py-2 font-bold text-wallet-background">Back to Wallet</Link>
       </div>
