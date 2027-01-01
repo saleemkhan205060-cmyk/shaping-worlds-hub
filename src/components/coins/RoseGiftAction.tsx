@@ -105,7 +105,7 @@ export function RoseGiftAction({ recipientId, variant, postId, count = 0, onCoun
       return count > 0 ? (
         <span className="rose-gift-photo-button" aria-label={`${count} Roses received`} title={`${count} Roses received`}>
           <img src={roseOne.url} alt="" width={640} height={640} className="rose-gift-photo-icon" />
-          <span className="text-[11px] font-semibold tabular-nums">{count}</span>
+          <span className="whitespace-nowrap text-[11px] font-semibold tabular-nums">{count}</span>
         </span>
       ) : null;
     }
@@ -119,7 +119,7 @@ export function RoseGiftAction({ recipientId, variant, postId, count = 0, onCoun
         title="Rose · 3 Coins"
       >
         <img src={roseOne.url} alt="" width={640} height={640} className="rose-gift-photo-icon" />
-        <span className="text-[11px] font-semibold tabular-nums">{count}</span>
+        <span className="whitespace-nowrap text-[11px] font-semibold tabular-nums">{count}</span>
       </button>
     );
   }
