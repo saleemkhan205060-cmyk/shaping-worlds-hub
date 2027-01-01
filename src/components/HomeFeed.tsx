@@ -1329,9 +1329,6 @@ export function HomeFeed() {
                     <MessageCircle className="h-6 w-6" />
                     <span className="text-[11px] font-semibold tabular-nums">{commentCounts[p.id] ?? 0}</span>
                   </button>
-                  {p.media_type === "image" && p.media_url && user?.id !== p.user_id && (
-                    <RoseGiftAction recipientId={p.user_id} variant="photo" />
-                  )}
                   <button
                     onClick={() => {
                       // Always share a VIP Life link. Raw storage/media URLs are
@@ -1371,6 +1368,9 @@ export function HomeFeed() {
                     <Share2 className="h-6 w-6" />
                     <span className="text-[11px] font-semibold tabular-nums">{shareCounts[p.id] ?? 0}</span>
                   </button>
+                  {p.media_type === "image" && p.media_url && user?.id !== p.user_id && (
+                    <RoseGiftAction recipientId={p.user_id} variant="photo" />
+                  )}
                   {hasMedia && (
                     <button
                       onClick={() => openFullscreen(p.id)}
