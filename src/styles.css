@@ -321,6 +321,7 @@
 .rose-gift-photo-button { display:flex; flex-direction:row; align-items:center; gap:.25rem; color:var(--rose-gift-foreground); }
 .rose-gift-photo-button:disabled { opacity:.5; }
 .rose-gift-photo-icon { width:1.75rem; height:1.75rem; object-fit:contain; }
+.rose-gift-photo-button-sent .rose-gift-photo-icon { border:2px solid white; border-radius:50%; padding:2px; }
 .rose-gift-photo-cost { font-size:.6875rem; font-weight:600; }
 .rose-gift-overlay { position:fixed; inset:0; z-index:100; display:flex; align-items:flex-start; justify-content:center; padding:calc(env(safe-area-inset-top,0px) + 4rem) .75rem 1rem; background:var(--rose-gift-overlay); }
 .rose-gift-dialog { container-type:inline-size; position:relative; width:100%; max-width:49rem; max-height:calc(100dvh - env(safe-area-inset-top,0px) - 4.75rem); overflow-y:auto; overscroll-behavior:contain; padding:.9rem .7rem 1.1rem; border:1px solid var(--rose-gift-panel-border); border-radius:2rem; background:linear-gradient(180deg,var(--rose-gift-panel),var(--rose-gift-panel-soft) 55%,var(--rose-gift-panel)); box-shadow:0 24px 90px oklch(0 0 0 / 38%); }
