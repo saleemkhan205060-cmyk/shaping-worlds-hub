@@ -6,6 +6,17 @@ import { toast } from "sonner";
 
 type Props = { recipientId: string; variant: "chat" | "photo" };
 
+// All visible photo cards share one catalogue request instead of issuing an RPC per post.
+let giftCatalogueRequest: Promise<CoinItem[]> | null = null;
+function loadGiftCatalogue(): Promise<CoinItem[]> {
+  if (!giftCatalogueRequest) {
+    giftCatalogueRequest = fetchCoinOverview()
+      .then((overview) => overview.active ? overview.items.filter((item) => item.category === "gift") : [])
+      .catch((error) => { giftCatalogueRequest = null; throw error; });
+  }
+  return giftCatalogueRequest;
+}
+
 const giftDefinitions = [
   { name: "Rose", cost: 5, label: "1 Rose", theme: "border-pink-300 bg-pink-50 text-pink-700" },
   { name: "2 Roses", cost: 10, label: "2 Roses", theme: "border-sky-300 bg-sky-50 text-sky-700" },
@@ -21,9 +32,9 @@ export function RoseGiftAction({ recipientId, variant }: Props) {
 
   useEffect(() => {
     let alive = true;
-    fetchCoinOverview()
-      .then((overview) => {
-        if (alive && overview.active) setItems(overview.items.filter((item) => item.category === "gift"));
+    loadGiftCatalogue()
+      .then((catalogue) => {
+        if (alive) setItems(catalogue);
       })
       .catch(() => {
         if (alive) toast.error("Rose gifts are temporarily unavailable.");
