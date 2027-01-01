@@ -327,12 +327,10 @@ export function HomeFeed() {
     };
   }, [user?.id]);
 
-  // Auto-rotate Suggested People by 6 profiles every 15 seconds while keeping manual swipe working
+  // Auto-rotate Suggested People while preserving manual swipe/scroll.
   useEffect(() => {
     const el = suggestedCarouselRef.current;
-    if (!el) return;
-    el.scrollTo({ left: 0, behavior: "auto" });
-    if (suggestedProfiles.length <= SUGGESTED_PAGE_SIZE) return;
+    if (!el || suggestedProfiles.length <= SUGGESTED_PAGE_SIZE) return;
 
     const clearTimer = () => {
       if (suggestedRotateTimerRef.current !== null) {
@@ -344,38 +342,32 @@ export function HomeFeed() {
     const advanceCarousel = () => {
       const container = suggestedCarouselRef.current;
       if (!container || suggestedInteractingRef.current || document.hidden) return;
-      const cards = Array.from(container.children) as HTMLElement[];
-      const firstCard = cards[0];
-      const secondCard = cards[1];
-      if (!firstCard || !secondCard || cards.length <= SUGGESTED_PAGE_SIZE) return;
 
-      const maxScroll = Math.max(0, container.scrollWidth - container.clientWidth);
-      if (maxScroll <= 1) return;
+      const cards = Array.from(
+        container.querySelectorAll<HTMLElement>("[data-suggested-profile]"),
+      );
+      if (cards.length <= SUGGESTED_PAGE_SIZE) return;
 
       const isRtl = window.getComputedStyle(container).direction === "rtl";
-      const currentScrolled = Math.abs(container.scrollLeft);
-      const firstLeft = firstCard.getBoundingClientRect().left;
-      const cardStep = Math.abs(secondCard.getBoundingClientRect().left - firstLeft);
-      if (cardStep <= 0) return;
+      const bounds = container.getBoundingClientRect();
+      const currentIndex = cards.reduce((bestIndex, card, index) => {
+        const rect = card.getBoundingClientRect();
+        const distance = isRtl
+          ? Math.abs(bounds.right - rect.right)
+          : Math.abs(rect.left - bounds.left);
+        const bestRect = cards[bestIndex].getBoundingClientRect();
+        const bestDistance = isRtl
+          ? Math.abs(bounds.right - bestRect.right)
+          : Math.abs(bestRect.left - bounds.left);
+        return distance < bestDistance ? index : bestIndex;
+      }, 0);
 
+      const nextIndex = currentIndex + 2;
       const behavior: ScrollBehavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches
         ? "auto"
         : "smooth";
-
-        if (currentScrolled >= maxScroll - 4) {
-       container.scrollTo({ left: 0, behavior: "auto" });
-        return;
-        }
-
-      // Advance relative to the current scroll position. Calculating the
-      // target from the first card's viewport position resets the offset
-      // on every tick, which can make the carousel appear stuck.
-      const targetOffset = Math.min(currentScrolled + cardStep * 2, maxScroll);
-      if (targetOffset <= currentScrolled + 1) {
-        container.scrollTo({ left: 0, behavior: "auto" });
-        return;
-      }
-      container.scrollTo({ left: isRtl ? -targetOffset : targetOffset, behavior });
+      const target = nextIndex >= cards.length ? cards[0] : cards[nextIndex];
+      target.scrollIntoView({ behavior, block: "nearest", inline: "start" });
     };
 
     const scheduleNext = () => {
@@ -417,10 +409,7 @@ export function HomeFeed() {
       scheduleNext();
     };
 
-    const onWheel = () => {
-      scheduleNext();
-    };
-
+    const onWheel = () => scheduleNext();
     const onVisibilityChange = () => {
       if (!document.hidden) scheduleNext();
     };
@@ -431,7 +420,6 @@ export function HomeFeed() {
     el.addEventListener("touchcancel", onTouchEnd, { passive: true });
     el.addEventListener("wheel", onWheel, { passive: true });
     document.addEventListener("visibilitychange", onVisibilityChange);
-
     scheduleNext();
 
     return () => {
@@ -446,7 +434,6 @@ export function HomeFeed() {
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
   }, [suggestedProfiles]);
-
   // Read only the signed-in user's follows for the suggested profiles.
   useEffect(() => {
     const generation = ++suggestedFollowGeneration.current;
@@ -943,6 +930,7 @@ export function HomeFeed() {
                   params={{ id: p.id }}
                   aria-label={name}
                   title={name}
+                  data-suggested-profile="true"
                   className="relative block aspect-square shrink-0 w-[calc((100%-40px)/6)] min-w-[calc((100%-40px)/6)] snap-start overflow-hidden rounded-full border-2 border-white bg-[#004A2D]"
                 >
                   <AvatarImg
