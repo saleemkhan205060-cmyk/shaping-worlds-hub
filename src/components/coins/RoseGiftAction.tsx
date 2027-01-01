@@ -80,7 +80,13 @@ export function RoseGiftAction({ recipientId, variant, postId, count = 0, onCoun
     }
     setBusy(true);
     try {
-      await sendCoinGift(recipientId, item.id, crypto.randomUUID());
+      if (variant === "photo" && postId) {
+        // A photo Rose is recorded against the exact photo so its count can be shown.
+        const result = await sendPhotoRose(recipientId, item.id, crypto.randomUUID(), postId);
+        if (!result.duplicate) onCountChange?.(count + 1);
+      } else {
+        await sendCoinGift(recipientId, item.id, crypto.randomUUID());
+      }
       toast.success(definition.cost + " Coins gift sent!");
       setOpen(false);
     } catch (error) {
