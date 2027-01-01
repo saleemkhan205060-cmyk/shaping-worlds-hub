@@ -280,3 +280,86 @@
 .wallet-page button,.wallet-page a { cursor:pointer; }
 .wallet-page button:focus-visible,.wallet-page a:focus-visible { outline:3px solid var(--wallet-gold); outline-offset:3px; }
 @media(min-width:768px) { .wallet-page { padding-top:22px; } }
+
+/* Chat Rose gifts: photographic artwork and the reference's pastel card palette. */
+:root {
+  --rose-gift-green: oklch(0.72 0.22 145);
+  --rose-gift-green-deep: oklch(0.58 0.18 148);
+  --rose-gift-trigger-background: oklch(0.18 0.04 155 / 88%);
+  --rose-gift-trigger-hover: oklch(0.25 0.06 155);
+  --rose-gift-foreground: oklch(0.99 0 0);
+  --rose-gift-title: oklch(0.25 0.055 150);
+  --rose-gift-muted: oklch(0.46 0.025 260);
+  --rose-gift-ink: oklch(0.2 0.025 45);
+  --rose-gift-panel: oklch(1 0 0);
+  --rose-gift-panel-soft: oklch(0.995 0.004 330);
+  --rose-gift-panel-border: oklch(1 0 0 / 85%);
+  --rose-gift-overlay: oklch(0.16 0.025 260 / 68%);
+  --rose-gift-handle: oklch(0.82 0.015 260);
+  --rose-gift-divider: oklch(0.82 0.015 260);
+  --rose-gift-gold: oklch(0.86 0.17 95);
+  --rose-gift-pink: oklch(0.75 0.16 5);
+  --rose-gift-pink-soft: oklch(0.95 0.04 5);
+  --rose-gift-pink-deep: oklch(0.57 0.24 15);
+  --rose-gift-pink-heart: oklch(0.86 0.08 5);
+  --rose-gift-blue: oklch(0.78 0.11 235);
+  --rose-gift-blue-soft: oklch(0.94 0.035 230);
+  --rose-gift-blue-deep: oklch(0.58 0.22 260);
+  --rose-gift-blue-heart: oklch(0.8 0.09 270);
+  --rose-gift-amber: oklch(0.85 0.15 85);
+  --rose-gift-amber-soft: oklch(0.96 0.045 90);
+  --rose-gift-amber-deep: oklch(0.72 0.19 65);
+  --rose-gift-amber-heart: oklch(0.88 0.1 80);
+}
+.rose-gift-trigger { height:2.75rem; flex-shrink:0; display:flex; align-items:center; justify-content:center; gap:.4rem; padding:.2rem .65rem; border:2px solid var(--rose-gift-green); border-radius:9999px; color:var(--rose-gift-foreground); background:var(--rose-gift-trigger-background); box-shadow:0 0 14px color-mix(in oklab,var(--rose-gift-green) 50%,transparent),inset 0 0 12px color-mix(in oklab,var(--rose-gift-green) 8%,transparent); transition:background .2s ease; }
+.rose-gift-trigger:hover { background:var(--rose-gift-trigger-hover); }
+.rose-gift-trigger:disabled { opacity:.5; }
+.rose-gift-trigger-image { width:2.25rem; height:2.25rem; object-fit:contain; }
+.rose-gift-trigger-copy { display:flex; flex-direction:column; align-items:flex-start; line-height:1.05; }
+.rose-gift-trigger-name { font-size:.875rem; font-weight:800; }
+.rose-gift-trigger-cost { color:var(--rose-gift-gold); font-size:.6875rem; font-weight:800; white-space:nowrap; }
+.rose-gift-photo-button { display:flex; flex-direction:column; align-items:center; gap:.125rem; color:var(--rose-gift-foreground); }
+.rose-gift-photo-button:disabled { opacity:.5; }
+.rose-gift-photo-icon { width:1.75rem; height:1.75rem; object-fit:contain; }
+.rose-gift-photo-cost { font-size:.6875rem; font-weight:600; }
+.rose-gift-overlay { position:fixed; inset:0; z-index:100; display:flex; align-items:center; justify-content:center; padding:.75rem; background:var(--rose-gift-overlay); }
+.rose-gift-dialog { container-type:inline-size; position:relative; width:100%; max-width:56rem; max-height:92dvh; overflow-y:auto; overscroll-behavior:contain; padding:1rem .75rem 1.25rem; border:1px solid var(--rose-gift-panel-border); border-radius:2rem; background:linear-gradient(180deg,var(--rose-gift-panel),var(--rose-gift-panel-soft) 55%,var(--rose-gift-panel)); box-shadow:0 24px 90px oklch(0 0 0 / 38%); }
+.rose-gift-handle { width:4.5rem; height:.4rem; margin:0 auto .75rem; border-radius:9999px; background:var(--rose-gift-handle); }
+.rose-gift-heading { position:relative; text-align:center; }
+.rose-gift-title-row { display:flex; align-items:center; justify-content:center; gap:.4rem; }
+.rose-gift-title-image { width:clamp(3rem,10cqw,5rem); height:clamp(3rem,10cqw,5rem); object-fit:contain; transform:rotate(-8deg); }
+.rose-gift-title { color:var(--rose-gift-title); font-size:clamp(1.75rem,6cqw,3rem); line-height:1; font-weight:900; letter-spacing:-.04em; }
+.rose-gift-title-heart { position:absolute; width:clamp(1.25rem,4cqw,2rem); height:clamp(1.25rem,4cqw,2rem); color:var(--rose-gift-pink-heart); opacity:.55; }
+.rose-gift-title-heart-left { left:8%; top:0; transform:rotate(-14deg); }
+.rose-gift-title-heart-right { right:8%; top:35%; transform:rotate(14deg); }
+.rose-gift-subtitle { display:flex; align-items:center; gap:.75rem; margin-top:.6rem; }
+.rose-gift-subtitle>span { flex:1; height:2px; background:var(--rose-gift-divider); }
+.rose-gift-subtitle p { color:var(--rose-gift-muted); font-size:clamp(1rem,4cqw,1.5rem); line-height:1.2; font-weight:600; white-space:nowrap; }
+.rose-gift-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(.5rem,2cqw,1.25rem); margin-top:clamp(1.25rem,4cqw,2rem); }
+.rose-gift-card { --rose-card-border:var(--rose-gift-pink); --rose-card-background:var(--rose-gift-pink-soft); --rose-card-label:var(--rose-gift-pink-deep); --rose-card-heart:var(--rose-gift-pink-heart); position:relative; display:flex; min-width:0; flex-direction:column; align-items:stretch; overflow:hidden; padding:0; border:2px solid var(--rose-card-border); border-radius:clamp(1rem,4cqw,2rem); background:var(--rose-gift-panel); box-shadow:0 8px 20px oklch(0.2 0.03 260 / 10%); cursor:pointer; transition:transform .2s ease,box-shadow .2s ease; }
+.rose-gift-card-two { --rose-card-border:var(--rose-gift-blue); --rose-card-background:var(--rose-gift-blue-soft); --rose-card-label:var(--rose-gift-blue-deep); --rose-card-heart:var(--rose-gift-blue-heart); }
+.rose-gift-card-three { --rose-card-border:var(--rose-gift-amber); --rose-card-background:var(--rose-gift-amber-soft); --rose-card-label:var(--rose-gift-amber-deep); --rose-card-heart:var(--rose-gift-amber-heart); }
+.rose-gift-card:hover:not(:disabled) { transform:translateY(-2px); box-shadow:0 12px 26px oklch(0.2 0.03 260 / 16%); }
+.rose-gift-card:disabled { opacity:.45; cursor:not-allowed; }
+.rose-gift-art { position:relative; display:flex; align-items:center; justify-content:center; height:clamp(6.5rem,25cqw,15rem); padding:.35rem; background:var(--rose-card-background); }
+.rose-gift-art-image { position:relative; z-index:1; width:96%; height:96%; object-fit:contain; }
+.rose-gift-card-hearts { position:absolute; inset:0; color:var(--rose-card-heart); }
+.rose-gift-heart { position:absolute; width:clamp(.75rem,3cqw,1.5rem); height:clamp(.75rem,3cqw,1.5rem); opacity:.7; }
+.rose-gift-heart-one { left:10%; top:10%; transform:rotate(-12deg); }
+.rose-gift-heart-two { right:10%; top:12%; transform:rotate(12deg); }
+.rose-gift-heart-three { right:14%; bottom:14%; transform:rotate(-8deg); }
+.rose-gift-label { position:relative; z-index:2; width:86%; margin:-.35rem auto 0; padding:.35rem .25rem; border-radius:9999px; background:var(--rose-card-label); color:var(--rose-gift-foreground); font-size:clamp(.875rem,4.5cqw,1.75rem); line-height:1.1; font-weight:900; white-space:nowrap; box-shadow:0 4px 8px oklch(0.2 0.03 260 / 12%); }
+.rose-gift-price { display:flex; align-items:center; justify-content:center; gap:.25rem; padding:.5rem .1rem .65rem; color:var(--rose-gift-ink); font-size:clamp(1rem,4.5cqw,1.5rem); line-height:1; font-weight:900; white-space:nowrap; }
+.rose-gift-coin { width:clamp(1.5rem,6cqw,2.5rem); height:clamp(1.5rem,6cqw,2.5rem); object-fit:contain; }
+.rose-gift-cancel { display:flex; align-items:center; justify-content:center; width:min(100%,32rem); min-height:3rem; margin:clamp(1.25rem,4cqw,2rem) auto 0; padding:.65rem 1.5rem; border-radius:9999px; background:linear-gradient(100deg,var(--rose-gift-green),var(--rose-gift-green-deep)); color:var(--rose-gift-foreground); font-size:clamp(1.25rem,5cqw,2rem); line-height:1; font-weight:900; box-shadow:0 8px 20px color-mix(in oklab,var(--rose-gift-green-deep) 25%,transparent); transition:filter .2s ease; }
+.rose-gift-cancel:hover { filter:brightness(1.05); }
+.rose-gift-cancel:disabled { opacity:.6; }
+.rose-gift-trigger:focus-visible,.rose-gift-photo-button:focus-visible,.rose-gift-card:focus-visible,.rose-gift-cancel:focus-visible { outline:3px solid var(--rose-gift-green); outline-offset:3px; }
+@media (min-width:640px) {
+  .rose-gift-overlay { padding:1.5rem; }
+  .rose-gift-dialog { padding:1.75rem 2rem 2rem; border-radius:2.5rem; }
+  .rose-gift-handle { height:.5rem; width:6rem; margin-bottom:1rem; }
+  .rose-gift-trigger-name { font-size:1rem; }
+  .rose-gift-trigger-cost { font-size:.75rem; }
+  .rose-gift-cancel { min-height:4rem; }
+}
