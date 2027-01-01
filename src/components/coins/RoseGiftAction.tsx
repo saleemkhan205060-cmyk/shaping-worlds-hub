@@ -23,7 +23,7 @@ function loadGiftCatalogue(): Promise<CoinItem[]> {
 }
 
 const giftDefinitions = [
-  { name: "Rose", cost: 5, label: "1 Rose", artwork: roseOne, cardClass: "rose-gift-card-one" },
+  { name: "Rose", cost: 5, label: "Rose", artwork: roseOne, cardClass: "rose-gift-card-one" },
   { name: "2 Roses", cost: 10, label: "Rose", artwork: roseTwo, cardClass: "rose-gift-card-two" },
   { name: "3 Roses", cost: 15, label: "Rose", artwork: roseThree, cardClass: "rose-gift-card-three" },
 ] as const;
