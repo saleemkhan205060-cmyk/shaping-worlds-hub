@@ -298,6 +298,7 @@ export type Database = {
           icon: string | null
           id: string
           item_name: string
+          post_id: string | null
           purchased_cost: number
           recipient_id: string
           request_id: string | null
@@ -313,6 +314,7 @@ export type Database = {
           icon?: string | null
           id?: string
           item_name: string
+          post_id?: string | null
           purchased_cost?: number
           recipient_id: string
           request_id?: string | null
@@ -327,6 +329,7 @@ export type Database = {
           icon?: string | null
           id?: string
           item_name?: string
+          post_id?: string | null
           purchased_cost?: number
           recipient_id?: string
           request_id?: string | null
@@ -335,6 +338,13 @@ export type Database = {
           transaction_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "coin_gifts_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "coin_gifts_recipient_id_fkey"
             columns: ["recipient_id"]
@@ -2206,6 +2216,13 @@ export type Database = {
           preview_url: string
         }[]
       }
+      coin_photo_rose_counts: {
+        Args: { _post_ids: string[] }
+        Returns: {
+          post_id: string
+          rose_count: number
+        }[]
+      }
       coin_play_apply_confirmed_refund: {
         Args: {
           _confirmed_by: string
@@ -2259,6 +2276,15 @@ export type Database = {
       }
       coin_send_gift_once: {
         Args: { _item: string; _recipient: string; _request_id: string }
+        Returns: Json
+      }
+      coin_send_photo_rose: {
+        Args: {
+          _item: string
+          _post: string
+          _recipient: string
+          _request_id: string
+        }
         Returns: Json
       }
       creator_rewards_member_overview: {

@@ -239,6 +239,13 @@
       "when": 1798820000002,
       "tag": "0033_photo_rose_post_counts",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1798824509900,
+      "tag": "0034_run_pending_photo_rose_post_counts",
+      "breakpoints": true
     }
   ]
 }
