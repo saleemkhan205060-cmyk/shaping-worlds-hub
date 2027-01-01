@@ -127,6 +127,7 @@ export function HomeFeed() {
   const { setMediaFullscreen } = useContext(FullscreenContext);
   const [posts, setPosts] = useState<Post[]>([]);
   const [suggestedProfiles, setSuggestedProfiles] = useState<Profile[]>([]);
+  const [suggestedStartIndex, setSuggestedStartIndex] = useState(0);
   const [suggestedFollows, setSuggestedFollows] = useState<{
     userId: string | null;
     ids: Set<string>;
@@ -135,9 +136,6 @@ export function HomeFeed() {
   const [suggestedFollowBusyIds, setSuggestedFollowBusyIds] = useState<Set<string>>(new Set());
   const suggestedFollowRequests = useRef(new Set<string>());
   const suggestedFollowGeneration = useRef(0);
-  const suggestedCarouselRef = useRef<HTMLDivElement | null>(null);
-  const suggestedRotateTimerRef = useRef<number | null>(null);
-  const suggestedInteractingRef = useRef(false);
   const { profiles, ensureProfiles } = useProfileDirectory();
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<SearchTab>("all");
@@ -327,113 +325,26 @@ export function HomeFeed() {
     };
   }, [user?.id]);
 
-  // Auto-rotate Suggested People while preserving manual swipe/scroll.
+  // Rotate five visible profile slots; keep the All Users arrow in slot six.
+  const visibleSuggestedProfiles = useMemo(() => {
+    if (suggestedProfiles.length <= SUGGESTED_PAGE_SIZE) return suggestedProfiles;
+    return Array.from({ length: SUGGESTED_PAGE_SIZE }, (_, offset) =>
+      suggestedProfiles[(suggestedStartIndex + offset) % suggestedProfiles.length],
+    );
+  }, [suggestedProfiles, suggestedStartIndex]);
+
   useEffect(() => {
-    const el = suggestedCarouselRef.current;
-    if (!el || suggestedProfiles.length <= SUGGESTED_PAGE_SIZE) return;
+    setSuggestedStartIndex(0);
+  }, [user?.id]);
 
-    const clearTimer = () => {
-      if (suggestedRotateTimerRef.current !== null) {
-        window.clearTimeout(suggestedRotateTimerRef.current);
-        suggestedRotateTimerRef.current = null;
-      }
-    };
+  useEffect(() => {
+    if (suggestedProfiles.length <= SUGGESTED_PAGE_SIZE) return;
+    const timer = window.setInterval(() => {
+      setSuggestedStartIndex((current) => (current + 1) % suggestedProfiles.length);
+    }, SUGGESTED_ROTATE_INTERVAL_MS);
+    return () => window.clearInterval(timer);
+  }, [suggestedProfiles.length]);
 
-    const advanceCarousel = () => {
-      const container = suggestedCarouselRef.current;
-      if (!container || suggestedInteractingRef.current || document.hidden) return;
-
-      const cards = Array.from(
-        container.querySelectorAll<HTMLElement>("[data-suggested-profile]"),
-      );
-      if (cards.length <= SUGGESTED_PAGE_SIZE) return;
-
-      const isRtl = window.getComputedStyle(container).direction === "rtl";
-      const bounds = container.getBoundingClientRect();
-      const currentIndex = cards.reduce((bestIndex, card, index) => {
-        const rect = card.getBoundingClientRect();
-        const distance = isRtl
-          ? Math.abs(bounds.right - rect.right)
-          : Math.abs(rect.left - bounds.left);
-        const bestRect = cards[bestIndex].getBoundingClientRect();
-        const bestDistance = isRtl
-          ? Math.abs(bounds.right - bestRect.right)
-          : Math.abs(bestRect.left - bounds.left);
-        return distance < bestDistance ? index : bestIndex;
-      }, 0);
-
-      const nextIndex = currentIndex + 2;
-      const behavior: ScrollBehavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-        ? "auto"
-        : "smooth";
-      const target = nextIndex >= cards.length ? cards[0] : cards[nextIndex];
-      target.scrollIntoView({ behavior, block: "nearest", inline: "start" });
-    };
-
-    const scheduleNext = () => {
-      clearTimer();
-      suggestedRotateTimerRef.current = window.setTimeout(() => {
-        advanceCarousel();
-        scheduleNext();
-      }, SUGGESTED_ROTATE_INTERVAL_MS);
-    };
-
-    let releaseListener: (() => void) | null = null;
-    const clearReleaseListener = () => {
-      if (!releaseListener) return;
-      window.removeEventListener("pointerup", releaseListener);
-      window.removeEventListener("pointercancel", releaseListener);
-      releaseListener = null;
-    };
-
-    const onPointerDown = () => {
-      suggestedInteractingRef.current = true;
-      clearTimer();
-      clearReleaseListener();
-      releaseListener = () => {
-        suggestedInteractingRef.current = false;
-        clearReleaseListener();
-        scheduleNext();
-      };
-      window.addEventListener("pointerup", releaseListener, { once: true });
-      window.addEventListener("pointercancel", releaseListener, { once: true });
-    };
-
-    const onTouchStart = () => {
-      suggestedInteractingRef.current = true;
-      clearTimer();
-    };
-
-    const onTouchEnd = () => {
-      suggestedInteractingRef.current = false;
-      scheduleNext();
-    };
-
-    const onWheel = () => scheduleNext();
-    const onVisibilityChange = () => {
-      if (!document.hidden) scheduleNext();
-    };
-
-    el.addEventListener("pointerdown", onPointerDown, { passive: true });
-    el.addEventListener("touchstart", onTouchStart, { passive: true });
-    el.addEventListener("touchend", onTouchEnd, { passive: true });
-    el.addEventListener("touchcancel", onTouchEnd, { passive: true });
-    el.addEventListener("wheel", onWheel, { passive: true });
-    document.addEventListener("visibilitychange", onVisibilityChange);
-    scheduleNext();
-
-    return () => {
-      clearTimer();
-      clearReleaseListener();
-      suggestedInteractingRef.current = false;
-      el.removeEventListener("pointerdown", onPointerDown);
-      el.removeEventListener("touchstart", onTouchStart);
-      el.removeEventListener("touchend", onTouchEnd);
-      el.removeEventListener("touchcancel", onTouchEnd);
-      el.removeEventListener("wheel", onWheel);
-      document.removeEventListener("visibilitychange", onVisibilityChange);
-    };
-  }, [suggestedProfiles]);
   // Read only the signed-in user's follows for the suggested profiles.
   useEffect(() => {
     const generation = ++suggestedFollowGeneration.current;
@@ -917,11 +828,8 @@ export function HomeFeed() {
       {/* Suggested profiles: five visible avatars, auto-rotating, plus the all-users arrow */}
       <div className="bg-[#005A35] rounded-2xl border border-[#19D66B] p-3 mt-2 mx-[-8px] shadow-sm">
         {suggestedProfiles.length > 0 ? (
-          <div
-            ref={suggestedCarouselRef}
-            className="flex gap-2 overflow-x-auto snap-x snap-mandatory scrollbar-hide"
-          >
-            {suggestedProfiles.map((p) => {
+          <div className="flex gap-2">
+            {visibleSuggestedProfiles.map((p) => {
               const name = p.display_name || p.username || "VIP Member";
               return (
                 <Link
@@ -930,7 +838,6 @@ export function HomeFeed() {
                   params={{ id: p.id }}
                   aria-label={name}
                   title={name}
-                  data-suggested-profile="true"
                   className="relative block aspect-square shrink-0 w-[calc((100%-40px)/6)] min-w-[calc((100%-40px)/6)] snap-start overflow-hidden rounded-full border-2 border-white bg-[#004A2D]"
                 >
                   <AvatarImg
