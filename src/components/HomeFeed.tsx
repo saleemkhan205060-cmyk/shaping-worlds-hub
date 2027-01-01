@@ -955,7 +955,7 @@ export function HomeFeed() {
             No suggested profiles available.
           </p>
         )}
-
+      </div>
 
       {/* Marriage tab */}
       {tab === "marriage" && (
