@@ -232,6 +232,13 @@
       "when": 1798820000001,
       "tag": "0032_run_pending_rose_gifts",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1798820000002,
+      "tag": "0033_photo_rose_post_counts",
+      "breakpoints": true
     }
   ]
 }
