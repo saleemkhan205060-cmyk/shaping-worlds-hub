@@ -82,7 +82,7 @@ function PurchasedCoinDetails() {
         </section>
 
 
-        <Link to="/coins" className="inline-flex min-h-11 items-center justify-center rounded-full bg-wallet-positive px-5 py-2 font-bold text-wallet-background">Back to Wallet</Link>
+        <Link to="/coins" className="inline-flex min-h-9 w-fit items-center justify-center rounded-full bg-wallet-positive px-4 py-1.5 text-sm font-bold text-wallet-background">Back to Wallet</Link>
       </div>
     </div>
   );
