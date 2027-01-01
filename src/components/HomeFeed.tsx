@@ -929,11 +929,14 @@ export function HomeFeed() {
           --suggested-follow-border: #FFFFFF;
         }
       `}</style>
-      {/* Suggested profiles: five avatars and an all-users arrow */}
+      {/* Suggested profiles: auto-rotating avatars and an all-users arrow */}
       <div className="bg-[#005A35] rounded-2xl border border-[#19D66B] p-3 mt-2 mx-[-8px] shadow-sm">
         {suggestedProfiles.length > 0 ? (
-          <div className="grid grid-cols-6 gap-2 items-center">
-            {suggestedProfiles.slice(0, 5).map((p) => {
+          <div
+            ref={suggestedCarouselRef}
+            className="flex gap-2 overflow-x-auto snap-x snap-mandatory scrollbar-hide"
+          >
+            {suggestedProfiles.map((p) => {
               const name = p.display_name || p.username || "VIP Member";
               return (
                 <Link
@@ -942,12 +945,12 @@ export function HomeFeed() {
                   params={{ id: p.id }}
                   aria-label={name}
                   title={name}
-                  className="block aspect-square w-full overflow-hidden rounded-full border-2 border-white bg-[#004A2D]"
+                  className="relative block aspect-square shrink-0 w-[calc((100%-40px)/6)] min-w-[calc((100%-40px)/6)] snap-start overflow-hidden rounded-full border-2 border-white bg-[#004A2D]"
                 >
                   <AvatarImg
                     src={p.avatar_url}
                     alt={name}
-                    className="h-full w-full object-cover"
+                    className="absolute inset-0 block h-full w-full object-cover"
                   />
                 </Link>
               );
@@ -956,7 +959,7 @@ export function HomeFeed() {
               to="/all-users"
               aria-label="View all users"
               title="View all users"
-              className="flex aspect-square w-full items-center justify-center rounded-full border-2 border-white bg-[#004A2D] text-white transition-colors hover:bg-[#19D66B] hover:text-[#003D25]"
+              className="flex aspect-square shrink-0 w-[calc((100%-40px)/6)] min-w-[calc((100%-40px)/6)] snap-start items-center justify-center rounded-full border-2 border-white bg-[#004A2D] text-white transition-colors hover:bg-[#19D66B] hover:text-[#003D25]"
             >
               <ArrowRight className="h-1/2 w-1/2" strokeWidth={2.5} />
             </Link>
@@ -967,119 +970,6 @@ export function HomeFeed() {
           </p>
         )}
 
-        {/* Upload Section */}
-        {user ? (
-          <div className="hidden md:block border-t border-[#19D66B]/40 pt-3 mt-2">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs text-white/80">
-                Share a photo
-              </span>
-
-              {file ? (
-                <button
-                  type="button"
-                  onClick={() => submit()}
-                  disabled={posting}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#19D66B] text-[#003D25] text-xs font-bold disabled:opacity-50"
-                >
-                  {posting ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <Send className="h-4 w-4" />
-                  )}
-                  {posting ? t("common.uploading") : t("media.post")}
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => fileRef.current?.click()}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#19D66B] text-[#003D25] text-xs font-bold"
-                >
-                  <Upload className="h-4 w-4" />
-                  + Upload
-                </button>
-              )}
-
-              <input
-                ref={fileRef}
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={(e) => {
-                  const f = e.target.files?.[0] ?? null;
-                  e.currentTarget.value = "";
-                  pickFile(f);
-                }}
-              />
-            </div>
-
-            {preview && file && (
-              <div className="relative mt-3 rounded-xl overflow-hidden bg-black">
-                <img
-                  src={preview}
-                  alt={t("common.preview")}
-                  className="w-full max-h-72 object-contain"
-                />
-
-                <button
-                  type="button"
-                  onClick={() => setFile(null)}
-                  className="absolute top-2 right-2 h-7 w-7 rounded-full bg-black/60 text-white flex items-center justify-center"
-                  aria-label={t("common.remove")}
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-
-                {posting && (
-                  <div className="absolute inset-x-0 bottom-0 bg-black/60 p-2 space-y-1">
-                    <div className="flex items-center justify-between text-[11px] text-white">
-                      <span>{t("common.uploading")}</span>
-                      <span className="font-semibold tabular-nums">
-                        {uploadPct}%
-                      </span>
-                    </div>
-                    <Progress value={uploadPct} className="h-1.5 bg-white/20" />
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-        ) : (
-          <div className="border-t border-[#19D66B]/40 pt-3 mt-2 text-center text-xs text-white">
-            <Link to="/auth" className="font-bold text-[#19D66B]">
-              {t("common.signIn")}
-            </Link>{" "}
-            {t("feed.signInJoin")}
-          </div>
-        )}
-      </div>
-      {/* Users tab / People matches */}
-      {tab === "users" && matchedProfiles.length > 0 && (
-        <div className="bg-white rounded-2xl border border-slate-200 p-3">
-          <p className="text-xs font-semibold text-slate-500 px-2 mb-2">{t("feed.people")}</p>
-          <div className="flex gap-3 overflow-x-auto">
-            {matchedProfiles.slice(0, 20).map((p) => (
-              <Link
-                key={p.id}
-                to="/u/$id"
-                params={{ id: p.id }}
-                className="shrink-0 flex flex-col items-center w-16"
-              >
-                <div className="h-12 w-12 rounded-full bg-gradient-to-br from-indigo-400 to-purple-500 flex items-center justify-center text-white font-bold overflow-hidden">
-                  <AvatarImg
-                    src={p.avatar_url}
-                    alt={p.display_name ?? p.username ?? "?"}
-                    className="h-full w-full object-cover"
-                  />
-                </div>
-                <span className="text-[11px] mt-1 truncate w-full text-center">
-                  {p.display_name ?? p.username}
-                </span>
-              </Link>
-            ))}
-          </div>
-        </div>
-      )}
 
       {/* Marriage tab */}
       {tab === "marriage" && (
