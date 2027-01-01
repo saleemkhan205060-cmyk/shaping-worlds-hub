@@ -130,6 +130,7 @@ function CoinsWalletPage() {
     return (
       <Shell>
         <WalletBalances total={0} free={0} purchased={0} />
+        <BuyCoinsSection />
         <section className={`${card} space-y-2`} aria-label="Wallet status">
           <h2 className="text-lg font-bold">VIP Coins</h2>
           <p className="text-sm text-wallet-foreground/70">Coins earning and spending are not active yet. Your wallet will update when the system is enabled.</p>
