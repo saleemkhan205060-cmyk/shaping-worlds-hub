@@ -57,6 +57,7 @@ export default defineConfig({
       { find: /.*\/integrations\/supabase\/auth-middleware$/, replacement: resolve(__dirname, "empty-shim.ts") },
       { find: /.*\/integrations\/supabase\/client\.server$/, replacement: resolve(__dirname, "empty-shim.ts") },
       { find: /.*\/lib\/moderation-core\.server$/, replacement: resolve(__dirname, "empty-shim.ts") },
+      { find: /.*\/lib\/play-token-key\.server$/, replacement: resolve(__dirname, "empty-shim.ts") },
       { find: "@", replacement: resolve(projectRoot, "src") },
     ],
   },
