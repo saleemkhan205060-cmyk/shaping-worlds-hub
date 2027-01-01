@@ -105,6 +105,24 @@ export async function sendCoinGift(recipientId: string, itemId: string, requestI
   return data as unknown as { balance: number; gift_id: string; duplicate?: boolean };
 }
 
+export async function sendPhotoRose(recipientId: string, itemId: string, requestId: string, postId: string): Promise<{ balance: number; gift_id: string; duplicate?: boolean }> {
+  const { data, error } = await supabase.rpc("coin_send_photo_rose", {
+    _recipient: recipientId,
+    _item: itemId,
+    _request_id: requestId,
+    _post: postId,
+  });
+  if (error) fail(error);
+  return data as unknown as { balance: number; gift_id: string; duplicate?: boolean };
+}
+
+export async function fetchPhotoRoseCounts(postIds: string[]): Promise<Record<string, number>> {
+  if (!postIds.length) return {};
+  const { data, error } = await supabase.rpc("coin_photo_rose_counts", { _post_ids: postIds });
+  if (error) fail(error);
+  return Object.fromEntries((data ?? []).map((row: { post_id: string; rose_count: number }) => [row.post_id, Number(row.rose_count)]));
+}
+
 export async function buyCoinItem(itemId: string): Promise<{ effect: SpendEffect; ends_at: string; balance: number }> {
   const { data, error } = await supabase.rpc("coin_buy_item", { _item: itemId });
   if (error) fail(error);
