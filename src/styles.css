@@ -322,8 +322,8 @@
 .rose-gift-photo-button:disabled { opacity:.5; }
 .rose-gift-photo-icon { width:1.75rem; height:1.75rem; object-fit:contain; }
 .rose-gift-photo-cost { font-size:.6875rem; font-weight:600; }
-.rose-gift-overlay { position:fixed; inset:0; z-index:100; display:flex; align-items:flex-start; justify-content:center; padding:calc(env(safe-area-inset-top,0px) + 4.5rem) .75rem 1rem; background:var(--rose-gift-overlay); }
-.rose-gift-dialog { container-type:inline-size; position:relative; width:100%; max-width:52rem; max-height:calc(100dvh - env(safe-area-inset-top,0px) - 5.5rem); overflow-y:auto; overscroll-behavior:contain; padding:.9rem .7rem 1.1rem; border:1px solid var(--rose-gift-panel-border); border-radius:2rem; background:linear-gradient(180deg,var(--rose-gift-panel),var(--rose-gift-panel-soft) 55%,var(--rose-gift-panel)); box-shadow:0 24px 90px oklch(0 0 0 / 38%); }
+.rose-gift-overlay { position:fixed; inset:0; z-index:100; display:flex; align-items:flex-start; justify-content:center; padding:calc(env(safe-area-inset-top,0px) + 4rem) .75rem 1rem; background:var(--rose-gift-overlay); }
+.rose-gift-dialog { container-type:inline-size; position:relative; width:100%; max-width:49rem; max-height:calc(100dvh - env(safe-area-inset-top,0px) - 4.75rem); overflow-y:auto; overscroll-behavior:contain; padding:.9rem .7rem 1.1rem; border:1px solid var(--rose-gift-panel-border); border-radius:2rem; background:linear-gradient(180deg,var(--rose-gift-panel),var(--rose-gift-panel-soft) 55%,var(--rose-gift-panel)); box-shadow:0 24px 90px oklch(0 0 0 / 38%); }
 .rose-gift-handle { width:4.5rem; height:.4rem; margin:0 auto .75rem; border-radius:9999px; background:var(--rose-gift-handle); }
 .rose-gift-heading { position:relative; text-align:center; }
 .rose-gift-title-row { display:flex; align-items:center; justify-content:center; gap:.4rem; }
@@ -341,23 +341,23 @@
 .rose-gift-card-three { --rose-card-border:var(--rose-gift-amber); --rose-card-background:var(--rose-gift-amber-soft); --rose-card-label:var(--rose-gift-amber-deep); --rose-card-heart:var(--rose-gift-amber-heart); }
 .rose-gift-card:hover:not(:disabled) { transform:translateY(-2px); box-shadow:0 12px 26px oklch(0.2 0.03 260 / 16%); }
 .rose-gift-card:disabled { opacity:.45; cursor:not-allowed; }
-.rose-gift-art { position:relative; display:flex; align-items:center; justify-content:center; height:clamp(6.5rem,25cqw,15rem); padding:.35rem; background:var(--rose-card-background); }
+.rose-gift-art { position:relative; display:flex; align-items:center; justify-content:center; height:clamp(5.75rem,22cqw,13rem); padding:.35rem; background:var(--rose-card-background); }
 .rose-gift-art-image { position:relative; z-index:1; width:96%; height:96%; object-fit:contain; }
 .rose-gift-card-hearts { position:absolute; inset:0; color:var(--rose-card-heart); }
 .rose-gift-heart { position:absolute; width:clamp(.75rem,3cqw,1.5rem); height:clamp(.75rem,3cqw,1.5rem); opacity:.7; }
 .rose-gift-heart-one { left:10%; top:10%; transform:rotate(-12deg); }
 .rose-gift-heart-two { right:10%; top:12%; transform:rotate(12deg); }
 .rose-gift-heart-three { right:14%; bottom:14%; transform:rotate(-8deg); }
-.rose-gift-label { position:relative; z-index:2; width:86%; margin:-.35rem auto 0; padding:.35rem .25rem; border-radius:9999px; background:var(--rose-card-label); color:var(--rose-gift-foreground); font-size:clamp(.875rem,4.5cqw,1.75rem); line-height:1.1; font-weight:900; white-space:nowrap; box-shadow:0 4px 8px oklch(0.2 0.03 260 / 12%); }
-.rose-gift-price { display:flex; align-items:center; justify-content:center; gap:.25rem; padding:.5rem .1rem .65rem; color:var(--rose-gift-ink); font-size:clamp(1rem,4.5cqw,1.5rem); line-height:1; font-weight:900; white-space:nowrap; }
-.rose-gift-coin { width:clamp(1.5rem,6cqw,2.5rem); height:clamp(1.5rem,6cqw,2.5rem); object-fit:contain; }
+.rose-gift-label { position:relative; z-index:2; width:86%; margin:-.35rem auto 0; padding:.35rem .25rem; border-radius:9999px; background:var(--rose-card-label); color:var(--rose-gift-foreground); font-size:clamp(.8rem,4.1cqw,1.5rem); line-height:1.1; font-weight:900; white-space:nowrap; box-shadow:0 4px 8px oklch(0.2 0.03 260 / 12%); }
+.rose-gift-price { display:flex; align-items:center; justify-content:center; gap:.25rem; padding:.5rem .1rem .65rem; color:var(--rose-gift-ink); font-size:clamp(.95rem,4.1cqw,1.35rem); line-height:1; font-weight:900; white-space:nowrap; }
+.rose-gift-coin { width:clamp(1.35rem,5.5cqw,2.2rem); height:clamp(1.35rem,5.5cqw,2.2rem); height:clamp(1.5rem,6cqw,2.5rem); object-fit:contain; }
 .rose-gift-cancel { display:flex; align-items:center; justify-content:center; width:min(100%,32rem); min-height:3rem; margin:clamp(1.25rem,4cqw,2rem) auto 0; padding:.65rem 1.5rem; border-radius:9999px; background:linear-gradient(100deg,var(--rose-gift-green),var(--rose-gift-green-deep)); color:var(--rose-gift-foreground); font-size:clamp(1.25rem,5cqw,2rem); line-height:1; font-weight:900; box-shadow:0 8px 20px color-mix(in oklab,var(--rose-gift-green-deep) 25%,transparent); transition:filter .2s ease; }
 .rose-gift-cancel:hover { filter:brightness(1.05); }
 .rose-gift-cancel:disabled { opacity:.6; }
 .rose-gift-trigger:focus-visible,.rose-gift-photo-button:focus-visible,.rose-gift-card:focus-visible,.rose-gift-cancel:focus-visible { outline:3px solid var(--rose-gift-green); outline-offset:3px; }
 @media (min-width:640px) {
-  .rose-gift-overlay { padding:calc(env(safe-area-inset-top,0px) + 5rem) 1.5rem 1.5rem; }
-  .rose-gift-dialog { padding:1.5rem 1.75rem 1.75rem; border-radius:2.5rem; }
+  .rose-gift-overlay { padding:calc(env(safe-area-inset-top,0px) + 4.5rem) 1.5rem 1.5rem; }
+  .rose-gift-dialog { padding:1.3rem 1.5rem 1.5rem; border-radius:2.25rem; }
   .rose-gift-handle { height:.5rem; width:6rem; margin-bottom:1rem; }
   .rose-gift-trigger-name { font-size:1rem; }
   .rose-gift-trigger-cost { font-size:.75rem; }
