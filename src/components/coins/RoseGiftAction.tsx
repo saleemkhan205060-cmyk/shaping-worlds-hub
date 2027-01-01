@@ -45,6 +45,7 @@ export function RoseGiftAction({ recipientId, variant, postId, count = 0, onCoun
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [sentOnThisPost, setSentOnThisPost] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -83,6 +84,7 @@ export function RoseGiftAction({ recipientId, variant, postId, count = 0, onCoun
       if (variant === "photo" && postId) {
         // A photo Rose is recorded against the exact photo so its count can be shown.
         const result = await sendPhotoRose(recipientId, item.id, crypto.randomUUID(), postId);
+        setSentOnThisPost(true);
         if (!result.duplicate) onCountChange?.(count + 1);
       } else {
         await sendCoinGift(recipientId, item.id, crypto.randomUUID());
@@ -112,8 +114,8 @@ export function RoseGiftAction({ recipientId, variant, postId, count = 0, onCoun
         type="button"
         disabled={busy || !items.some((item) => item.name.toLowerCase() === "photo rose" && item.cost === 3)}
         onClick={() => void send(photoGiftDefinition)}
-        className="rose-gift-photo-button"
-        aria-label="Send Rose for 3 Coins"
+        className={`rose-gift-photo-button${sentOnThisPost ? " rose-gift-photo-button-sent" : ""}`}
+        aria-label={sentOnThisPost ? "You sent a Rose" : "Send Rose for 3 Coins"}
         title="Rose · 3 Coins"
       >
         <img src={roseOne.url} alt="" width={640} height={640} className="rose-gift-photo-icon" />
