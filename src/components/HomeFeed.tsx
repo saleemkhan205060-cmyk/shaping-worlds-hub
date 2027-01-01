@@ -50,6 +50,7 @@ import { feedElapsedMessage } from "@/lib/feed-localization";
 import { UPLOAD_CATEGORY_KEYS } from "@/lib/upload-localization";
 import { fallbackToOriginalImage, getOptimizedImageUrl } from "@/lib/image-url";
 import { fetchBoostedIds } from "@/lib/coins-member";
+import { RoseGiftAction } from "@/components/coins/RoseGiftAction";
 import { sortBoostedFirst } from "@/lib/coin-rules";
 
 let likeAudio: HTMLAudioElement | null = null;
@@ -1320,6 +1321,9 @@ export function HomeFeed() {
                  </span>
                     <span className="text-[11px] font-semibold tabular-nums text-white">{likeCounts[p.id] ?? 0}</span>
                   </button>
+                  {p.media_type === "image" && p.media_url && user?.id !== p.user_id && (
+                    <RoseGiftAction recipientId={p.user_id} variant="photo" />
+                  )}
                   <button
                     onClick={() => setCommentsOpenFor(p.id)}
                     className="flex flex-col items-center gap-0.5 text-white hover:text-[#19D66B]"
