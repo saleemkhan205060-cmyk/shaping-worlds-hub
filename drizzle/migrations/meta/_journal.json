@@ -218,6 +218,13 @@
       "when": 1798811916989,
       "tag": "0030_refund_reversal_account_deletion",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1798820000000,
+      "tag": "0031_rose_gifts_chat_photo",
+      "breakpoints": true
     }
   ]
 }
