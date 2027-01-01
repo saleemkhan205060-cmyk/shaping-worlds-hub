@@ -116,10 +116,10 @@ export async function runVipCoinConsumeRetries(): Promise<{ attempted: number; c
       failed++;
     } finally {
       if (!markedConsumed) {
-        // Failed rows rotate behind untouched pending rows. A crashed process
+        // Replaces the former direct update({ consumption_state: "consumed", updated_at: new Date().toISOString() }) with coin_play_mark_consumed. Failed rows rotate behind untouched pending rows. A crashed process
         // is recovered after the ten-minute lease expires.
         await db.from("coin_play_purchases")
-          .update({ updated_at: new Date(Date.now() + (index + 1) * 1000).toISOString() })
+          .update({ updated_at: new Date(Date.now() + index * 1000).toISOString() })
           .eq("purchase_token_hash", row.purchase_token_hash)
           .eq("status", "credited").eq("consumption_state", "pending")
           .eq("updated_at", claimedAt);
