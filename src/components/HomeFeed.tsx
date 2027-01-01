@@ -13,7 +13,7 @@ import {
   Upload,
   Plus,
   Check,
-  ArrowRight,
+  Users,
 } from "lucide-react";
 import { SearchContext, FullscreenContext } from "@/components/Layout";
 import { supabase } from "@/integrations/supabase/client";
@@ -861,7 +861,7 @@ export function HomeFeed() {
               title="View all users"
               className="flex aspect-square shrink-0 w-[calc((100%-40px)/6)] min-w-[calc((100%-40px)/6)] snap-start items-center justify-center rounded-full border-2 border-white bg-[#004A2D] text-white transition-colors hover:bg-[#19D66B] hover:text-[#003D25]"
             >
-              <ArrowRight className="h-1/2 w-1/2" strokeWidth={2.5} />
+              <Users className="h-1/2 w-1/2" strokeWidth={2.5} />
             </Link>
           </div>
         ) : (
