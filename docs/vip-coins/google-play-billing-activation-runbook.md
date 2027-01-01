@@ -11,29 +11,28 @@
 5. In Play Console → Setup → API access, link the Google Cloud project and grant the dedicated service account the required Android Publisher access, including **View financial reports** for the Voided Purchases API. Confirm the service account can read product purchase state, consume purchases, and inspect voided purchases.
 6. Do not paste the service-account JSON key into GitHub, source files, issues, or chat.
 
-## 2. Cloudflare Worker secrets
+## 2. Server secrets (Lovable project)
 
-The Worker needs these secrets in the production environment. Set them with Wrangler from the repository root; Wrangler prompts for the secret value.
+Both billing handlers run on the VIP Life app's own server, which is hosted by Lovable and serves `viplifes.com`. There is no separate Cloudflare Worker to deploy or configure, and Wrangler is not used.
 
-```sh
-npx wrangler secret put SUPABASE_URL
-npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY
-npx wrangler secret put GOOGLE_PLAY_PACKAGE_NAME
-npx wrangler secret put GOOGLE_PLAY_SERVICE_ACCOUNT_JSON
-npx wrangler secret put VIP_PLAY_TOKEN_ENCRYPTION_KEY
-npx wrangler secret put GOOGLE_PUBSUB_OIDC_AUDIENCE
-npx wrangler secret put GOOGLE_PUBSUB_SERVICE_ACCOUNT_EMAIL
-```
+The server reaches the database with the access Lovable Cloud already provides to it. Do **not** look for, enter, or copy a database address or an elevated database key anywhere: that key cannot be read on Lovable Cloud, and the handlers never take one from outside.
+
+Add these five secrets in the Lovable project under Project Settings → Secrets. The preview has a new secret straight away; the published app gets it at the next publish.
+
+- `GOOGLE_PLAY_PACKAGE_NAME`
+- `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`
+- `VIP_PLAY_TOKEN_ENCRYPTION_KEY`
+- `GOOGLE_PUBSUB_OIDC_AUDIENCE`
+- `GOOGLE_PUBSUB_SERVICE_ACCOUNT_EMAIL`
 
 Values:
 - `GOOGLE_PLAY_PACKAGE_NAME`: `app.lovable.vip_life.twa`
-- `GOOGLE_PUBSUB_OIDC_AUDIENCE`: `https://viplifes.com/api/google-play/rtdn`
+- `GOOGLE_PUBSUB_OIDC_AUDIENCE`: `https://viplifes.com/api/public/google-play/rtdn`
 - `GOOGLE_PUBSUB_SERVICE_ACCOUNT_EMAIL`: the dedicated service account used by Pub/Sub push authentication.
 - `VIP_PLAY_TOKEN_ENCRYPTION_KEY`: a cryptographically random 32-byte key encoded as 64 hexadecimal characters. Generate it in a trusted local terminal with `openssl rand -hex 32`. Keep it backed up in the approved secrets manager; losing it prevents decryption of stored retry/refund tokens.
 - `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`: the dedicated Google Play API service-account JSON key. Do not commit it.
-- Use the exact Supabase project URL and service-role key belonging to the VIP Life production project.
 
-Never print secret values in CI logs. Do not use `wrangler secret list` output as evidence that the secret value is correct.
+Never print secret values in logs or chat. Until all of a handler's secrets are present it refuses every call: the notification address answers "Not configured" and the retry does no Google work.
 
 ## 3. Google Pub/Sub RTDN
 
@@ -44,15 +43,27 @@ gcloud pubsub topics create vip-life-google-play-rtdn
 
 gcloud pubsub subscriptions create vip-life-google-play-rtdn-push \
   --topic=vip-life-google-play-rtdn \
-  --push-endpoint=https://viplifes.com/api/google-play/rtdn \
+  --push-endpoint=https://viplifes.com/api/public/google-play/rtdn \
   --push-auth-service-account=PUBSUB_PUSH_SERVICE_ACCOUNT_EMAIL \
-  --push-auth-token-audience=https://viplifes.com/api/google-play/rtdn \
+  --push-auth-token-audience=https://viplifes.com/api/public/google-play/rtdn \
   --ack-deadline=30 \
   --min-retry-delay=10s \
   --max-retry-delay=600s
 ```
 
 Replace `PUBSUB_PUSH_SERVICE_ACCOUNT_EMAIL` with the dedicated service account email, and set the identical value in `GOOGLE_PUBSUB_SERVICE_ACCOUNT_EMAIL`. Grant the Pub/Sub service agent the Google-documented permission to mint OIDC tokens for that service account. Configure the Google Play RTDN integration to publish to this topic.
+
+The endpoint and the audience must be this exact address. The earlier address `https://viplifes.com/api/google-play/rtdn` no longer exists.
+
+## 3a. Consume retry schedule
+
+Purchases that were credited but not yet consumed are retried at `POST https://viplifes.com/api/public/vip-coins/consume-retry`. That address refuses any call that does not carry the server's own scheduling credential, handles at most 10 purchases per call, claims each purchase before working on it so two calls never process the same one, and records the consumed state only through the database routine `coin_play_mark_consumed`. It answers with counts only, including `remaining`, the number of purchases still waiting.
+
+The schedule itself is **not set up yet** and is a separate, explicitly approved activation step, because it adds a scheduling credential and a scheduled job to the live database:
+
+- The job calls the address above from the database. It is set up from the Lovable project, not written by hand.
+- It runs only while purchases are waiting: it is switched on when a purchase is left unconsumed and switched off when `remaining` reaches zero. A permanent every-five-minutes job (288 runs a day) would keep the database awake and raise Lovable Cloud costs for no benefit.
+- Until the schedule exists, a purchase that was not consumed is retried only by the member's own app (the signed-in consume retry), exactly as today.
 
 ## 4. Database preflight — disposable project only
 
@@ -70,7 +81,7 @@ Do not run these migrations against production as a substitute for disposable-pr
 ## 5. Internal test sequence
 
 1. Confirm the production purchase gate is still OFF.
-2. Deploy the reviewed Worker code and verify the scheduled trigger runs every five minutes.
+2. Publish the reviewed app from Lovable, set up the consume retry schedule (section 3a), and verify it runs while a test purchase is waiting and stops once none are left.
 3. Send a Pub/Sub test message with valid OIDC push authentication and confirm the endpoint returns 204 and stores one event.
 4. Enroll the license tester in the internal track and install the internal build.
 5. Only after owner approval, enable the database purchase gate in a controlled test environment and test one low-value product.
@@ -85,4 +96,5 @@ Do not run these migrations against production as a substitute for disposable-pr
 - Database purchase activation remains OFF.
 - RTDN only queues review; it never changes wallet balances.
 - Refund reversal requires admin authentication and a fresh Google Play Voided Purchases API confirmation.
-- No production database migration, Cloudflare secret, Pub/Sub resource, merge, or release is performed by this runbook.
+- Both billing handlers run on the app's own server and are refused until their secrets exist; no database key is ever entered by hand.
+- No production database migration, secret, schedule, Pub/Sub resource, merge, or release is performed by this runbook.

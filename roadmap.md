@@ -105,3 +105,9 @@
 - [ ] Owner decisions (31 Dec): bring in the six PR #34 migration files only (no app or Android code); fix the 0027 account-deletion defect with a follow-up step that keeps the refund record without the member's identity. Apply in order, verify each, purchase gate stays OFF.
 - [x] Applied `0022`–`0027` to production one at a time from the unchanged PR #34 originals (31 Dec, 20:33–20:38 UTC); each verified; purchase gate OFF and lock present.
 - [ ] `0028` account-deletion fix (`docs/coins/0028_refund_reversal_account_deletion.sql`, tested in a throwaway database) is NOT applied: the owner asked to stop and report. Waits on the owner's go-ahead and the approval card.
+
+## Google Play Billing handlers on the app's own server
+- [x] Refund notifications and consume retry moved to server routes using the built-in server access; Worker schedule removed; runbook updated. Purchases stay OFF.
+- [ ] Consume retry schedule (runs only while purchases wait): waits on owner approval, since it adds a scheduling credential and a job to the live database.
+- [ ] Five billing secrets in Project Settings → Secrets: waits on the owner.
+- [ ] Migration 0028 (account deletion after a reversed refund): waits on owner approval.

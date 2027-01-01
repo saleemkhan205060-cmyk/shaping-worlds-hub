@@ -128,7 +128,9 @@ test("refund reversal is admin-confirmed, append-only, and never debits free coi
 
 test("consumed purchase token remains encrypted for later refund verification", async () => {
   const worker = await read("../src/lib/vip-coins-consume-worker.ts");
-  assert.ok(worker.includes('update({ consumption_state: "consumed", updated_at: new Date().toISOString() })'));
+  // The consumed state is written only by the database routine, which leaves the token columns alone.
+  assert.ok(worker.includes('db.rpc("coin_play_mark_consumed"'));
+  assert.ok(!worker.includes('consumption_state: "consumed"'));
   assert.ok(!worker.includes("purchase_token_ciphertext: null"));
   assert.ok(!worker.includes("purchase_token_nonce: null"));
 });
@@ -232,8 +234,42 @@ test("consume retry worker rotates failed rows behind untouched pending purchase
   assert.ok(worker.includes('.order("updated_at", { ascending: true })'));
   assert.ok(worker.includes('.order("purchase_token_hash", { ascending: true })'));
   assert.ok(worker.includes("if (!markedConsumed)"));
-  assert.ok(worker.includes("Date.now() + index * 1000"));
+  assert.ok(worker.includes("now() + index * 1000"));
   assert.ok(worker.includes('.eq("consumption_state", "pending")'));
+});
+
+test("consume retry claims each purchase before working on it", async () => {
+  const worker = await read("../src/lib/vip-coins-consume-worker.ts");
+  assert.ok(worker.includes("now() + CLAIM_LEASE_MS"));
+  assert.ok(worker.includes('.lte("updated_at", startedAt)'));
+  assert.ok(worker.includes("if (claimError || !claimed?.length)"));
+});
+
+test("billing handlers run on the app's own server and take no database key from outside", async () => {
+  const rtdn = await read("../src/lib/google-play-rtdn.ts");
+  const worker = await read("../src/lib/vip-coins-consume-worker.ts");
+  for (const source of [rtdn, worker]) {
+    assert.ok(!source.includes("SUPABASE_SERVICE_ROLE_KEY"));
+    assert.ok(!source.includes("SUPABASE_URL"));
+    assert.ok(!source.includes("createClient("));
+    assert.ok(source.includes('import("@/integrations/supabase/client.server")'));
+  }
+  const server = await read("../src/server.ts");
+  assert.ok(!server.includes("scheduled"));
+  assert.ok(!server.includes("google-play"));
+  const wrangler = await read("../wrangler.jsonc");
+  assert.ok(!wrangler.includes("crons"));
+});
+
+test("outside-facing billing addresses verify their caller before any work", async () => {
+  const rtdnRoute = await read("../src/routes/api/public/google-play/rtdn.ts");
+  assert.ok(rtdnRoute.includes('createFileRoute("/api/public/google-play/rtdn")'));
+  assert.ok(rtdnRoute.includes("handleGooglePlayRtdn(request)"));
+  const retryRoute = await read("../src/routes/api/public/vip-coins/consume-retry.ts");
+  const check = retryRoute.indexOf("isAuthorizedScheduleCall(request.headers.get(\"authorization\")");
+  const work = retryRoute.indexOf("await runVipCoinConsumeRetries()");
+  assert.ok(check >= 0 && work > check);
+  assert.ok(retryRoute.includes('{ status: 401 }'));
 });
 
 test("refund reversal audit rows cannot be removed through cascading foreign keys", async () => {

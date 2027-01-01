@@ -60,6 +60,8 @@ import { Route as MarriageEditRouteImport } from './routes/marriage.edit'
 import { Route as UIdRouteImport } from './routes/u.$id'
 import { Route as ApiPublicLegalRouteImport } from './routes/api/public/legal'
 import { Route as ApiPublicModerateRouteImport } from './routes/api/public/moderate'
+import { Route as ApiPublicGooglePlayRtdnRouteImport } from './routes/api/public/google-play/rtdn'
+import { Route as ApiPublicVipCoinsConsumeRetryRouteImport } from './routes/api/public/vip-coins/consume-retry'
 import { Route as LovableEmailAuthPreviewRouteImport } from './routes/lovable/email/auth/preview'
 import { Route as LovableEmailAuthWebhookRouteImport } from './routes/lovable/email/auth/webhook'
 import { Route as LovableEmailQueueProcessRouteImport } from './routes/lovable/email/queue/process'
@@ -320,6 +322,17 @@ const ApiPublicModerateRoute = ApiPublicModerateRouteImport.update({
   path: '/api/public/moderate',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicGooglePlayRtdnRoute = ApiPublicGooglePlayRtdnRouteImport.update({
+  id: '/api/public/google-play/rtdn',
+  path: '/api/public/google-play/rtdn',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicVipCoinsConsumeRetryRoute =
+  ApiPublicVipCoinsConsumeRetryRouteImport.update({
+    id: '/api/public/vip-coins/consume-retry',
+    path: '/api/public/vip-coins/consume-retry',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const LovableEmailAuthPreviewRoute = LovableEmailAuthPreviewRouteImport.update({
   id: '/lovable/email/auth/preview',
   path: '/lovable/email/auth/preview',
@@ -389,6 +402,8 @@ export interface FileRoutesByFullPath {
   '/marriage/': typeof MarriageIndexRoute
   '/api/public/legal': typeof ApiPublicLegalRoute
   '/api/public/moderate': typeof ApiPublicModerateRoute
+  '/api/public/google-play/rtdn': typeof ApiPublicGooglePlayRtdnRoute
+  '/api/public/vip-coins/consume-retry': typeof ApiPublicVipCoinsConsumeRetryRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/lovable/email/queue/process': typeof LovableEmailQueueProcessRoute
@@ -442,6 +457,8 @@ export interface FileRoutesByTo {
   '/marriage': typeof MarriageIndexRoute
   '/api/public/legal': typeof ApiPublicLegalRoute
   '/api/public/moderate': typeof ApiPublicModerateRoute
+  '/api/public/google-play/rtdn': typeof ApiPublicGooglePlayRtdnRoute
+  '/api/public/vip-coins/consume-retry': typeof ApiPublicVipCoinsConsumeRetryRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/lovable/email/queue/process': typeof LovableEmailQueueProcessRoute
@@ -499,6 +516,8 @@ export interface FileRoutesById {
   '/marriage/': typeof MarriageIndexRoute
   '/api/public/legal': typeof ApiPublicLegalRoute
   '/api/public/moderate': typeof ApiPublicModerateRoute
+  '/api/public/google-play/rtdn': typeof ApiPublicGooglePlayRtdnRoute
+  '/api/public/vip-coins/consume-retry': typeof ApiPublicVipCoinsConsumeRetryRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/lovable/email/queue/process': typeof LovableEmailQueueProcessRoute
@@ -557,6 +576,8 @@ export interface FileRouteTypes {
     | '/marriage/'
     | '/api/public/legal'
     | '/api/public/moderate'
+    | '/api/public/google-play/rtdn'
+    | '/api/public/vip-coins/consume-retry'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
     | '/lovable/email/queue/process'
@@ -610,6 +631,8 @@ export interface FileRouteTypes {
     | '/marriage'
     | '/api/public/legal'
     | '/api/public/moderate'
+    | '/api/public/google-play/rtdn'
+    | '/api/public/vip-coins/consume-retry'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
     | '/lovable/email/queue/process'
@@ -666,6 +689,8 @@ export interface FileRouteTypes {
     | '/marriage/'
     | '/api/public/legal'
     | '/api/public/moderate'
+    | '/api/public/google-play/rtdn'
+    | '/api/public/vip-coins/consume-retry'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
     | '/lovable/email/queue/process'
@@ -700,6 +725,8 @@ export interface RootRouteChildren {
   UIdRoute: typeof UIdRoute
   ApiPublicLegalRoute: typeof ApiPublicLegalRoute
   ApiPublicModerateRoute: typeof ApiPublicModerateRoute
+  ApiPublicGooglePlayRtdnRoute: typeof ApiPublicGooglePlayRtdnRoute
+  ApiPublicVipCoinsConsumeRetryRoute: typeof ApiPublicVipCoinsConsumeRetryRoute
   LovableEmailAuthPreviewRoute: typeof LovableEmailAuthPreviewRoute
   LovableEmailAuthWebhookRoute: typeof LovableEmailAuthWebhookRoute
   LovableEmailQueueProcessRoute: typeof LovableEmailQueueProcessRoute
@@ -1064,6 +1091,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicModerateRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/google-play/rtdn': {
+      id: '/api/public/google-play/rtdn'
+      path: '/api/public/google-play/rtdn'
+      fullPath: '/api/public/google-play/rtdn'
+      preLoaderRoute: typeof ApiPublicGooglePlayRtdnRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/vip-coins/consume-retry': {
+      id: '/api/public/vip-coins/consume-retry'
+      path: '/api/public/vip-coins/consume-retry'
+      fullPath: '/api/public/vip-coins/consume-retry'
+      preLoaderRoute: typeof ApiPublicVipCoinsConsumeRetryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/lovable/email/auth/preview': {
       id: '/lovable/email/auth/preview'
       path: '/lovable/email/auth/preview'
@@ -1189,6 +1230,8 @@ const rootRouteChildren: RootRouteChildren = {
   UIdRoute: UIdRoute,
   ApiPublicLegalRoute: ApiPublicLegalRoute,
   ApiPublicModerateRoute: ApiPublicModerateRoute,
+  ApiPublicGooglePlayRtdnRoute: ApiPublicGooglePlayRtdnRoute,
+  ApiPublicVipCoinsConsumeRetryRoute: ApiPublicVipCoinsConsumeRetryRoute,
   LovableEmailAuthPreviewRoute: LovableEmailAuthPreviewRoute,
   LovableEmailAuthWebhookRoute: LovableEmailAuthWebhookRoute,
   LovableEmailQueueProcessRoute: LovableEmailQueueProcessRoute,

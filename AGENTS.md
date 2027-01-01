@@ -46,4 +46,5 @@
 
 - A coin balance changes only through the database routine `private.coin_apply` (admin adjustments via `public.coin_admin_adjust`, which also writes `admin_activity_logs`); app and server code never write `coin_wallets` or `coin_transactions`, whose table permissions are read-only, because amounts must never be trusted from a client. Admin screens go through `src/lib/coins-admin.functions.ts` / `coins.server.ts`, with shared checks in the tested `src/lib/coin-rules.ts`; `docs/coins/rollback.sql` switches the system off.
 - New public tables get ALL privileges for `anon`, `authenticated` and `service_role` by default in this database; a migration that must restrict a table revokes first, then grants.
+- Google Play billing handlers (refund notifications, consume retry) are server routes under `src/routes/api/public/` using the built-in server database client, never a Worker `scheduled` export, a Wrangler cron or a database key passed in from outside, because the elevated key exists only inside the Lovable-hosted server and cannot be read or copied elsewhere.
 

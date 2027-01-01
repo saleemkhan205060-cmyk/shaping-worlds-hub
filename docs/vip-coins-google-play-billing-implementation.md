@@ -19,7 +19,7 @@ Status: **implementation staged on feature branches; not production-ready or end
 - Atomic, idempotent purchase ledger and purchased-wallet-bucket credit; duplicate/cross-account token reuse is rejected.
 - Server-side consume and authenticated retry/recovery without issuing a second coin credit.
 - AES-256-GCM encrypted purchase-token storage for scheduled retry and later refund verification; raw tokens are not stored in the database or logged.
-- Cloudflare scheduled consume retry worker (five-minute cron) with failed-row rotation to avoid a permanently failing batch starving later rows.
+- Consume retry on the app's own server (`/api/public/vip-coins/consume-retry`, called on a database schedule that runs only while purchases are waiting; the schedule is set up at activation) with per-purchase claiming and failed-row rotation to avoid a permanently failing batch starving later rows.
 - Google Pub/Sub RTDN endpoint with OIDC identity/signature verification and idempotent event intake.
 - Admin-only refund review flow; a webhook never debits wallets. Refund reversal requires an admin and independent Google Play Voided Purchases API confirmation.
 - Append-only refund reversal audit ledger, purchased-balance-only debit, explicit spent-coin deficit, and Creator Rewards review flag.
@@ -31,7 +31,7 @@ These are code/CI checks, not proof of a live Google Play transaction.
 ## Still required before production readiness
 
 1. Validate the complete migration chain (0023–0027) against a disposable Supabase project that matches the live schema. Do not substitute the production project.
-2. Configure and verify the dedicated Google Play service account, Cloudflare Worker secrets, Pub/Sub topic/subscription, OIDC audience, and push identity.
+2. Configure and verify the dedicated Google Play service account, server secrets in the Lovable project, Pub/Sub topic/subscription, OIDC audience, and push identity.
 3. Send an authenticated Pub/Sub test message and verify one durable RTDN event is stored.
 4. Enroll a license tester in the internal track and validate a real test purchase against Google's actual Productsv2 response.
 5. Verify exactly-once credit, correct purchased/free wallet buckets, server-side consumption, retry after API failure, restart recovery, duplicate submission, and wrong-account rejection.
@@ -40,7 +40,7 @@ These are code/CI checks, not proof of a live Google Play transaction.
 
 ## External setup and operational instructions
 
-See [the owner activation runbook](vip-coins/google-play-billing-activation-runbook.md) for the exact Play Console, Cloudflare secrets, Pub/Sub, disposable-database, and internal-test checklist.
+See [the owner activation runbook](vip-coins/google-play-billing-activation-runbook.md) for the exact Play Console, server secrets, Pub/Sub, disposable-database, and internal-test checklist.
 
 The production package name is `app.lovable.vip_life.twa`. The runbook contains the required server secret names and RTDN endpoint. Never paste service-account JSON, service-role keys, encryption keys, purchase tokens, or other secrets into GitHub, source files, issues, or chat.
 

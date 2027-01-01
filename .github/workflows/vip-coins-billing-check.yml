@@ -24,6 +24,9 @@ on:
       - "src/lib/google-play-rtdn.ts"
       - "src/server.ts"
       - "src/lib/vip-coins-consume-worker.ts"
+      - "src/routes/api/public/google-play/rtdn.ts"
+      - "src/routes/api/public/vip-coins/consume-retry.ts"
+      - "wrangler.jsonc"
       - "tests/vip-coins-billing-contract.test.mjs"
       - ".github/workflows/vip-coins-billing-check.yml"
   workflow_dispatch:

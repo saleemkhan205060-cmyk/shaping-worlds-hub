@@ -1,13 +1,28 @@
 import { createHash, createPublicKey, createVerify } from "node:crypto";
-import { createClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
+// Runs on the app's own server. Database access is the project's built-in
+// server client; no database address or key is passed in or configured here.
 type Env = {
-  SUPABASE_URL: string;
-  SUPABASE_SERVICE_ROLE_KEY: string;
   GOOGLE_PLAY_PACKAGE_NAME: string;
   GOOGLE_PUBSUB_OIDC_AUDIENCE: string;
   GOOGLE_PUBSUB_SERVICE_ACCOUNT_EMAIL: string;
 };
+
+export type GooglePlayRtdnDeps = { env?: Env; db?: SupabaseClient };
+
+/** Settings are read per request; a missing one means the endpoint refuses everything. */
+function readEnv(): Env | null {
+  const packageName = process.env.GOOGLE_PLAY_PACKAGE_NAME;
+  const audience = process.env.GOOGLE_PUBSUB_OIDC_AUDIENCE;
+  const email = process.env.GOOGLE_PUBSUB_SERVICE_ACCOUNT_EMAIL;
+  if (!packageName || !audience || !email) return null;
+  return {
+    GOOGLE_PLAY_PACKAGE_NAME: packageName,
+    GOOGLE_PUBSUB_OIDC_AUDIENCE: audience,
+    GOOGLE_PUBSUB_SERVICE_ACCOUNT_EMAIL: email,
+  };
+}
 
 type PubSubEnvelope = {
   message?: { messageId?: string; publishTime?: string; data?: string };
@@ -65,8 +80,15 @@ async function verifyPubSubOidc(token: string, env: Env): Promise<void> {
   }
 }
 
-export async function handleGooglePlayRtdn(request: Request, env: Env): Promise<Response> {
+async function loadServerDb(): Promise<SupabaseClient> {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  return supabaseAdmin as unknown as SupabaseClient;
+}
+
+export async function handleGooglePlayRtdn(request: Request, deps: GooglePlayRtdnDeps = {}): Promise<Response> {
   if (request.method !== "POST") return new Response("Method not allowed", { status: 405 });
+  const env = deps.env ?? readEnv();
+  if (!env) return new Response("Not configured", { status: 503 });
   const auth = request.headers.get("authorization") ?? "";
   const match = auth.match(/^Bearer\s+(.+)$/i);
   if (!match) return new Response("Unauthorized", { status: 401 });
@@ -88,9 +110,7 @@ export async function handleGooglePlayRtdn(request: Request, env: Env): Promise<
     const productId = oneTime?.sku ?? voided?.productId ?? null;
     if (!token || !productId) return new Response("Notification missing purchase reference", { status: 400 });
     const tokenHash = createHash("sha256").update(token).digest("hex");
-    const db = createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, {
-      auth: { persistSession: false, autoRefreshToken: false },
-    });
+    const db = deps.db ?? await loadServerDb();
     const requiresReview = Boolean(voided) || oneTime?.notificationType === 2;
     // A canceled one-time product notification is normalized into the same
     // manual void-review queue; Google Play Voided Purchases remains the source of truth.
