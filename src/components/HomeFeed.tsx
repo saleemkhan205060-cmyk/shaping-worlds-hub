@@ -51,6 +51,7 @@ import { UPLOAD_CATEGORY_KEYS } from "@/lib/upload-localization";
 import { fallbackToOriginalImage, getOptimizedImageUrl } from "@/lib/image-url";
 import { fetchBoostedIds } from "@/lib/coins-member";
 import { RoseGiftAction } from "@/components/coins/RoseGiftAction";
+import { fetchPhotoRoseCounts } from "@/lib/coins-member";
 import { sortBoostedFirst } from "@/lib/coin-rules";
 
 let likeAudio: HTMLAudioElement | null = null;
@@ -163,6 +164,7 @@ export function HomeFeed() {
   const [likedByMe, setLikedByMe] = useState<Record<string, boolean>>({});
   const [commentCounts, setCommentCounts] = useState<Record<string, number>>({});
   const [shareCounts, setShareCounts] = useState<Record<string, number>>({});
+  const [roseCounts, setRoseCounts] = useState<Record<string, number>>({});
   const [commentsOpenFor, setCommentsOpenFor] = useState<string | null>(null);
   const [shareOpen, setShareOpen] = useState(false);
   const [sharePost, setSharePost] = useState<Post | null>(null);
@@ -568,6 +570,21 @@ export function HomeFeed() {
       setShareCounts(sc);
     })();
   }, [posts, user?.id]);
+
+  useEffect(() => {
+    const photoPostIds = posts
+      .filter((post) => post.media_type === "image" && !!post.media_url)
+      .map((post) => post.id);
+    if (!photoPostIds.length) {
+      setRoseCounts({});
+      return;
+    }
+    let alive = true;
+    fetchPhotoRoseCounts(photoPostIds)
+      .then((counts) => { if (alive) setRoseCounts(counts); })
+      .catch(() => { if (alive) setRoseCounts({}); });
+    return () => { alive = false; };
+  }, [posts]);
 
   // Realtime posts
   useEffect(() => {
@@ -1369,7 +1386,7 @@ export function HomeFeed() {
                     <span className="text-[11px] font-semibold tabular-nums">{shareCounts[p.id] ?? 0}</span>
                   </button>
                   {p.media_type === "image" && p.media_url && user?.id !== p.user_id && (
-                    <RoseGiftAction recipientId={p.user_id} variant="photo" />
+                    <RoseGiftAction recipientId={p.user_id} variant="photo" postId={p.id} count={roseCounts[p.id] ?? 0} onCountChange={(next) => setRoseCounts((current) => ({ ...current, [p.id]: next }))} />
                   )}
                   {hasMedia && (
                     <button
