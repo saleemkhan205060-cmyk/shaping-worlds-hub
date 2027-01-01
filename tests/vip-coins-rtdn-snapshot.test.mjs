@@ -6,7 +6,7 @@ const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
 test("Drizzle journal and snapshot chain cover migrations 0023-0029", async () => {
   const journal = JSON.parse(await read("../drizzle/migrations/meta/_journal.json"));
-  const entries = journal.entries.filter((entry) => entry.idx >= 23);
+  const entries = journal.entries.filter((entry) => entry.idx >= 23 && entry.idx <= 29);
   assert.deepEqual(entries.map((entry) => entry.tag), [
     "0023_vip_coins_google_play_purchases",
     "0024_vip_coins_consume_retry",
@@ -50,7 +50,7 @@ test("RTDN endpoint verifies Pub/Sub identity and stores no raw token", async ()
   assert.ok(source.includes("GOOGLE_PUBSUB_OIDC_AUDIENCE"));
   assert.ok(source.includes("GOOGLE_PUBSUB_SERVICE_ACCOUNT_EMAIL"));
   assert.ok(source.includes('createHash("sha256").update(token).digest("hex")'));
-  assert.ok(source.includes("refund_review_state: \"manual_review\""));
+  assert.ok(source.includes('refund_review_state: "manual_review"'));
   assert.ok(!source.includes("purchase_token: token"));
 });
 
