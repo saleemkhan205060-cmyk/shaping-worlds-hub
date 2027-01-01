@@ -323,7 +323,7 @@
 .rose-gift-photo-icon { width:1.75rem; height:1.75rem; object-fit:contain; }
 .rose-gift-photo-cost { font-size:.6875rem; font-weight:600; }
 .rose-gift-overlay { position:fixed; inset:0; z-index:100; display:flex; align-items:center; justify-content:center; padding:.75rem; background:var(--rose-gift-overlay); }
-.rose-gift-dialog { container-type:inline-size; position:relative; width:100%; max-width:56rem; max-height:92dvh; overflow-y:auto; overscroll-behavior:contain; padding:1rem .75rem 1.25rem; border:1px solid var(--rose-gift-panel-border); border-radius:2rem; background:linear-gradient(180deg,var(--rose-gift-panel),var(--rose-gift-panel-soft) 55%,var(--rose-gift-panel)); box-shadow:0 24px 90px oklch(0 0 0 / 38%); }
+.rose-gift-dialog { container-type:inline-size; position:relative; width:100%; max-width:52rem; max-height:86dvh; overflow-y:auto; overscroll-behavior:contain; transform:translateY(-2vh); padding:.9rem .7rem 1.1rem; border:1px solid var(--rose-gift-panel-border); border-radius:2rem; background:linear-gradient(180deg,var(--rose-gift-panel),var(--rose-gift-panel-soft) 55%,var(--rose-gift-panel)); box-shadow:0 24px 90px oklch(0 0 0 / 38%); }
 .rose-gift-handle { width:4.5rem; height:.4rem; margin:0 auto .75rem; border-radius:9999px; background:var(--rose-gift-handle); }
 .rose-gift-heading { position:relative; text-align:center; }
 .rose-gift-title-row { display:flex; align-items:center; justify-content:center; gap:.4rem; }
@@ -357,7 +357,7 @@
 .rose-gift-trigger:focus-visible,.rose-gift-photo-button:focus-visible,.rose-gift-card:focus-visible,.rose-gift-cancel:focus-visible { outline:3px solid var(--rose-gift-green); outline-offset:3px; }
 @media (min-width:640px) {
   .rose-gift-overlay { padding:1.5rem; }
-  .rose-gift-dialog { padding:1.75rem 2rem 2rem; border-radius:2.5rem; }
+  .rose-gift-dialog { padding:1.5rem 1.75rem 1.75rem; border-radius:2.5rem; }
   .rose-gift-handle { height:.5rem; width:6rem; margin-bottom:1rem; }
   .rose-gift-trigger-name { font-size:1rem; }
   .rose-gift-trigger-cost { font-size:.75rem; }
