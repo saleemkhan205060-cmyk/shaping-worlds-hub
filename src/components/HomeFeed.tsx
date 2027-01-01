@@ -367,16 +367,14 @@ export function HomeFeed() {
         return;
         }
 
-      const currentIndex = Math.round(currentScrolled / cardStep);
-      const maxStartIndex = cards.length - SUGGESTED_PAGE_SIZE;
-      const nextIndex = Math.min(currentIndex + 2, maxStartIndex);
-      const targetCard = cards[nextIndex];
-      if (!targetCard) return;
-
-      const targetOffset = Math.min(
-        Math.abs(targetCard.getBoundingClientRect().left - firstLeft),
-        maxScroll
-      );
+      // Advance relative to the current scroll position. Calculating the
+      // target from the first card's viewport position resets the offset
+      // on every tick, which can make the carousel appear stuck.
+      const targetOffset = Math.min(currentScrolled + cardStep * 2, maxScroll);
+      if (targetOffset <= currentScrolled + 1) {
+        container.scrollTo({ left: 0, behavior: "auto" });
+        return;
+      }
       container.scrollTo({ left: isRtl ? -targetOffset : targetOffset, behavior });
     };
 
