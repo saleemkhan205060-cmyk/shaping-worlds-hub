@@ -9,6 +9,15 @@ export const Route = createFileRoute("/coins/purchased")({
   component: PurchasedCoinDetails,
 });
 
+const playCoinPackages = [
+  { productId: "vip_coins_100", coins: 100, price: "SAR 3.99" },
+  { productId: "vip_coins_250", coins: 250, price: "SAR 8.99" },
+  { productId: "vip_coins_500", coins: 500, price: "SAR 16.99" },
+  { productId: "vip_coins_1000", coins: 1_000, price: "SAR 29.99" },
+  { productId: "vip_coins_2500", coins: 2_500, price: "SAR 69.99" },
+  { productId: "vip_coins_5000", coins: 5_000, price: "SAR 129.99" },
+];
+
 function PurchasedCoinDetails() {
   const { user, loading } = useAuth();
   const overview = useQuery({
@@ -42,8 +51,40 @@ function PurchasedCoinDetails() {
               <p className="text-sm text-wallet-foreground/70">This balance shows Coins credited to your account through purchases. Google Play purchases are not available yet, so no new Coins can currently be purchased.</p>
             </>
           )}
-          <Link to="/coins" className="inline-flex min-h-11 items-center justify-center rounded-full bg-wallet-positive px-5 py-2 font-bold text-wallet-background">Back to Wallet</Link>
+
+        <div className="rounded-2xl border border-wallet-positive/20 p-4 space-y-4" aria-label="Buy VIP Coins" data-testid="buy-coins-section">
+          <div className="flex items-center gap-3">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-wallet-positive/15 text-wallet-positive">
+              <ShoppingCart aria-hidden className="h-6 w-6" />
+            </span>
+            <div className="min-w-0">
+              <h2 className="text-lg font-bold">Buy VIP Coins</h2>
+              <p className="text-xs text-wallet-foreground/70">Choose a coin package</p>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {playCoinPackages.map((item) => (
+              <article key={item.productId} className="rounded-2xl border border-wallet-positive/20 bg-wallet-background/40 p-3 text-center">
+                <div className="mx-auto mb-2 grid h-10 w-10 place-items-center rounded-full bg-wallet-positive/10 text-wallet-positive">
+                  <Coins aria-hidden className="h-6 w-6" />
+                </div>
+                <p className="text-lg font-extrabold tabular-nums">{formatCoins(item.coins)}</p>
+                <p className="text-xs text-wallet-foreground/70">VIP Coins</p>
+                <p className="mt-2 font-bold">{item.price}</p>
+                <button type="button" className="mt-3 inline-flex min-h-11 w-full cursor-not-allowed items-center justify-center rounded-full bg-wallet-positive px-4 py-2 text-sm font-bold text-wallet-background opacity-50" disabled aria-disabled="true">
+                  Coming soon
+                </button>
+              </article>
+            ))}
+          </div>
+          <p className="text-xs text-wallet-foreground/60">
+            Google Play purchases are temporarily unavailable. No payment will be taken until billing is fully tested and enabled.
+          </p>
+        </div>
         </section>
+
+
+        <Link to="/coins" className="inline-flex min-h-11 items-center justify-center rounded-full bg-wallet-positive px-5 py-2 font-bold text-wallet-background">Back to Wallet</Link>
       </div>
     </div>
   );
