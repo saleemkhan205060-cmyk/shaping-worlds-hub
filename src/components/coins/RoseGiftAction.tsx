@@ -8,7 +8,7 @@ import roseTwo from "@/assets/rose-two.png.asset.json";
 import roseThree from "@/assets/rose-three.png.asset.json";
 import roseGiftCoin from "@/assets/rose-gift-coin.png.asset.json";
 
-type Props = { recipientId: string; variant: "chat" | "photo"; postId?: string; count?: number; onCountChange?: (next: number) => void };
+type Props = { recipientId: string; variant: "chat" | "photo"; postId?: string; count?: number; sent?: boolean; onCountChange?: (next: number) => void };
 type GiftDefinition = { name: string; cost: number };
 
 // All visible photo cards share one catalogue request instead of issuing an RPC per post.
@@ -39,7 +39,7 @@ function CardHearts() {
   );
 }
 
-export function RoseGiftAction({ recipientId, variant, postId, count = 0, onCountChange }: Props) {
+export function RoseGiftAction({ recipientId, variant, postId, count = 0, sent = false, onCountChange }: Props) {
   const { user } = useAuth();
   const [items, setItems] = useState<CoinItem[]>([]);
   const [busy, setBusy] = useState(false);
@@ -114,8 +114,8 @@ export function RoseGiftAction({ recipientId, variant, postId, count = 0, onCoun
         type="button"
         disabled={busy || !items.some((item) => item.name.toLowerCase() === "photo rose" && item.cost === 3)}
         onClick={() => void send(photoGiftDefinition)}
-        className={`rose-gift-photo-button${sentOnThisPost ? " rose-gift-photo-button-sent" : ""}`}
-        aria-label={sentOnThisPost ? "You sent a Rose" : "Send Rose for 3 Coins"}
+        className={`rose-gift-photo-button${sentOnThisPost || sent ? " rose-gift-photo-button-sent" : ""}`}
+        aria-label={sentOnThisPost || sent ? "You sent a Rose" : "Send Rose for 3 Coins"}
         title="Rose · 3 Coins"
       >
         <img src={roseOne.url} alt="" width={640} height={640} className="rose-gift-photo-icon" />
