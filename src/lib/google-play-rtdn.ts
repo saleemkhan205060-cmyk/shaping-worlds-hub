@@ -88,9 +88,10 @@ export async function handleGooglePlayRtdn(request: Request, env: Env): Promise<
     const db = supabaseAdmin as unknown as SupabaseClient;
     const tokenHash = createHash("sha256").update(token).digest("hex");
     const requiresReview = Boolean(voided) || oneTime?.notificationType === 2;
+    const kind = requiresReview ? "voided_purchase" : "one_time_product";
     const { error: insertError } = await db.from("coin_play_rtdn_events").insert({
       pubsub_message_id: envelope.message!.messageId!,
-      notification_kind: requiresReview ? "voided_purchase" : "one_time_product",
+      notification_kind: kind,
       notification_type: voided?.refundType ?? null,
       purchase_token_hash: tokenHash,
       product_id: productId,
