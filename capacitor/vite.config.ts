@@ -59,9 +59,9 @@ export default defineConfig({
       { find: /.*\/lib\/moderation-core\.server$/, replacement: resolve(__dirname, "empty-shim.ts") },
       // These modules are used only by server handlers/workers. Their Node crypto
       // dependencies must never enter the browser bundle.
-      { find: /(?:^|\/)play-token-key\.server(?:\.ts)?$/, replacement: resolve(__dirname, "empty-shim.ts") },
-      { find: /(?:^|\/)vip-coins-consume-worker(?:\.ts)?$/, replacement: resolve(__dirname, "empty-shim.ts") },
-      { find: /(?:^|\/)google-play-rtdn(?:\.ts)?$/, replacement: resolve(__dirname, "empty-shim.ts") },
+      { find: /^\.\/play-token-key\.server$/, replacement: resolve(__dirname, "empty-shim.ts") },
+      { find: /^@\/lib\/vip-coins-consume-worker$/, replacement: resolve(__dirname, "empty-shim.ts") },
+      { find: /^@\/lib\/google-play-rtdn$/, replacement: resolve(__dirname, "empty-shim.ts") },
       { find: "@", replacement: resolve(projectRoot, "src") },
     ],
   },
