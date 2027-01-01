@@ -54,6 +54,8 @@ export default defineConfig({
       { find: /.*\/routes\/lovable\/email\/auth\/preview$/, replacement: resolve(__dirname, "route-shim-email-preview.ts") },
       { find: /.*\/routes\/lovable\/email\/auth\/webhook$/, replacement: resolve(__dirname, "route-shim-email-webhook.ts") },
       { find: /.*\/routes\/lovable\/email\/queue\/process$/, replacement: resolve(__dirname, "route-shim-email-queue.ts") },
+      { find: /.*\/routes\/api\/public\/google-play\/rtdn$/, replacement: resolve(__dirname, "route-shim-google-play-rtdn.ts") },
+      { find: /.*\/routes\/api\/public\/vip-coins\/consume-retry$/, replacement: resolve(__dirname, "route-shim-vip-coins-consume-retry.ts") },
       { find: /.*\/integrations\/supabase\/auth-middleware$/, replacement: resolve(__dirname, "empty-shim.ts") },
       { find: /.*\/integrations\/supabase\/client\.server$/, replacement: resolve(__dirname, "empty-shim.ts") },
       { find: /.*\/lib\/moderation-core\.server$/, replacement: resolve(__dirname, "empty-shim.ts") },
