@@ -52,7 +52,7 @@ function PurchasedCoinDetails() {
             </>
           )}
 
-        <div className="rounded-2xl border border-wallet-positive/20 p-4 space-y-4" aria-label="Buy VIP Coins" data-testid="buy-coins-section">
+        <div className="rounded-2xl border border-wallet-positive/20 p-3 space-y-3" aria-label="Buy VIP Coins" data-testid="buy-coins-section">
           <div className="flex items-center gap-2">
             <ShoppingCart aria-hidden className="h-5 w-5 text-wallet-positive" />
             <div>
@@ -60,16 +60,16 @@ function PurchasedCoinDetails() {
               <p className="text-xs text-wallet-foreground/70">Choose a coin package</p>
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {playCoinPackages.map((item) => (
-              <article key={item.productId} className="rounded-2xl border border-wallet-positive/20 bg-wallet-background/40 p-3 text-center">
-                <div className="mx-auto mb-2 grid h-10 w-10 place-items-center rounded-full bg-wallet-positive/10 text-wallet-positive">
-                  <Coins aria-hidden className="h-6 w-6" />
+              <article key={item.productId} className="rounded-xl border border-wallet-positive/20 bg-wallet-background/40 p-2 text-center">
+                <div className="mx-auto mb-1 grid h-8 w-8 place-items-center rounded-full bg-wallet-positive/10 text-wallet-positive">
+                  <Coins aria-hidden className="h-4 w-4" />
                 </div>
-                <p className="text-lg font-extrabold tabular-nums">{formatCoins(item.coins)}</p>
-                <p className="text-xs text-wallet-foreground/70">VIP Coins</p>
-                <p className="mt-2 font-bold">{item.price}</p>
-                <button type="button" className="mt-3 inline-flex min-h-11 w-full cursor-not-allowed items-center justify-center rounded-full bg-wallet-positive px-4 py-2 text-sm font-bold text-wallet-background opacity-50" disabled aria-disabled="true">
+                <p className="text-base font-extrabold leading-tight tabular-nums">{formatCoins(item.coins)}</p>
+                <p className="text-[11px] leading-tight text-wallet-foreground/70">VIP Coins</p>
+                <p className="mt-1 text-sm font-bold">{item.price}</p>
+                <button type="button" className="mt-2 inline-flex min-h-8 w-full cursor-not-allowed items-center justify-center rounded-full bg-wallet-positive px-2 py-1 text-xs font-bold text-wallet-background opacity-50" disabled aria-disabled="true">
                   Coming soon
                 </button>
               </article>
