@@ -117,7 +117,7 @@ type MarriageProfile = {
   about: string | null;
 };
 
-const SUGGESTED_PAGE_SIZE = 6;
+const SUGGESTED_PAGE_SIZE = 5;
 const SUGGESTED_ROTATE_INTERVAL_MS = 3_000;
 
 export function HomeFeed() {
@@ -914,7 +914,7 @@ export function HomeFeed() {
           --suggested-follow-border: #FFFFFF;
         }
       `}</style>
-      {/* Suggested profiles: auto-rotating avatars and an all-users arrow */}
+      {/* Suggested profiles: five visible avatars, auto-rotating, plus the all-users arrow */}
       <div className="bg-[#005A35] rounded-2xl border border-[#19D66B] p-3 mt-2 mx-[-8px] shadow-sm">
         {suggestedProfiles.length > 0 ? (
           <div
