@@ -62,7 +62,7 @@ function PurchasedCoinDetails() {
           </div>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {playCoinPackages.map((item) => (
-              <article key={item.productId} className="rounded-xl border border-wallet-positive/20 bg-wallet-background/40 p-2 text-center">
+              <article key={item.productId} className="rounded-xl border border-white/40 bg-wallet-background/40 p-2 text-center">
                 <div className="mx-auto mb-1 grid h-8 w-8 place-items-center rounded-full bg-wallet-positive/10 text-wallet-positive">
                   <Coins aria-hidden className="h-4 w-4" />
                 </div>
