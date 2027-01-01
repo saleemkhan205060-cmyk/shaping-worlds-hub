@@ -37,7 +37,7 @@ async function verifyPubSubOidc(token: string, env: Env): Promise<void> {
       claims.email !== env.GOOGLE_PUBSUB_SERVICE_ACCOUNT_EMAIL ||
       claims.email_verified !== true ||
       typeof claims.exp !== "number" || claims.exp <= now ||
-      typeof claims.iat !== "number" || claims.iat > now + 60 || claims.iat < now - 3600) {
+      typeof claims.iat !== "number" || claims.iat > now + 60 || claims.iat < Math.floor(Date.now() / 1000) - 3600) {
     throw new Error("OIDC claims did not match configured Pub/Sub identity");
   }
   const jwksResponse = await fetch("https://www.googleapis.com/oauth2/v3/certs");
