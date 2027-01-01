@@ -5,7 +5,7 @@ import { ArrowLeft, Coins, Crown, Loader2, Rocket, Gift, Star, History as Histor
 import { toast } from "sonner";
 import walletCoinsArt from "@/assets/vip-wallet-coins.png.asset.json";
 import { useAuth } from "@/hooks/use-auth";
-import { recoverVipCoinPlayPurchases } from "@/lib/vip-coins-billing";
+import { queryVipCoinPlayProducts, recoverVipCoinPlayPurchases, startVipCoinPurchase } from "@/lib/vip-coins-billing";
 import { ProfileDesignShop } from "@/components/coins/ProfileCoinPerks";
 import {
   canAfford,
@@ -134,6 +134,7 @@ function CoinsWalletPage() {
           <h2 className="text-lg font-bold">VIP Coins</h2>
           <p className="text-sm text-wallet-foreground/70">Coins earning and spending are not active yet. Your wallet will update when the system is enabled.</p>
         </section>
+        <BuyCoinsSection />
         <ProfileDesignShop />
         <History userId={user.id} />
       </Shell>
@@ -152,6 +153,7 @@ function CoinsWalletPage() {
 
       <WalletBalances total={data.balance} free={data.free_balance} purchased={data.purchased_balance} />
       <CreatorRewardsCard userId={user.id} />
+      <BuyCoinsSection />
       <div className="wallet-actions">
         <Link to={"/coins/earn" as any} className="wallet-tile wallet-earn" aria-label="Open Earn Coins details"><img src="/coin-designs/gift-gold-art.svg" alt="" width="80" height="80" /><span><strong>Earn Coins</strong><small>Daily Rewards · Referrals</small></span><ChevronRight aria-hidden /></Link>
         <Link to={"/coins/spend" as any} className="wallet-tile wallet-spend" aria-label="Open Spend Coins details"><Star aria-hidden className="wallet-star" /><span><strong>Spend Coins</strong><small>Send Gifts & More</small></span><ChevronRight aria-hidden /></Link>
@@ -179,25 +181,65 @@ const playCoinPackages = [
 ];
 
 function BuyCoinsSection() {
+  const queryClient = useQueryClient();
+  const products = useQuery({
+    queryKey: ["vip-play-coin-products"],
+    queryFn: () => queryVipCoinPlayProducts(playCoinPackages.map((item) => item.productId)),
+    staleTime: 60_000,
+    retry: 1,
+  });
+  const purchase = useMutation({
+    mutationFn: (productId: string) => startVipCoinPurchase(productId),
+    onSuccess: async () => {
+      toast.success("Purchase verified. Updating your VIP Coins balance.");
+      await queryClient.invalidateQueries({ queryKey: ["coins"] });
+    },
+    onError: (error) => toast.error(errorText(error)),
+  });
+  const productById = new Map((products.data ?? []).map((item) => [item.productId, item]));
+  // Keep this UI gate OFF until the full Google Play test-purchase checklist passes.
+  const purchasesUiEnabled = false;
+
   return (
     <section className={`${card} space-y-4`} aria-label="Buy VIP Coins" data-testid="buy-coins-section">
+      <div>
+        <h2 className="text-lg font-bold">Buy VIP Coins</h2>
+        <p className="mt-1 text-sm text-wallet-foreground/70">Choose a coin package. Prices are loaded directly from Google Play.</p>
+      </div>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        {playCoinPackages.map((item) => (
-          <article key={item.productId} className="rounded-2xl border border-wallet-positive/20 bg-wallet-background/40 p-3 text-center">
-            <div className="mx-auto mb-2 grid h-10 w-10 place-items-center rounded-full bg-wallet-positive/10 text-wallet-positive">
-              <Coins aria-hidden className="h-6 w-6" />
-            </div>
-            <p className="text-lg font-extrabold tabular-nums">{formatCoins(item.coins)}</p>
-            <p className="text-xs text-wallet-foreground/70">VIP Coins</p>
-            <p className="mt-2 font-bold">{item.price}</p>
-            <button type="button" className={`${action} mt-3 w-full cursor-not-allowed`} disabled aria-disabled="true">
-              Coming soon
-            </button>
-          </article>
-        ))}
+        {playCoinPackages.map((item) => {
+          const playProduct = productById.get(item.productId);
+          const loadingPrice = products.isLoading;
+          const missingProduct = !loadingPrice && !playProduct;
+          return (
+            <article key={item.productId} className="rounded-2xl border border-wallet-positive/20 bg-wallet-background/40 p-3 text-center">
+              <div className="mx-auto mb-2 grid h-10 w-10 place-items-center rounded-full bg-wallet-positive/10 text-wallet-positive">
+                <Coins aria-hidden className="h-6 w-6" />
+              </div>
+              <p className="text-lg font-extrabold tabular-nums">{formatCoins(item.coins)}</p>
+              <p className="text-xs text-wallet-foreground/70">VIP Coins</p>
+              <p className="mt-2 min-h-6 font-bold">
+                {loadingPrice ? "Checking price…" : playProduct?.formattedPrice ?? (missingProduct ? "Unavailable" : "—")}
+              </p>
+              <button
+                type="button"
+                className={`${action} mt-3 w-full`}
+                disabled={!purchasesUiEnabled || !playProduct || purchase.isPending}
+                onClick={() => purchase.mutate(item.productId)}
+              >
+                {purchase.isPending && purchase.variables === item.productId
+                  ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                  : null}
+                Buy
+              </button>
+            </article>
+          );
+        })}
       </div>
       <p className="text-xs text-wallet-foreground/60">
-        Google Play purchases are temporarily unavailable. No payment will be taken until billing is fully tested and enabled.
+        {products.error
+          ? "Google Play prices could not be loaded. Please try again in the Android app."
+          : "Purchases are not enabled yet. No payment can be taken until billing tests and activation are approved."}
       </p>
     </section>
   );
