@@ -211,6 +211,13 @@
       "when": 1798739160000,
       "tag": "0029_profile_design_account_deletion",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1798811916989,
+      "tag": "0030_refund_reversal_account_deletion",
+      "breakpoints": true
     }
   ]
 }

@@ -477,9 +477,9 @@ export type Database = {
           creator_rewards_review_required: boolean
           id: string
           pubsub_message_id: string
-          purchase_id: string
+          purchase_id: string | null
           transaction_id: string | null
-          user_id: string
+          user_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -491,9 +491,9 @@ export type Database = {
           creator_rewards_review_required?: boolean
           id?: string
           pubsub_message_id: string
-          purchase_id: string
+          purchase_id?: string | null
           transaction_id?: string | null
-          user_id: string
+          user_id?: string | null
         }
         Update: {
           coins_deficit?: number
@@ -504,9 +504,9 @@ export type Database = {
           creator_rewards_review_required?: boolean
           id?: string
           pubsub_message_id?: string
-          purchase_id?: string
+          purchase_id?: string | null
           transaction_id?: string | null
-          user_id?: string
+          user_id?: string | null
         }
         Relationships: [
           {

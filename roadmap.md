@@ -104,11 +104,13 @@
 - [ ] Waits on the owner: how the files enter this project (merge PR #34, or migration files only). Nothing applied to production; purchase gate untouched.
 - [ ] Owner decisions (31 Dec): bring in the six PR #34 migration files only (no app or Android code); fix the 0027 account-deletion defect with a follow-up step that keeps the refund record without the member's identity. Apply in order, verify each, purchase gate stays OFF.
 - [x] Applied `0022`–`0027` to production one at a time from the unchanged PR #34 originals (31 Dec, 20:33–20:38 UTC); each verified; purchase gate OFF and lock present.
-- [ ] `0028` account-deletion fix (`docs/coins/0028_refund_reversal_account_deletion.sql`, tested in a throwaway database) is NOT applied: the owner asked to stop and report. Waits on the owner's go-ahead and the approval card.
+- [x] `0028` account-deletion fix applied to the live database on 1 Jan 2027 as `0030_refund_reversal_account_deletion` (byte-identical SQL; the original `0028` entry was dated before `0027`, so the runner skipped it; its row is now recorded too). Live structure matches the tested copy; data, settings and the purchase lock unchanged.
 
 ## Google Play Billing handlers on the app's own server
 - [x] Refund notifications and consume retry moved to server routes using the built-in server access; Worker schedule removed; runbook updated. Purchases stay OFF.
 - [ ] Consume retry schedule (runs only while purchases wait): waits on owner approval, since it adds a scheduling credential and a job to the live database.
 - [x] Billing secrets: all five saved (1 Jan). Google accepts the Play key and it can read voided purchases; no code change was needed.
 - [ ] Owner: create the coin products in Play Console (none exist yet); matching packages in the app (`coin_packages` is empty) wait on the product IDs, coin amounts and prices.
-- [ ] Migration 0028 (account deletion after a reversed refund): waits on owner approval.
+- [x] Migration 0028 (account deletion after a reversed refund): applied 1 Jan 2027.
+- [ ] `0029_profile_design_account_deletion`: owner decided NOT to apply (tests showed a design owner can already delete their account). Its journal entry is dated before `0027`, has no history row and never runs. Waits on the owner: record it as handled, or remove it. Do not apply it.
+- [ ] PR #34's automated check still expects strict refund links and will fail until updated.
