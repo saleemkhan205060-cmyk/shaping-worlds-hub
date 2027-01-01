@@ -1,14 +1,14 @@
 import { useEffect, useState } from "react";
 import { Heart } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
-import { fetchCoinOverview, sendCoinGift, type CoinItem } from "@/lib/coins-member";
+import { fetchCoinOverview, sendCoinGift, sendPhotoRose, type CoinItem } from "@/lib/coins-member";
 import { toast } from "sonner";
 import roseOne from "@/assets/rose-one.png.asset.json";
 import roseTwo from "@/assets/rose-two.png.asset.json";
 import roseThree from "@/assets/rose-three.png.asset.json";
 import roseGiftCoin from "@/assets/rose-gift-coin.png.asset.json";
 
-type Props = { recipientId: string; variant: "chat" | "photo" };
+type Props = { recipientId: string; variant: "chat" | "photo"; postId?: string; count?: number; onCountChange?: (next: number) => void };
 type GiftDefinition = { name: string; cost: number };
 
 // All visible photo cards share one catalogue request instead of issuing an RPC per post.
@@ -39,7 +39,7 @@ function CardHearts() {
   );
 }
 
-export function RoseGiftAction({ recipientId, variant }: Props) {
+export function RoseGiftAction({ recipientId, variant, postId, count = 0, onCountChange }: Props) {
   const { user } = useAuth();
   const [items, setItems] = useState<CoinItem[]>([]);
   const [busy, setBusy] = useState(false);
@@ -103,7 +103,7 @@ export function RoseGiftAction({ recipientId, variant }: Props) {
         title="Rose · 3 Coins"
       >
         <img src={roseOne.url} alt="" width={640} height={640} className="rose-gift-photo-icon" />
-        <span className="rose-gift-photo-cost">3 Coins</span>
+        <span className="text-[11px] font-semibold tabular-nums">{count}</span>
       </button>
     );
   }
