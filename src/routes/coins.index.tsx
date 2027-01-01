@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, Coins, Crown, Loader2, Rocket, Gift, Star, History as HistoryIcon, ChevronRight, Info, UserPlus, Award } from "lucide-react";
+import { ArrowLeft, Coins, Crown, Loader2, Rocket, Gift, Star, History as HistoryIcon, ChevronRight, Info, UserPlus, Award, ShoppingCart } from "lucide-react";
 import { toast } from "sonner";
 import walletCoinsArt from "@/assets/vip-wallet-coins.png.asset.json";
 import { useAuth } from "@/hooks/use-auth";
@@ -152,6 +152,7 @@ function CoinsWalletPage() {
 
       <WalletBalances total={data.balance} free={data.free_balance} purchased={data.purchased_balance} />
       <CreatorRewardsCard userId={user.id} />
+      <BuyCoinsSection />
       <div className="wallet-actions">
         <Link to={"/coins/earn" as any} className="wallet-tile wallet-earn" aria-label="Open Earn Coins details"><img src="/coin-designs/gift-gold-art.svg" alt="" width="80" height="80" /><span><strong>Earn Coins</strong><small>Daily Rewards · Referrals</small></span><ChevronRight aria-hidden /></Link>
         <Link to={"/coins/spend" as any} className="wallet-tile wallet-spend" aria-label="Open Spend Coins details"><Star aria-hidden className="wallet-star" /><span><strong>Spend Coins</strong><small>Send Gifts & More</small></span><ChevronRight aria-hidden /></Link>
@@ -167,6 +168,50 @@ function CoinsWalletPage() {
   );
 }
 
+
+
+const playCoinPackages = [
+  { productId: "vip_coins_100", coins: 100, price: "SAR 3.99" },
+  { productId: "vip_coins_250", coins: 250, price: "SAR 8.99" },
+  { productId: "vip_coins_500", coins: 500, price: "SAR 16.99" },
+  { productId: "vip_coins_1000", coins: 1_000, price: "SAR 29.99" },
+  { productId: "vip_coins_2500", coins: 2_500, price: "SAR 69.99" },
+  { productId: "vip_coins_5000", coins: 5_000, price: "SAR 129.99" },
+];
+
+function BuyCoinsSection() {
+  return (
+    <section className={`${card} space-y-4`} aria-label="Buy VIP Coins" data-testid="buy-coins-section">
+      <div className="flex items-center gap-3">
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-wallet-positive/15 text-wallet-positive">
+          <ShoppingCart aria-hidden className="h-6 w-6" />
+        </span>
+        <div className="min-w-0">
+          <h2 className="text-lg font-bold">Buy VIP Coins</h2>
+          <p className="text-xs text-wallet-foreground/70">Choose a coin package</p>
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        {playCoinPackages.map((item) => (
+          <article key={item.productId} className="rounded-2xl border border-wallet-positive/20 bg-wallet-background/40 p-3 text-center">
+            <div className="mx-auto mb-2 grid h-10 w-10 place-items-center rounded-full bg-wallet-positive/10 text-wallet-positive">
+              <Coins aria-hidden className="h-6 w-6" />
+            </div>
+            <p className="text-lg font-extrabold tabular-nums">{formatCoins(item.coins)}</p>
+            <p className="text-xs text-wallet-foreground/70">VIP Coins</p>
+            <p className="mt-2 font-bold">{item.price}</p>
+            <button type="button" className={`${action} mt-3 w-full cursor-not-allowed`} disabled aria-disabled="true">
+              Coming soon
+            </button>
+          </article>
+        ))}
+      </div>
+      <p className="text-xs text-wallet-foreground/60">
+        Google Play purchases are temporarily unavailable. No payment will be taken until billing is fully tested and enabled.
+      </p>
+    </section>
+  );
+}
 
 function CreatorRewardsCard({ userId }: { userId: string }) {
   const rewards = useQuery({
