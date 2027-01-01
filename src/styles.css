@@ -318,7 +318,7 @@
 .rose-gift-trigger-copy { display:flex; flex-direction:column; align-items:flex-start; line-height:1.05; }
 .rose-gift-trigger-name { font-size:.875rem; font-weight:800; }
 .rose-gift-trigger-cost { color:var(--rose-gift-gold); font-size:.6875rem; font-weight:800; white-space:nowrap; }
-.rose-gift-photo-button { display:flex; flex-direction:row; align-items:center; gap:.25rem; color:var(--rose-gift-foreground); }
+.rose-gift-photo-button { display:flex; flex-direction:column; align-items:center; gap:.0rem; color:var(--rose-gift-foreground); }
 .rose-gift-photo-button:disabled { opacity:.5; }
 .rose-gift-photo-icon { width:1.75rem; height:1.75rem; object-fit:contain; }
 .rose-gift-photo-button-sent .rose-gift-photo-icon { border:2px solid white; border-radius:50%; padding:2px; }
