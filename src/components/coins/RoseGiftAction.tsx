@@ -96,9 +96,17 @@ export function RoseGiftAction({ recipientId, variant, postId, count = 0, onCoun
     }
   };
 
-  if (!user || user.id === recipientId || !loaded) return null;
+  if (!loaded || !user) return null;
 
   if (variant === "photo") {
+    if (user.id === recipientId) {
+      return count > 0 ? (
+        <span className="rose-gift-photo-button" aria-label={`${count} Roses received`} title={`${count} Roses received`}>
+          <img src={roseOne.url} alt="" width={640} height={640} className="rose-gift-photo-icon" />
+          <span className="text-[11px] font-semibold tabular-nums">{count}</span>
+        </span>
+      ) : null;
+    }
     return (
       <button
         type="button"
