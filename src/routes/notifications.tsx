@@ -4,7 +4,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Layout } from "../components/Layout";
 import { AvatarImg } from "../components/AvatarImg";
-import { Bell, Gift, Heart, MessageCircle, UserPlus, ArrowLeft, Volume2, VolumeX, Gem } from "lucide-react";
+import { Bell, Gift, Heart, MessageCircle, UserPlus, ArrowLeft, Volume2, VolumeX } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { useI18n } from "@/lib/i18n";
@@ -228,7 +228,7 @@ const thumbOf = (id: string) => {
     : k === "comment"
     ? MessageCircle
     : k === "interested"
-    ? Gem
+    ? Heart
     : k === "gift"
     ? Gift
     : UserPlus;
@@ -308,13 +308,17 @@ const thumbOf = (id: string) => {
            }`}
            >
       <span className="h-9 w-9 rounded-full bg-[#005A35] border border-[#7CFF3B] flex items-center justify-center shrink-0">
-        <Icon
-        className={`h-5 w-5 ${
-        n.kind === "like"
-        ? "text-red-500 fill-red-500 stroke-white"
-         : "text-white"
-         }`}
-         />
+        {n.kind === "interested" ? (
+          <span className="text-[20px] leading-none" aria-label="Marriage profile interest">💍</span>
+        ) : (
+          <Icon
+            className={`h-5 w-5 ${
+              n.kind === "like"
+                ? "text-red-500 fill-red-500 stroke-white"
+                : "text-white"
+            }`}
+          />
+        )}
      </span>
 
     <div className="flex-1 min-w-0">
