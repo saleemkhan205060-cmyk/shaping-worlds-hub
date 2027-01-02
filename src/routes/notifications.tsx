@@ -4,7 +4,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Layout } from "../components/Layout";
 import { AvatarImg } from "../components/AvatarImg";
-import { Bell, Gift, Heart, MessageCircle, UserPlus, ArrowLeft, Volume2, VolumeX } from "lucide-react";
+import { Bell, Gift, Heart, MessageCircle, UserPlus, ArrowLeft, Volume2, VolumeX, Gem } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { useI18n } from "@/lib/i18n";
@@ -228,7 +228,7 @@ const thumbOf = (id: string) => {
     : k === "comment"
     ? MessageCircle
     : k === "interested"
-    ? Heart
+    ? Gem
     : k === "gift"
     ? Gift
     : UserPlus;
